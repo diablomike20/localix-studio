@@ -192,9 +192,10 @@ slice (`/cache/turbo/<slice>`), Bun's packages (`/cache/bun`) and the Rust build
 minutes per job against seconds of checking. GitHub's machines (a fork's pull request, a release's
 builds) restore and save archives as before.
 
-The release stays on GitHub-hosted runners: the Linux leg on `ubuntu-22.04` for an older glibc
-baseline, and the macOS leg on `macos-15`. Workflows grant no default token permissions; each job
-names its own. Scanners are checksummed release binaries.
+The release's own steps (prepare, verify, the kit, publishing) run on our runners too; its desktop
+builds stay on GitHub-hosted runners: the Linux leg on `ubuntu-22.04` for an older glibc baseline,
+and the macOS leg on `macos-15`. Workflows grant no default token permissions; each job names its
+own. Scanners are checksummed release binaries.
 
 The Bun package cache, the Turbo cache, and the Rust target are restored from GitHub cache archives.
 Only pushes to `main` save CI's Turbo and Rust archives, so pull requests restore them without

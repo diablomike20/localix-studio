@@ -92,9 +92,10 @@ a release asks for a run of its commit when main skipped it.
 CI runs pinned Rust formatting, Clippy, and tests unless a change reaches none of the desktop
 sources, root manifest, Bun lockfile, or shared CI setup: a pull request's merge diff, or the
 commits since main's last successful run. A manual run, or no run to compare with, keeps them
-enabled. Use `bun run check:rust` locally when diagnosing native failures. All jobs run on
-GitHub-hosted runners: Linux on `ubuntu-24.04` (the Rust job and Linux packaging on `ubuntu-22.04`),
-macOS release builds on `macos-15`.
+enabled. Use `bun run check:rust` locally when diagnosing native failures. Checks and the release's
+Linux steps run on the project's own runners; a pull request from a fork runs on GitHub's
+`ubuntu-24.04`, and the desktop builds stay on GitHub's machines: Linux packaging on `ubuntu-22.04`
+for its older glibc, macOS on `macos-15`.
 
 Local composite actions in `.github/actions/` own Bun installation, frozen dependency installs,
 Linux native dependencies, and Rust compilation caching. They keep checks and release toolchains

@@ -70,7 +70,7 @@ jobs:
   # ── prepare: validate the tag and pin it to one source commit ─────────────────
   prepare:
     name: Prepare release
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64]
     # Waits for CI on the tagged commit (up to 30 min, see require-green-ci.mjs) with room to report.
     timeout-minutes: 40
     # `actions: write` lets it request a CI run for a commit main did not check (a documentation-only
@@ -158,7 +158,7 @@ jobs:
     name: Validate changelog and signing
     environment: release
     needs: prepare
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -201,7 +201,7 @@ jobs:
   draft-release:
     name: Create draft
     needs: [prepare, verify]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 10
     environment: release
     permissions:
@@ -639,7 +639,7 @@ jobs:
   mini-app-kit-stage:
     name: Stage mini app kit
     needs: [prepare, verify]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 30
     permissions:
       contents: read
@@ -682,7 +682,7 @@ jobs:
   mini-apps-against-kit:
     name: Mini apps against the kit
     needs: [prepare, mini-app-kit-stage]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 30
     permissions:
       contents: read
@@ -721,7 +721,7 @@ jobs:
   mini-app-kit:
     name: Mini app kit
     needs: [prepare, draft-release, mini-apps-against-kit]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 10
     environment: release
     permissions:
@@ -757,7 +757,7 @@ jobs:
   publish-desktop:
     name: Publish release
     needs: [prepare, build-desktop, mini-app-kit]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     environment: release
     permissions:
