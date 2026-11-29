@@ -47,12 +47,12 @@ const sliceCommands = slices.flatMap((slice) =>
 )
 
 describe('CI minute budget contract', () => {
-  test('Checks and the website run on our runner; a fork and the release stay on GitHub', () => {
+  test("Checks, the website and the release's own steps run on our runner; a fork and the desktop builds stay on GitHub", () => {
     const ours = "${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'localix' }}"
     for (const job of Object.values(ci.jobs)) expect(job['runs-on']).toBe(ours)
     expect(landing.jobs.deploy['runs-on']).toBe('localix')
     for (const [name, job] of Object.entries(release.jobs)) {
-      expect(job['runs-on']).toBe(name === 'build-desktop' ? '${{ matrix.os }}' : 'ubuntu-24.04')
+      expect(job['runs-on']).toBe(name === 'build-desktop' ? '${{ matrix.os }}' : 'localix')
     }
   })
 
