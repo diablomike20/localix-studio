@@ -131,6 +131,11 @@ a separate, git-ignored database at `.data/dev/localix.db`.
 See [installation](docs/getting-started/installation.md) for platform requirements and local builds,
 and [troubleshooting](docs/getting-started/troubleshooting.md) for startup problems.
 
+## Support
+
+Localix Studio is free and made by a small lab without investors. If it saves you time, you can
+[buy us a coffee](https://buymeacoffee.com/localix).
+
 ## Contributing
 
 Localix is in beta. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and
