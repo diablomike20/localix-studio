@@ -7,7 +7,7 @@ import { InstallCommand } from '@/features/install-command';
 import { Tour } from '@/features/tour';
 import { SITE } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
-import { Action, Check, Copy, GitHubIcon, Panel, SectionHead } from '@/shared/ui';
+import { Action, Check, Coffee, Copy, GitHubIcon, Panel, SectionHead } from '@/shared/ui';
 import { LoopCard } from '@/widgets/loop';
 import { BLOCKS, BUILDS, CARD, CLIP, CONSENT, ONE_WAY, PROSE, THREE_WAYS, TOUR } from './samples';
 
@@ -110,6 +110,7 @@ export function Components() {
           <GitHubIcon size={20} />
           <Copy />
           <Check />
+          <Coffee size={18} />
         </p>
       </Specimen>
 
