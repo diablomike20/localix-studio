@@ -10,6 +10,8 @@ import { inspector } from '@/shared/lib/inspectorBus'
 import { requireOpenChat } from '@/shared/lib/pageOpenChat'
 import { standaloneAppActions, useInstalledStandaloneApps } from '@/features/standalone-mini-apps'
 import { openPageWorkItem } from './openPageWorkItem'
+import { supportRailAction } from './supportRailAction'
+import { openExternal } from '@/shared/lib/openExternal'
 import { miniAppViewRailAction } from './miniAppViewRailAction'
 import { requestConfirmation } from '@/shared/lib/confirmAction'
 import { railViewletRegistry } from '@/shared/contrib/uiContrib'
@@ -270,6 +272,7 @@ export function useRailActions({
           },
         ]
       : []),
+    supportRailAction(openExternal),
     {
       id: 'settings',
       icon: createElement(Settings, { className: 'size-4.5' }),

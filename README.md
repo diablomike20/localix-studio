@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
-    <img src="apps/ui/public/logo-light.svg" width="72" height="72" alt="Localix Studio">
+    <img src="assets/logo-light.svg" width="72" height="72" alt="Localix Studio">
   </picture>
 </p>
 
@@ -16,9 +16,18 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/localixai/localix-studio/actions/workflows/ci.yml"><img src="https://github.com/localixai/localix-studio/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/localixai/localix-studio/releases/latest"><img src="https://img.shields.io/github/v/release/localixai/localix-studio?color=black&label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/macOS-Apple%20silicon-black" alt="macOS, Apple silicon">
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/localixai/localix-studio/releases/latest">Download</a> ·
   <a href="docs/README.md">Documentation</a> ·
-  <a href="#run-from-source">Run from source</a>
+  <a href="#run-from-source">Run from source</a> ·
+  <a href="https://studio.localix.ai">studio.localix.ai</a>
 </p>
 
 <p align="center">
@@ -140,5 +149,8 @@ Localix Studio is free and made by a small lab without investors. If it saves yo
 
 Localix is in beta. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and
 [the code map](docs/internals/code-map.md). Report vulnerabilities as [SECURITY.md](SECURITY.md)
-describes; participation follows the [Code of Conduct](CODE_OF_CONDUCT.md). Localix is released
-under the [MIT License](LICENSE).
+describes; participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Localix is released under the [MIT License](LICENSE).

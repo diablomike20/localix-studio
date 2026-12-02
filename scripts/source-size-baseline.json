@@ -18,7 +18,7 @@
   "apps/desktop-tauri/src-tauri/src/commands.rs": 613,
   "apps/desktop-tauri/src-tauri/src/deeplink.rs": 371,
   "apps/desktop-tauri/src-tauri/src/lib.rs": 593,
-  "apps/desktop-tauri/src-tauri/src/menu.rs": 775,
+  "apps/desktop-tauri/src-tauri/src/menu.rs": 703,
   "apps/desktop-tauri/src-tauri/src/native_browser.rs": 937,
   "apps/desktop-tauri/src-tauri/src/sidecar.rs": 874,
   "apps/ui/src/app/miniAppRuntime.ts": 307,

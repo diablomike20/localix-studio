@@ -53,7 +53,8 @@
 //                                   → rebuild menu; Open Folder… via the bridge,
 //                                   each project item → localix://project/<id>.
 //   ✓ Full screen: macOS native / win-linux F11 toggle (set_fullscreen).
-//   ✓ Help menu (all platforms)  → "Localix Website" (help_website → opener) + About.
+//   ✓ Help menu (all platforms)  → "Localix Website" (help_website → opener), "Buy Us a Coffee"
+//     (help_support → opener) + About.
 //   ✓ Native save dialog         → `save_file` command (exports; WKWebView ignores
 //                                   the download attr on blob: URLs).
 //   ✓ Branded app icon + About/app metadata (publisher/copyright/category/homepage).
@@ -116,6 +117,8 @@ mod deeplink;
 mod display_options;
 mod frontend_flush;
 #[cfg(target_os = "macos")]
+mod help_menu;
+#[cfg(target_os = "macos")]
 mod instance;
 #[cfg_attr(not(target_os = "macos"), path = "island_unsupported.rs")]
 mod island;
@@ -134,7 +137,6 @@ mod island_pointer;
 mod log;
 #[cfg(target_os = "macos")]
 mod macos_tabs;
-#[cfg(target_os = "macos")]
 mod main_queue;
 mod menu;
 mod native_browser;
@@ -350,13 +352,7 @@ pub fn run() {
             // Help web destinations always open in the system browser. Product
             // UI destinations (shortcuts/diagnostics) fall through to the shared
             // menu bridge below.
-            let help_url = match event.id().as_ref() {
-                "help_docs" => Some(format!("{REPOSITORY_URL}/tree/main/docs")),
-                "help_report_issue" => Some(format!("{REPOSITORY_URL}/issues/new")),
-                "help_releases" => Some(format!("{REPOSITORY_URL}/releases/latest")),
-                "help_website" => Some(SITE_URL.to_string()),
-                _ => None,
-            };
+            let help_url = crate::help_menu::url(event.id().as_ref());
             if let Some(url) = help_url {
                 use tauri_plugin_opener::OpenerExt;
                 let _ = app.opener().open_url(url, None::<&str>);

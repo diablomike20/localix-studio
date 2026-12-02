@@ -4,6 +4,11 @@ Localix is in beta: versions before 1.0 may change behavior between releases.
 
 ## Unreleased
 
+### Added
+
+- **Buy us a coffee** sits at the foot of the rail beside Settings (and in Help), and opens the
+  lab's tip page in the browser.
+
 ## v0.1.0-beta.30 — 2026-11-24
 
 Formulas are set by the app itself, plugins follow Claude Code 2.1.330, and a reply that fails or a
