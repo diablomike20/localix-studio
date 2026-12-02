@@ -136,6 +136,8 @@ mod island_pointer;
 mod log;
 #[cfg(target_os = "macos")]
 mod macos_tabs;
+// The main dispatch queue is AppKit's; only the macOS window code defers onto it.
+#[cfg(target_os = "macos")]
 mod main_queue;
 mod menu;
 mod native_browser;
