@@ -116,7 +116,6 @@ mod commands;
 mod deeplink;
 mod display_options;
 mod frontend_flush;
-#[cfg(target_os = "macos")]
 mod help_menu;
 #[cfg(target_os = "macos")]
 mod instance;
