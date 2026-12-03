@@ -5,7 +5,7 @@
 //! On Linux, `add_child` packs a page into the window's vbox, where it ignores its frame, so
 //! `native_browser_gtk` moves each page into a `gtk::Fixed` over the window and frames it there.
 
-use std::sync::{mpsc, Mutex};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use crate::native_browser_capture::{capture, BrowserImage};
@@ -608,6 +608,7 @@ pub(crate) async fn browser_navigation_state(
     #[cfg(target_os = "macos")]
     {
         use objc2_web_kit::WKWebView;
+        use std::sync::mpsc;
         let (tx, rx) = mpsc::channel();
         view.with_webview(move |platform| {
             let webview: &WKWebView = unsafe { &*platform.inner().cast() };

@@ -6330,6 +6330,7 @@ export declare const backendClient: {
                 };
             };
             name: string;
+            outdated?: true | undefined;
             projectId: string;
             revoked?: string | undefined;
             scope: "global" | "project";

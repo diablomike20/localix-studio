@@ -69,7 +69,7 @@ describe('the background jobs', () => {
         void run()
       },
       idle: (tasks) => idle.push(...tasks.map((task) => task.name)),
-      retryLater: (fn) => void retries.push(fn),
+      retryLater: (run, _ms) => void retries.push(run),
     })
     return { every, idle, calls, retries }
   }

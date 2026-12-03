@@ -73,7 +73,7 @@ export function runInstaller(): Promise<InstallResult> {
     execFile(
       '/bin/sh',
       ['-c', INSTALL_COMMAND],
-      { env: childEnv(), timeout: INSTALL_TIMEOUT_MS },
+      { env: childEnv(), timeout: INSTALL_TIMEOUT_MS, windowsHide: true },
       (error, _stdout, stderr) => {
         if (error === null) resolve({ ok: true })
         else resolve({ ok: false, error: stderr.trim() || error.message })
