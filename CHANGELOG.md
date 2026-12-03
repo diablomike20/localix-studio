@@ -578,18 +578,16 @@ Store and Settings are laid out anew.
   files written for Claude Code run unchanged. Up to 10 run at once (was 3) and several start
   together; a subagent works in the background, can ask the agent a question, and its whole answer
   arrives as a message. Its card is titled by its task and says truthfully whether it is queued,
-  running, waiting for an answer, done or stopped. See [Subagents](docs/features/delegation.md).
+  running, waiting for an answer, done or stopped.
 - **Tools have one name, Claude Code's**: every built-in tool is named as in Claude Code (`Bash`,
   `Read`, `AskUserQuestion`, `Agent`) in the tool list, permission rules, hooks and the
   conversation. Existing rules and past conversations are updated on first start; an agent file's
   `tools`, a skill's `allowed-tools`, a hook matcher or a mod's `tool` filter must use the new
   names. Tool cards show what a tool was called with under **In** and what came back under **Out**,
-  and a run of calls reads as a sentence: "Started 2 agents, ran 1 command". See
-  [Tool names](docs/features/tools.md#tool-names).
+  and a run of calls reads as a sentence: "Started 2 agents, ran 1 command".
 - **Memory lives in Claude Code's own folder**: a chat loads the `MEMORY.md` of
   `~/.claude/projects/<project>/memory/`, the one Claude Code keeps, so what you taught either app
-  the other already knows. `/memory` shows the folder and `/memory <fact>` saves a fact. See
-  [Memory](docs/features/learning-loop.md#memory).
+  the other already knows. `/memory` shows the folder and `/memory <fact>` saves a fact.
 - **A new Store and Settings layout**: the Store has search and your library (Installed, Updates,
   Yours, Sources) on one row and the catalog as tabs beneath, and opens on Discover. Settings shows
   its sections as tabs across the top instead of a sidebar.
@@ -650,8 +648,7 @@ working as they do in Claude Code: what you copy from Claude Code now runs here 
   `/plugin market add` work as pasted from Claude Code's docs.
 - **Fork a subagent**: `delegate` with `context: "fork"` starts a copy of the delegating agent that
   has seen everything it has seen, so the provider's prompt cache reads the conversation instead of
-  writing it again. It works in solo and group chats. See
-  [Delegation](docs/features/delegation.md#what-a-child-sees).
+  writing it again. It works in solo and group chats.
 - **Your Claude Code setup carries over**: hooks, MCP servers (with `headersHelper` and the `oauth`
   block), the status line, `env`, permission rules, the starting mode, output styles and managed
   lock-downs from your Claude Code settings apply in Localix. Settings → Permissions shows the rules
@@ -702,8 +699,7 @@ setup opens as a dialog over a new chat, and every dialog arrives with the same 
 - **Mods look like the rest of the app**: the strip a mod draws above the message box uses the
   composer strips' compact type, a list of picks reads as one row of chips with their keys, lines
   sit side by side, and the strip scrolls rather than pushing the message box away; collapsed, it is
-  one row of what it says. A pane is drawn at workbench density. See
-  [How Localix draws a mod](docs/extending/claude-code-mods.md#how-localix-draws-a-mod).
+  one row of what it says. A pane is drawn at workbench density.
 - **Settings pages line up**: every page and section keeps its actions on its title's line, and
   moving between pages and tabs no longer moves the title, the tabs or the first section.
 
@@ -758,8 +754,7 @@ setup opens as a dialog over a new chat, and every dialog arrives with the same 
 - **Mods look like the rest of the app**: the strip a mod draws above the message box uses the
   composer strips' compact type, a list of picks reads as one row of chips with their keys, lines
   sit side by side, and the strip scrolls rather than pushing the message box away; collapsed, it is
-  one row of what it says. A pane is drawn at workbench density. See
-  [How Localix draws a mod](docs/extending/claude-code-mods.md#how-localix-draws-a-mod).
+  one row of what it says. A pane is drawn at workbench density.
 - **Settings pages line up**: every page and section keeps its actions on its title's line, and
   moving between pages and tabs no longer moves the title, the tabs or the first section.
 
@@ -807,8 +802,7 @@ setup opens as a dialog over a new chat, and every dialog arrives with the same 
 - **Mods look like the rest of the app**: the strip a mod draws above the message box uses the
   composer strips' compact type, a list of picks reads as one row of chips with their keys, lines
   sit side by side, and the strip scrolls rather than pushing the message box away; collapsed, it is
-  one row of what it says. A pane is drawn at workbench density. See
-  [How Localix draws a mod](docs/extending/claude-code-mods.md#how-localix-draws-a-mod).
+  one row of what it says. A pane is drawn at workbench density.
 - **Settings pages line up**: every page and section keeps its actions on its title's line, and
   moving between pages and tabs no longer moves the title, the tabs or the first section.
 
@@ -842,8 +836,7 @@ installers were removed; this release replaces them.
 - **Mods look like the rest of the app**: the strip a mod draws above the message box uses the
   composer strips' compact type, a list of picks reads as one row of chips with their keys, lines
   sit side by side, and the strip scrolls rather than pushing the message box away; collapsed, it is
-  one row of what it says. A pane is drawn at workbench density. See
-  [How Localix draws a mod](docs/extending/claude-code-mods.md#how-localix-draws-a-mod).
+  one row of what it says. A pane is drawn at workbench density.
 - **Settings pages line up**: every page and section keeps its actions on its title's line, and
   moving between pages and tabs no longer moves the title, the tabs or the first section.
 
