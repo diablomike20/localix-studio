@@ -8,6 +8,38 @@ Localix is in beta: versions before 1.0 may change behavior between releases.
 
 - **Buy us a coffee** sits at the foot of the rail beside Settings (and in Help), and opens the
   lab's tip page in the browser.
+- **Mini app commands in your agent's chat**: a mini app's commands appear as slash commands of the
+  harness (for Claude Code, under /mcp__localix-studio__…).
+
+### Changed
+
+- **Chat runs your own coding agent.** The chat is Localix Code's, talking to `localixd`, which runs
+  the agent you already use: Claude Code, Codex or any ACP agent. It starts in the project's folder,
+  sees the file open in the editor and the lines you select, and can use your mini apps' tools.
+- **The workspace belongs to a project.** Tabs, files, terminals, previews and notifications are
+  kept per project; the project name in the title bar switches between them.
+- **The Store only installs.** Mini apps install into Localix; Claude Code plugins install into
+  Claude Code itself. Search finds text, not meaning.
+- **Mini apps work per project.** A mini app's boards, games and lists belong to the project they
+  were opened in rather than to one chat, and a move on a board wakes the chat open in that project.
+  Mini app authors: API version 3 replaces chat-scoped storage, surfaces and wakes with
+  project-scoped ones (see the mini app guide), and a status item goes in the title bar or the
+  status bar: the composer placement and the kit's composer chip are gone with the old composer, and
+  so are a command's argument pickers, hint, "Suggested" place and tools (`args`, `argumentHint`,
+  `featured`, `activateTools`: a command is its `description` and a `prompt` that takes
+  `${arguments}`), a view's `agentDescription` and a location's `agent` copy (the catalog of places
+  for Studio's own agent), and the kit's `CollapsibleStrip`, `PulsingDot`, `MenuGroupHeader`,
+  `MENU_ROW` and `InlineCompletionGhost`.
+- **Games are always played against your agent in the chat.** A move on a board wakes the agent in
+  the project's chat to answer; the choice of another opponent is gone.
+
+### Removed
+
+- **Studio's own agent and model providers.** Model connections and API keys for models, the model
+  picker, agents and subagents, skills management, Studio's own MCP client and plugin host, the
+  learning loop, background jobs, Usage & Spend, local models, meaning-based search, Claude Code
+  mods and edit predictions are gone. Your coding agent does this work now, with its own model,
+  keys, skills and settings.
 
 ## v0.1.0-beta.30 — 2026-11-24
 

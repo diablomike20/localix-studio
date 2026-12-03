@@ -13,11 +13,8 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  buildInjectedPreviewUrl,
-  disposeProxyServers,
-} from '../agent-core/tools/preview/preview-proxy'
-import { disposeStaticServers } from '../agent-core/tools/preview/preview-static'
+import { buildInjectedPreviewUrl, disposeProxyServers } from './preview-proxy'
+import { disposeStaticServers } from './preview-static'
 import { createPreviewRoutes, type PreviewRoutesDeps } from './routes'
 
 afterAll(() => {
@@ -26,7 +23,7 @@ afterAll(() => {
 })
 
 const deps: PreviewRoutesDeps = {
-  openPreview: async () => {
+  resolveProjectDir: async () => {
     throw new Error('not reached by these tests')
   },
 }
@@ -122,20 +119,26 @@ describe('a servable file', () => {
 
 describe('a refused open', () => {
   test('carries the core sentence in the app envelope, not a flat {ok:false}', async () => {
+    const asked: string[] = []
     const refusing: PreviewRoutesDeps = {
-      openPreview: async () => ({ ok: false, content: 'No such file to preview: /x/index.html' }),
+      resolveProjectDir: async (_userId, projectId) => {
+        asked.push(projectId)
+        return join(tmpdir(), 'localix-preview-project')
+      },
     }
     const res = await createPreviewRoutes(refusing).request('/open', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ sessionId: 's1', url: '/x/index.html' }),
+      // A local file outside the project's folder: the core refuses it.
+      body: JSON.stringify({ projectId: 'p1', url: '../elsewhere/index.html' }),
     })
+    expect(asked).toEqual(['p1'])
     expect(res.status).toBe(400)
     const body = (await res.json()) as { error?: { code?: string; message?: string }; ok?: boolean }
     expect(body.error?.code).toBe('preview_refused')
     // The exact read `apps/ui`'s `unwrap()` performs; the flat shape left it undefined and the
-    // plugin's Preview button reported nothing.
-    expect(body.error?.message).toContain('No such file to preview')
+    // editor's Preview button reported nothing.
+    expect(body.error?.message).toContain('is outside the project folder')
     expect(body).not.toHaveProperty('ok')
   })
 })

@@ -66,32 +66,23 @@ describe('host.changes', () => {
     await hosts.close()
   })
 
-  test("a mini app hears the core's deletions, refs only; a renamed agent is not deleted", async () => {
+  test("a mini app hears the core's project deletions, refs only, and nothing else", async () => {
     const { db, hosts } = await setup()
     const seen: CoreDeletion[] = []
     const stop = await hosts
       .forMiniApp('board')
       .followCoreDeletions('cleanup', (deletion) => void seen.push(deletion))
     await recordCoreChanges(db, [
-      { entity: 'agent', op: 'deleted', ref: { id: 'old', scope: 'global', agentId: 'a1' } },
-      { entity: 'agent', op: 'upserted', ref: { id: 'new', scope: 'global', agentId: 'a1' } },
-      { entity: 'agent', op: 'deleted', ref: { id: 'gone', scope: 'global', agentId: 'a2' } },
-      { entity: 'chat.session', op: 'deleted', ref: { id: 's1', userId: 'u1' } },
-      { entity: 'chat.session', op: 'upserted', ref: { id: 's2', userId: 'u1' } },
       { entity: 'project', op: 'deleted', ref: { id: 'p1', userId: 'u1' } },
-      {
-        entity: 'provider.connection',
-        op: 'deleted',
-        ref: { id: 'c1', userId: 'u1', providerId: 'openai' },
-      },
-      { entity: 'skill', op: 'deleted', ref: { name: 'x', scope: 'global' } },
+      { entity: 'project', op: 'upserted', ref: { id: 'p2', userId: 'u1' } },
+      { entity: 'mini-app', op: 'deleted', ref: { id: 'tiles', scope: 'global' } },
+      { entity: 'secret', op: 'deleted', ref: { userId: 'u1', key: 'TOKEN' } },
+      { entity: 'project', op: 'deleted', ref: { id: 'p3', userId: 'u1' } },
     ])
-    await until(() => seen.length >= 4, 'the deletions')
+    await until(() => seen.length >= 2, 'the deletions')
     expect(seen).toEqual([
-      { entity: 'agent', ref: { id: 'gone', scope: 'global', agentId: 'a2' } },
-      { entity: 'chat', ref: { id: 's1', userId: 'u1' } },
       { entity: 'project', ref: { id: 'p1', userId: 'u1' } },
-      { entity: 'provider.connection', ref: { id: 'c1', userId: 'u1', providerId: 'openai' } },
+      { entity: 'project', ref: { id: 'p3', userId: 'u1' } },
     ])
     await stop()
     await hosts.close()

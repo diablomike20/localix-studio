@@ -12,13 +12,7 @@ import {
 } from './store-metadata'
 import { payloadContext, VaultPayloadError, type EncryptedPayloadV1 } from './store-payload'
 
-export {
-  announceVaultItem,
-  insertAudit,
-  metadataFor,
-  toMeta,
-  type VaultItemRow,
-} from './store-metadata'
+export { announceVaultItem, insertAudit, metadataFor, toMeta } from './store-metadata'
 export { decryptItemValue, VaultPayloadError } from './store-payload'
 
 const isUniqueConstraint = (error: unknown): boolean => {

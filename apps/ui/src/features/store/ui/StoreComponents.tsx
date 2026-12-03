@@ -27,16 +27,11 @@ interface Row {
 }
 
 /**
- * The components of `kind` the listings contain, by name. A standalone package of that kind (a
- * skill of the person's) is one row of its own. A provider that counts components but does not
- * name them yet gives one row for the lot ("3 commands"), so they are not lost.
+ * The components of `kind` the listings contain, by name. A provider that counts components but
+ * does not name them yet gives one row for the lot ("3 commands"), so they are not lost.
  */
 function rowsOf(listings: readonly Listing[], kind: BrowsableComponentKind): Row[] {
   return listings.flatMap((listing) => {
-    if (listing.ref.kind === kind)
-      return [
-        { listing, component: { kind, name: listing.displayName, description: listing.summary } },
-      ]
     const named = (listing.components ?? []).filter((part) => part.kind === kind)
     if (named.length > 0) return named.map((component) => ({ listing, component }))
     const count = componentCount(listing, kind)
@@ -49,11 +44,7 @@ function rowsOf(listings: readonly Listing[], kind: BrowsableComponentKind): Row
 
 const ComponentRow = memo(function ComponentRow({ listing, component }: Row) {
   const store = useStoreScope()
-  // A standalone item says whose it is; one inside a package says which package.
-  const alone = listing.ref.kind === component.kind
-  const from = alone
-    ? listing.source.label
-    : `In ${listing.displayName} · ${KIND_LABELS[listing.ref.kind].one}`
+  const from = `In ${listing.displayName} · ${KIND_LABELS[listing.ref.kind].one}`
   return (
     <ItemCard
       data-component={`${component.kind}:${component.name}`}
@@ -68,7 +59,7 @@ const ComponentRow = memo(function ComponentRow({ listing, component }: Row) {
         ) : undefined
       }
       actions={<GetAction listing={listing} />}
-      onOpen={() => (alone ? store.open(listing) : store.open(listing, component))}
+      onOpen={() => store.open(listing, component)}
       onPointerEnter={() => store.prefetch(listing.ref)}
     />
   )

@@ -3,7 +3,6 @@ import {
   createJournalIncident,
   type JournalIncident,
 } from '@/shared/lib/notifications/journalIncident'
-import { activeEventOrigin } from '@/shared/lib/notifications/context'
 import type { NotificationOrigin } from '@/shared/lib/notifications/types'
 
 /**
@@ -12,18 +11,13 @@ import type { NotificationOrigin } from '@/shared/lib/notifications/types'
  * instead of six noisy rows; a stable open reports recovery, while unmount or
  * an authoritative dead PTY abandons the transport incident.
  */
-export function useTerminalConnectionIncident(sessionId: string, terminalId: string) {
+export function useTerminalConnectionIncident(projectId: string, terminalId: string) {
   const incidentRef = useRef<JournalIncident | null>(null)
   useEffect(() => {
-    const routeOrigin = activeEventOrigin()
-    const origin: NotificationOrigin = sessionId
+    const origin: NotificationOrigin = projectId
       ? {
           kind: 'resource',
-          sessionId,
-          projectId:
-            routeOrigin.kind !== 'application' && routeOrigin.sessionId === sessionId
-              ? routeOrigin.projectId
-              : null,
+          projectId,
           resourceKind: 'terminal',
           resourceId: terminalId,
           label: 'Terminal',
@@ -49,6 +43,6 @@ export function useTerminalConnectionIncident(sessionId: string, terminalId: str
       incident.abandon()
       if (incidentRef.current === incident) incidentRef.current = null
     }
-  }, [sessionId, terminalId])
+  }, [projectId, terminalId])
   return incidentRef
 }

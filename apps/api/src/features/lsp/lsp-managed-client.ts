@@ -8,8 +8,6 @@ export interface ManagedClient {
   rootDir: string
   status: LspServerStatus
   diagnostics: Record<string, LspDiagnostic[]>
-  /** `false`: kept out of the report after an edit (its server's `diagnostics: false`). */
-  reportsDiagnostics?: false
   idleTimer?: ReturnType<typeof setTimeout>
   /** While `installing`: the install's progress, 0–1, when known. */
   progress?: number

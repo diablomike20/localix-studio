@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, type MutableRefObject } from 'react'
-import { recordEdit } from '@/features/inspector/model/editorActivity'
 import type {
   CompletionSource,
-  EditorContentChange,
   EditorHandle,
   EditorPosition,
 } from '@/shared/ui/code-editor/CodeEditor'
-import { primaryChangeLine } from '@/shared/ui/code-editor/contentSync'
 import type { EditorRunContext, FileTabProps } from './fileTabProps'
 
 interface FileTabEditingInput {
   buffer: string
   setBuffer: (value: string) => void
-  editPath: string
   setCursorLine: (line: number) => void
   editorApiRef: MutableRefObject<EditorHandle | null>
   workItemVisible: boolean
@@ -23,13 +19,11 @@ interface FileTabEditingInput {
 }
 
 /**
- * The buffer-side editor callbacks of a file tab: edit-history recording on change,
- * caret-line tracking, the aux-completion merge and the Run gesture's context.
+ * The buffer-side editor callbacks of a file tab: the buffer on change, caret-line tracking, the aux-completion merge and the Run gesture's context.
  */
 export function useFileTabEditing({
   buffer,
   setBuffer,
-  editPath,
   setCursorLine,
   editorApiRef,
   workItemVisible,
@@ -38,36 +32,13 @@ export function useFileTabEditing({
   bindRunContext,
   onRun,
 }: FileTabEditingInput) {
-  // Feed the SAME-FILE edit-prediction history. recordEdit is a write-only hot path
-  // (no re-render). The latest cursor line + buffer are kept in refs so an edit knows
-  // where it happened without extra renders.
-  const cursorLineRef = useRef(0)
+  // The latest buffer, for sources that read it without a re-render.
   const bufferRef = useRef(buffer)
   useEffect(() => {
     bufferRef.current = buffer
   }, [buffer])
-  const handleChange = useCallback(
-    (value: string, changes?: readonly EditorContentChange[]) => {
-      // bufferRef still holds the PRE-change content here (its effect runs post-render),
-      // so it is the before→after diff baseline for the edit-history event.
-      const prev = bufferRef.current
-      setBuffer(value)
-      // Where the edit happened comes from the change deltas the editor already carries:
-      // the content event fires BEFORE the caret moves, so `cursorLineRef` still holds
-      // the pre-edit line, and a multi-cursor edit reports several changes at once.
-      // Programmatic callers (e.g. Convert Indentation) pass no deltas — fall back.
-      if (editPath)
-        recordEdit(editPath, prev, value, primaryChangeLine(changes) ?? cursorLineRef.current)
-    },
-    [setBuffer, editPath],
-  )
-  const handleCursorLine = useCallback(
-    (line: number) => {
-      cursorLineRef.current = line
-      setCursorLine(line)
-    },
-    [setCursorLine],
-  )
+  const handleChange = useCallback((value: string) => setBuffer(value), [setBuffer])
+  const handleCursorLine = useCallback((line: number) => setCursorLine(line), [setCursorLine])
 
   // Language integration (SQL .sql files): layer a schema-aware completion source
   // ahead of the LSP one, injecting the live buffer so the aux source stays pure.

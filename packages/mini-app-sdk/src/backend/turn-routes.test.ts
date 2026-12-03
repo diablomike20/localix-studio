@@ -1,45 +1,44 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import type { ChatRef } from './agent-turn'
+import type { TableRef } from './agent-turn'
 import type { MiniAppRouteContext, MiniAppRouteScope } from './http'
-import { chatAnswer } from './turn-routes'
+import { tableAnswer } from './turn-routes'
 
 class MoveRefused extends Error {}
 
 /** One route over `action`, called the way the host calls it: the scope as `c.env`. */
 function call(
-  action: (chat: ChatRef) => Promise<{ secret: string; shown: string }>,
-  sessionId?: string,
+  action: (table: TableRef) => Promise<{ secret: string; shown: string }>,
+  projectId?: string,
 ) {
-  const answer = chatAnswer({
-    missing: { code: 'no_table', message: 'This board belongs to a chat that is not available.' },
+  const answer = tableAnswer({
+    missing: { code: 'no_table', message: 'This board belongs to no project.' },
     refused: { error: MoveRefused, code: 'move_refused' },
     view: (game: { secret: string; shown: string }) => ({ shown: game.shown }),
   })
   const app = new Hono<MiniAppRouteContext>().post('/game', (c) => answer(c, action))
   const scope: MiniAppRouteScope = {
     userId: 'u1',
-    ...(sessionId ? { sessionId } : {}),
-    projectId: '',
+    projectId: projectId ?? '',
     cwd: '/',
   }
   return app.request('/game', { method: 'POST' }, scope)
 }
 
-describe('a chat answer', () => {
-  test('acts for the verified chat and answers with the view of the new game', async () => {
-    const chats: ChatRef[] = []
-    const response = await call(async (chat) => {
-      chats.push(chat)
+describe('a table answer', () => {
+  test('acts for the project table and answers with the view of the new game', async () => {
+    const tables: TableRef[] = []
+    const response = await call(async (table) => {
+      tables.push(table)
       return { secret: 'fleet', shown: 'board' }
     }, 's1')
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ shown: 'board' })
-    expect(chats).toEqual([{ userId: 'u1', sessionId: 's1' }])
+    expect(tables).toEqual([{ userId: 'u1', projectId: 's1' }])
   })
 
-  test('without a verified chat there is no table, and nothing is touched', async () => {
+  test('outside a project there is no table, and nothing is touched', async () => {
     let touched = false
     const response = await call(async () => {
       touched = true
@@ -47,7 +46,7 @@ describe('a chat answer', () => {
     })
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual({
-      error: { code: 'no_table', message: 'This board belongs to a chat that is not available.' },
+      error: { code: 'no_table', message: 'This board belongs to no project.' },
     })
     expect(touched).toBe(false)
   })

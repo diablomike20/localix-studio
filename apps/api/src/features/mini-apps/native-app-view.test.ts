@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { AgentTool, AgentToolResult } from '@localixai/agent/agents'
+import type { AgentTool, AgentToolResult } from '@localixai/mini-app-sdk/backend'
 
 import { asToolArray } from './native-coerce'
 import { withAppViewLine } from './native-app-view'

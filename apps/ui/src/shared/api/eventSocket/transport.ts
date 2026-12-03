@@ -7,10 +7,9 @@ import {
   notifyDisconnectHandlers,
   notifyReconnectHandlers,
 } from './observers'
-import { parseSessionCursor } from '@localixai/api/ws-frame'
 import { cancelIdleDisconnect, failAllPending } from './refcount'
 import { conn, isOpen, reconnectDelayMs } from './state'
-import { declareWatchedAtConnect, reconcileWatchedSessions } from './subscription'
+import { declareWatchedProjects } from './subscription'
 
 /**
  * Dialling, opening, closing and redialling the one socket.
@@ -34,18 +33,6 @@ function wsUrl(): string | null {
   try {
     const base = WS_BASE_URL.replace(/^http/, 'ws')
     const url = new URL(`${base}/rpc/ws`)
-    // Bind the connection itself to the workbench surface. Per-request
-    // `toolSurface` still pins the immutable catalog id, but the baseline UI
-    // capability can no longer disappear because of a stale/partial queued
-    // payload during HMR or reconnect.
-    url.searchParams.set('surface', 'workbench')
-    // Resume from the last seen event id so a reconnect replays what it missed.
-    if (conn.lastCursor) url.searchParams.set('since', conn.lastCursor)
-    // Scope the firehose from the FIRST frame. A reconnect that waited for a `session.watch`
-    // command would spend the round-trip roster-only, and the open transcript's deltas published in
-    // that window are live-only — dropped for good, i.e. a visible mid-stream stall.
-    const watched = declareWatchedAtConnect()
-    if (watched.length > 0) url.searchParams.set('watch', watched.join(','))
     return url.toString()
   } catch {
     return null
@@ -90,15 +77,6 @@ function reportUnaddressable(): void {
   })
 }
 
-/**
- * The server replays every frame after `since` from its ring. When it cannot — the cursor is from
- * another boot, or the ring dropped frames after it — its first frame is an explicit gap marker
- * (`transport.gap`), which withdraws the replay (`session-frames.ts`).
- */
-function markResumed(): void {
-  conn.openResumed = conn.dialCursor !== null && parseSessionCursor(conn.dialCursor) !== null
-}
-
 export function connect(): void {
   if (conn.socket) return
   if (parkBehindRuntime()) return
@@ -106,7 +84,6 @@ export function connect(): void {
   if (url === null) return reportUnaddressable()
   const ws = new WebSocket(url)
   conn.socket = ws
-  conn.dialCursor = conn.lastCursor
 
   // Every handler below mutates the shared state, so each must first confirm it
   // still belongs to the CURRENT socket. A socket close is delivered on a future
@@ -121,20 +98,18 @@ export function connect(): void {
   ws.onopen = () => {
     if (conn.socket !== ws) return
     conn.reconnectAttempt = 0
-    markResumed()
     // A reconnect (not the first open) may have missed events the server buffer
     // already evicted — let subscribers reconcile authoritative state.
     if (conn.everOpened) notifyReconnectHandlers()
     conn.everOpened = true
-    // EVERY open, including the first. A first connect declares no cursor, so the
-    // server replays nothing to it — anything published between the runtime
-    // starting and this socket arriving is simply gone. On a cold desktop start
+    // EVERY open, including the first. The server replays nothing to a new socket, so
+    // anything published between the runtime starting and this socket arriving is gone. On a cold desktop start
     // that window is real and holds the boot `resources.changed` poke the backend
     // host emits when its wiring settles. Reading after subscribing is what makes
     // the pair total: a change before this point is in the read, one after it is
     // on the wire.
     notifyConnectedHandlers()
-    reconcileWatchedSessions()
+    declareWatchedProjects()
     flushOutbound()
   }
   ws.onmessage = (ev) => {
@@ -147,7 +122,6 @@ export function connect(): void {
     // socket, so stay completely inert.
     if (conn.socket !== ws) return
     conn.socket = null
-    conn.openResumed = false
     // Drop queued frames together with the requests rejected below. Sending a
     // stale queued frame after reconnect would double-apply a request whose
     // caller already saw a failure.

@@ -11,7 +11,7 @@ import type { FileEditorWriteState, FormatOnSaveRunner } from './fileEditorContr
 import { adoptWrittenFile, trackFileSaveTask } from './fileSaveTask'
 
 interface FileEditorSaveOptions extends FileEditorWriteState {
-  sessionId: string | null
+  projectId: string | null
   path: string
   buffer: string
   editPath: string
@@ -20,7 +20,7 @@ interface FileEditorSaveOptions extends FileEditorWriteState {
 }
 
 export function useFileEditorSave({
-  sessionId,
+  projectId,
   path,
   buffer,
   editPath,
@@ -42,7 +42,7 @@ export function useFileEditorSave({
   // Named so the queued follow-up can call this very version of itself.
   const save = useCallback(
     function saveBuffer(): Promise<boolean> {
-      if (!sessionId) return Promise.resolve(false)
+      if (!projectId) return Promise.resolve(false)
       // Cmd+S, auto-save and comment/fix preflight can converge on the same render.
       // Join a write of the same snapshot, or queue the newer snapshot after it,
       // instead of issuing two writes with the same base hash (the second would
@@ -61,7 +61,7 @@ export function useFileEditorSave({
         setEditError(null)
         // Open the save-settle window BEFORE the write so the fs-change our own save
         // triggers is dropped instead of racing the not-yet-committed base hash.
-        if (editPath) reloadGuard.markSaving(fileEditorOwnerKey(sessionId, editPath))
+        if (editPath) reloadGuard.markSaving(fileEditorOwnerKey(projectId, editPath))
         try {
           // Format-on-save formats the BUFFER, in memory, before the one write: the formatter
           // answers with edits for the text the language server holds, so that text is made
@@ -73,17 +73,17 @@ export function useFileEditorSave({
           let formatted: string | null = null
           if (runFormat && editPath) {
             if (!workItemVisibleRef.current) {
-              await backendClient.lspOpen(sessionId, editPath, savedBuffer)
+              await backendClient.lspOpen(projectId, editPath, savedBuffer)
             } else if (lastSyncedRef.current !== savedBuffer) {
               lastSyncedRef.current = savedBuffer
-              void backendClient.lspChange(sessionId, editPath, savedBuffer)
+              void backendClient.lspChange(projectId, editPath, savedBuffer)
             }
             formatted = await runFormat(savedBuffer)
           }
           // Compose cleanup before the write and adopt those exact persisted bytes.
           const composed = composeOnSaveContent(savedBuffer, formatted, getSaveCleanupPrefs())
           const written = await backendClient.writeFileContent(
-            sessionId,
+            projectId,
             path,
             composed,
             savedBaseHash,
@@ -99,7 +99,7 @@ export function useFileEditorSave({
               setBuffer,
               setConflict,
             },
-            { sessionId, path, editPath, savedBuffer, composed, written },
+            { projectId, path, editPath, savedBuffer, composed, written },
           )
           return true
         } catch (err) {
@@ -115,9 +115,9 @@ export function useFileEditorSave({
               location: { path: editPath || path },
             }
             try {
-              const cur = await backendClient.getFileContent(sessionId, path, { full: true })
+              const cur = await backendClient.getFileContent(projectId, path, { full: true })
               if (cur.hash != null) {
-                fileContentCache.put(sessionId, path, cur)
+                fileContentCache.put(projectId, path, cur)
                 setConflict({ diskContent: cur.content, diskHash: cur.hash })
               } else {
                 setEditError(stale)
@@ -146,13 +146,13 @@ export function useFileEditorSave({
           if (editPath && bufferRef.current !== savedBuffer) {
             const current = bufferRef.current
             lastSyncedRef.current = current
-            void backendClient.lspChange(sessionId, editPath, current)
+            void backendClient.lspChange(projectId, editPath, current)
           }
           // A format-on-save can reopen the document after this work item was parked.
           // Release it again once the save settles; the next visible render opens the
           // latest buffer through the visibility-owned effect above.
           if (!workItemVisibleRef.current && editPath) {
-            void backendClient.lspClose(sessionId, editPath)
+            void backendClient.lspClose(projectId, editPath)
           }
           savingRef.current = false
           setSaving(false)
@@ -166,7 +166,7 @@ export function useFileEditorSave({
       // rebuilds); `.current` is still read at call time, which is what keeps the runner live.
     },
     [
-      sessionId,
+      projectId,
       path,
       buffer,
       editPath,

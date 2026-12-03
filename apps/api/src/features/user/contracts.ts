@@ -1,22 +1,10 @@
 import { z } from 'zod'
-import { MAX_MAX_TURNS } from '../../contracts/turn-budget'
 import {
-  MAX_AGENT_MODEL_SETTINGS,
-  MAX_CONTEXT_LIMIT_TOKENS,
-  MIN_CONTEXT_LIMIT_TOKENS,
-} from '@localixai/agent'
-import { contextExclusionsSchema } from '../../contracts/context-exclusion-schema'
-import { REASONING_EFFORTS } from '../../db/types'
-import { isModelRoutingTaskKey } from '../../contracts/model-task-catalog'
-import {
-  AGENT_SETTINGS_MAX_SERIALIZED_CHARS,
+  EDITOR_SETTINGS_MAX_SERIALIZED_CHARS,
   UI_SETTINGS_MAX_SERIALIZED_CHARS,
-  isAgentSettingsWithinIngressBudget,
+  isEditorSettingsWithinIngressBudget,
   isUiSettingsWithinIngressBudget,
 } from './profile-limits'
-import { modelIdSchema } from '../catalog/model-identity'
-import { modelRoutingSchema } from './model-routing-schema'
-import { agentModelChoicesSchema } from './agent-model-choices-schema'
 
 type NullablePatchShape<T extends z.ZodRawShape> = {
   [K in keyof T]: z.ZodOptional<z.ZodNullable<T[K]>>
@@ -65,79 +53,7 @@ export const uiSettingsPatchSchema = z
     message: `UI settings patch must serialize to at most ${UI_SETTINGS_MAX_SERIALIZED_CHARS} characters`,
   })
 
-const agentSettingsShape = {
-  /** Settings-envelope revision for the current canonical schema. */
-  schemaVersion: z.literal(1).optional(),
-  /** User-wide Context Fabric exclusions, relative to each session workspace. */
-  contextExclusions: contextExclusionsSchema.optional(),
-  /**
-   * Max agent turns (tool batches) per run before the loop hard-stops. Absent → a
-   * high default (1000) that effectively never stops a productive run; lower it to
-   * cap cost on autonomous tasks. The loop still ends naturally when the model stops
-   * calling tools, and the no-progress guards stop a stuck loop regardless.
-   */
-  maxTurns: z.number().int().positive().optional(),
-  /**
-   * Tool count at which the composer's budget pill turns amber. Absent → 48, which leaves 11
-   * tools of headroom above the 37 builtins that ship enabled so a clean install does not start
-   * in the warning state. The hot threshold is derived from this setting with a 16-tool margin.
-   *
-   * A DISPLAY threshold only: nothing is disabled, denied or hidden at any count. See
-   * `agent-core/tool-gc.ts`.
-   */
-  toolBudgetWarn: z.number().int().positive().optional(),
-  /**
-   * The output style every chat runs in unless it picks its own (`/output-style`), as Claude Code's
-   * `outputStyle` setting: a style's exact, case-sensitive name. Absent or unmatched → Default.
-   */
-  outputStyle: z.string().trim().min(1).max(200).optional(),
-  /**
-   * Canonical per-workload route. Availability, exact provider/model assignment,
-   * and reasoning live together; switching a workload off preserves the rest of
-   * its record. Missing assignment fields mean the catalog fallback.
-   */
-  modelRouting: modelRoutingSchema.optional(),
-  /** The model and effort the person chose per agent for subagent runs; never from an agent file. */
-  agentModelChoices: agentModelChoicesSchema.optional(),
-  /** Parameters remembered separately for every agent/provider/model, across chats. */
-  agentModelSettings: z
-    .array(
-      z
-        .object({
-          agentId: z.string().min(1).max(200),
-          providerId: z.string().min(1).max(200),
-          modelId: modelIdSchema,
-          effort: z.enum(REASONING_EFFORTS).optional(),
-          maxTurns: z.number().int().min(1).max(MAX_MAX_TURNS).optional(),
-          contextLimit: z
-            .union([
-              z.number().int().min(MIN_CONTEXT_LIMIT_TOKENS).max(MAX_CONTEXT_LIMIT_TOKENS),
-              z.literal('full'),
-            ])
-            .optional(),
-        })
-        .strict(),
-    )
-    .max(MAX_AGENT_MODEL_SETTINGS)
-    .superRefine((settings, ctx) => {
-      const keys = new Set<string>()
-      settings.forEach((entry, index) => {
-        const key = JSON.stringify([entry.agentId, entry.providerId, entry.modelId])
-        if (keys.has(key))
-          ctx.addIssue({
-            code: 'custom',
-            path: [index],
-            message: 'Agent/provider/model settings must be unique',
-          })
-        keys.add(key)
-      })
-    })
-    .optional(),
-  /**
-   * Inline git blame — a dimmed line-end
-   * annotation on the caret's line (author · relative date · commit summary) in the
-   * code editor. Read-only, focused-line only, no aux model. On by default.
-   */
+const editorSettingsShape = {
   gitBlame: z.object({ enabled: z.boolean() }).optional(),
   /**
    * Scrollbar overview-ruler markers — coloured ticks on the editor's
@@ -168,61 +84,50 @@ const agentSettingsShape = {
       formatOnSave: z.boolean().optional(),
     })
     .optional(),
-  /**
-   * `research` SSRF guard. OFF by default: every source and redirect hop is
-   * rejected if it resolves to a loopback / private / link-local address, so a
-   * public page cannot bounce the agent into `127.0.0.1` or `169.254.x`. Turning
-   * `allowPrivate` on lifts that guard — the legitimate use is letting the agent
-   * research your own dev server or a LAN host. Search itself is always keyless.
-   */
-  research: z.object({ allowPrivate: z.boolean().optional() }).optional(),
-  /**
-   * Local storage. `retentionDays` removes whole conversations with no message for that many
-   * days (pinned and running ones excepted), once a day. Absent → history is kept until the
-   * person removes it.
-   */
-  storage: z.object({ retentionDays: z.number().int().min(7).max(3650).optional() }).optional(),
 }
 
-export const agentSettingsSchema = z.object(agentSettingsShape)
+export const editorSettingsSchema = z.object(editorSettingsShape)
 
 export const userProfileSchema = z.object({
   userId: z.string(),
   uiSettings: uiSettingsSchema.nullable(),
-  agentSettings: agentSettingsSchema.nullable(),
+  editorSettings: editorSettingsSchema.nullable(),
   updatedAt: z.string(),
 })
 
 const uiSettingsIngressSchema = uiSettingsSchema.refine(isUiSettingsWithinIngressBudget, {
   message: `UI settings must serialize to at most ${UI_SETTINGS_MAX_SERIALIZED_CHARS} characters`,
 })
-const agentSettingsIngressSchema = agentSettingsSchema.refine(isAgentSettingsWithinIngressBudget, {
-  message: `Agent settings must serialize to at most ${AGENT_SETTINGS_MAX_SERIALIZED_CHARS} characters`,
-})
+const editorSettingsIngressSchema = editorSettingsSchema.refine(
+  isEditorSettingsWithinIngressBudget,
+  {
+    message: `Editor settings must serialize to at most ${EDITOR_SETTINGS_MAX_SERIALIZED_CHARS} characters`,
+  },
+)
 
 /**
- * Atomic top-level agent-settings patch. `null` deletes one field; omitted fields
+ * Atomic top-level editor-settings patch. `null` deletes one field; omitted fields
  * are preserved. It is projected from the canonical settings shape, so validation
  * cannot drift into a second settings schema.
  */
-export const agentSettingsPatchSchema = z
-  .object(nullablePatchShape(agentSettingsShape))
+export const editorSettingsPatchSchema = z
+  .object(nullablePatchShape(editorSettingsShape))
   .strict()
-  .refine(isAgentSettingsWithinIngressBudget, {
-    message: `Agent settings patch must serialize to at most ${AGENT_SETTINGS_MAX_SERIALIZED_CHARS} characters`,
+  .refine(isEditorSettingsWithinIngressBudget, {
+    message: `Editor settings patch must serialize to at most ${EDITOR_SETTINGS_MAX_SERIALIZED_CHARS} characters`,
   })
 
 export const updateUserProfileRequestSchema = z
   .strictObject({
     uiSettings: uiSettingsIngressSchema.optional(),
     uiSettingsPatch: uiSettingsPatchSchema.optional(),
-    agentSettings: agentSettingsIngressSchema.optional(),
-    agentSettingsPatch: agentSettingsPatchSchema.optional(),
+    editorSettings: editorSettingsIngressSchema.optional(),
+    editorSettingsPatch: editorSettingsPatchSchema.optional(),
   })
   .superRefine((value, ctx) => {
     for (const [full, patch] of [
       ['uiSettings', 'uiSettingsPatch'],
-      ['agentSettings', 'agentSettingsPatch'],
+      ['editorSettings', 'editorSettingsPatch'],
     ] as const) {
       if (value[full] && value[patch]) {
         ctx.addIssue({
@@ -236,8 +141,8 @@ export const updateUserProfileRequestSchema = z
 
 export type UiSettings = z.infer<typeof uiSettingsSchema>
 export type UiSettingsPatch = z.infer<typeof uiSettingsPatchSchema>
-export type AgentSettings = z.infer<typeof agentSettingsSchema>
-export type AgentSettingsPatch = z.infer<typeof agentSettingsPatchSchema>
+export type EditorSettings = z.infer<typeof editorSettingsSchema>
+export type EditorSettingsPatch = z.infer<typeof editorSettingsPatchSchema>
 
 /** Validate stored UI settings instead of trusting the result of JSON.parse. */
 export function normalizeUiSettings(value: unknown): UiSettings | null {
@@ -255,21 +160,8 @@ export function normalizeUiSettings(value: unknown): UiSettings | null {
  * execute, then validate all remaining values strictly. Nothing maps or revives a
  * retired route; the next settings write persists only the canonical catalog.
  */
-export function normalizeAgentSettings(value: unknown): AgentSettings | null {
-  let candidate = value
-  if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
-    const settings = candidate as Record<string, unknown>
-    const routing = settings.modelRouting
-    if (routing && typeof routing === 'object' && !Array.isArray(routing)) {
-      candidate = {
-        ...settings,
-        modelRouting: Object.fromEntries(
-          Object.entries(routing).filter(([key]) => isModelRoutingTaskKey(key)),
-        ),
-      }
-    }
-  }
-  const parsed = agentSettingsSchema.safeParse(candidate)
+export function normalizeEditorSettings(value: unknown): EditorSettings | null {
+  const parsed = editorSettingsSchema.safeParse(value)
   return parsed.success ? parsed.data : null
 }
 

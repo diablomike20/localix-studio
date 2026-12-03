@@ -1,9 +1,5 @@
 import { LOCALIX_URI_MAX_CHARS } from '../navigation'
-import type {
-  UiLocationParamDefinition,
-  UiLocationParamSchema,
-  UiLocationAgentMetadata,
-} from './locations'
+import type { UiLocationParamDefinition, UiLocationParamSchema } from './locations'
 import {
   isRecord,
   containsAsciiControlCharacter,
@@ -89,20 +85,4 @@ export function isValidUiLocationParamSchema(schema: unknown): schema is UiLocat
     }
     return true
   })
-}
-
-export function isValidUiLocationAgentMetadata(value: unknown): value is UiLocationAgentMetadata {
-  if (!isRecord(value)) return false
-  if (Object.keys(value).some((key) => key !== 'description' && key !== 'availability')) {
-    return false
-  }
-  return (
-    typeof value.description === 'string' &&
-    value.description.trim().length > 0 &&
-    value.description.length <= 500 &&
-    !containsAsciiControlCharacter(value.description) &&
-    (value.availability === undefined ||
-      value.availability === 'always' ||
-      value.availability === 'runtime')
-  )
 }

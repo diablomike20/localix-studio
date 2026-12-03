@@ -11,10 +11,10 @@ import { openFileInGrid } from '@/shared/lib/recentFiles'
 import { platformCapabilities } from '@/shared/lib/platformCapabilities'
 import type { TerminalLinkItem } from './terminalLinks'
 
-export function openTerminalLink(sessionId: string, item: TerminalLinkItem): void {
+export function openTerminalLink(projectId: string, item: TerminalLinkItem): void {
   if (item.kind === 'file')
     openFileInGrid({
-      sessionId,
+      projectId,
       path: item.path,
       ...(item.line !== undefined ? { line: item.line } : {}),
     })

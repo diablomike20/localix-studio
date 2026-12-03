@@ -3,20 +3,13 @@ import {
   componentCount,
   hasUpdate,
   parseShelf,
-  type CreateForm,
-  type ItemAction,
   type DiscoverResponse,
   type Listing,
   type ListingConfig,
-  type ListingDetail,
   type ListingsResponse,
-  type PackageKind,
-  type RecommendReason,
   type Scope,
-  type ShelfPlan,
   type SourceView,
   type StoreProblem,
-  type ActionResult,
 } from '@localixai/store'
 import { makeListing } from '@localixai/store/testing'
 import type { StorePageQuery } from '@/shared/api/store-client'
@@ -116,40 +109,12 @@ export interface StoreFake {
   /** Kinds whose preview reads the address; the others refuse it. */
   understood?: string[]
   discover?: Partial<DiscoverResponse>
-  /** What a recommendation answers, by listing id. */
-  recommended?: string[]
-  /** How many of the recommended were found for the work; the rest fill. All when absent. */
-  recommendMatched?: number
-  /** Why each recommendation is there, by `kind:id`. */
-  recommendReasons?: Record<string, RecommendReason>
-  /** What is kept out of the recommendations, newest first, by listing id and why. */
-  dismissed?: Array<{ id: string; reason: 'not-interested' | 'removed' }>
-  /** What surfaces told the Store about recommendations: `shown plugin/docs@0 open`. */
-  recommendEvents?: string[]
-  /** The background has not worked the recommendations out yet. */
-  recommendPending?: boolean
-  /** Each recommendation asked, as its references' labels and the chat: `Dockerfile in s1`. */
-  recommendAsked?: string[]
   /** The settings of an install, by listing id and scope. */
   configs?: Record<string, Partial<Record<Scope, ListingConfig>>>
-  /** The kinds that can make an item, with the form of each. */
-  creates?: Partial<Record<PackageKind, CreateForm>>
-  /** What a kind's provider can do to a shelf, by scope. */
-  shelfActions?: Partial<Record<Scope, Array<ItemAction & { kind: PackageKind }>>>
-  /** The preview of a shelf action, by `kind/action/scope`. */
-  shelfPlans?: Record<string, ShelfPlan>
-  /** The notice a listing's page shows, by listing id. */
-  notices?: Record<string, NonNullable<ListingDetail['notice']>>
   /** Reads that fail while set, by what is read; `recover` on the view clears them. */
   failing?: { page?: boolean; discover?: boolean; detail?: boolean; plan?: boolean }
-  /** A provider's refusal to create, in its words. */
-  createFails?: string
-  /** What running an install's action answers, by action id. */
-  actionResults?: Record<string, ActionResult>
   /** A provider's refusal of every save, in its words. */
   configFails?: string
-  /** A provider's refusal of every auto-update switch, in its words. */
-  autoUpdateFails?: string
   calls: string[]
   /** Every page read, as its query: `shelf=package:mini-app cursor=40`. */
   reads?: string[]

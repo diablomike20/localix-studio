@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { registerDom } from '@localixai/kit/testing/dom'
-import type { PendingAttachment } from '@/shared/lib/attachment-policy'
+import type { PendingAttachment } from '@/shared/lib/attachment'
 import { lightboxPaging } from '@/testing/lightboxPaging'
 
 let teardown: () => Promise<void>

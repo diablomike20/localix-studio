@@ -16,21 +16,18 @@ export interface WorkItemCapability {
   /** Restored after a reload (re-fetches/re-derives its own content). */
   restorable?: boolean
   /** Can ride the shared per-group "preview" slot (so it carries the `ephemeral`
-   *  pin flag): a non-pinned file/diff, or an always-throw-away stream. */
+   *  pin flag): a non-pinned file/diff. */
   ephemeralSlot?: boolean
-  /** Rides the preview slot but is ALWAYS ephemeral — never user-pinned (a live
-   *  file-change stream). Distinguishes it from the pinnable file/diff. */
-  alwaysEphemeral?: boolean
   /** Counted against the per-group file-tab cap (MAX_FILE_TABS): real files +
    *  live streams. */
   countsToFileCap?: boolean
   /** The body is a workspace-file document addressed by `payload.path` (file,
    *  diff) — drives the file-tree active-row highlight of the focused document. */
   pathBacked?: boolean
-  /** Which scope owns this kind. Omitted = 'session': the tab belongs to the chat its opener
-   *  names. 'global' is reserved for APP-LEVEL kinds that read no session at all (settings,
-   *  usage, the Store) — a kind that reads a session is never global. */
-  scope?: 'session' | 'global'
+  /** Which scope owns this kind. Omitted = 'project': the tab belongs to the project its opener
+   *  names. 'global' is reserved for APP-LEVEL kinds that read no project at all (settings, the
+   *  Store) — a kind that reads a project is never global. */
+  scope?: 'project' | 'global'
 }
 
 /** The cap table. A kind absent here gets the all-false default. */
@@ -39,37 +36,26 @@ export const WORK_ITEM_CAPS: Record<CoreWorkItemKind, WorkItemCapability> = {
   // must survive a remount lives elsewhere: chat in the store, the terminal PTY on
   // the backend (panes re-attach by terminalId), preview is a reloadable iframe.
   chat: { restorable: true },
-  // Content lives in memory with its opener, so a restored tab would restore an empty transcript.
-  transcript: {},
   file: { restorable: true, ephemeralSlot: true, countsToFileCap: true, pathBacked: true },
   diff: { ephemeralSlot: true, pathBacked: true },
-  // One Browser per chat: it shows that chat's previews, never the previews of whichever chat
-  // is on screen.
+  // One Browser per project: it shows that project's previews, never another's.
   preview: { singleton: true, restorable: true },
   // A third-party bridged VIEW tab. NOT restorable: on reload it should re-open
   // only if its mini app is still enabled (the rail button re-appears), so a
-  // disabled/uninstalled mini app never leaves a dead tab behind. Session-scoped: a prompt it
-  // sends and the session events it receives are its own chat's.
+  // disabled/uninstalled mini app never leaves a dead tab behind. Project-scoped.
   'mini-app-view': {},
-  'live-file-change': { ephemeralSlot: true, alwaysEphemeral: true, countsToFileCap: true },
-  stats: { singleton: true, restorable: true, scope: 'global' },
-  // One Problems panel per chat: the diagnostics of that chat's language servers.
+  // One Problems panel per project: the diagnostics of its language servers.
   problems: { singleton: true, restorable: true },
   settings: { singleton: true, restorable: true, scope: 'global' },
-  // A terminal is a normal session-scoped tab (one per backend PTY) — NOT a
+  // A terminal is a normal project-scoped tab (one per backend PTY) — NOT a
   // singleton: several terminals are several tabs, and the grid's own split/move
   // gives "one terminal here, another there". Restorable so the layout + which
   // PTYs were open survive a reload; the pane reattaches to the surviving
   // server-side PTY by id (a dead id self-closes), so no separate manager/store.
   terminal: { restorable: true },
   // `table` is a CONTRIBUTED kind now (its owner registers it with
-  // restorable: true, scope 'session') — its caps come from the open registry.
-  // One "Activity" replay tab per chat — it shows the focused message of ITS chat via the
-  // message-focus store, so its content isn't in the payload and it can't be restored cold (the
-  // store is empty after a reload). Reopened on demand.
-  'message-replay': { singleton: true },
-  // One Search tab per chat (fixed id → reveal, never duplicate): it searches that chat's
-  // workspace. Restorable so it survives a reload (it re-fetches its own results).
+  // restorable: true, scope 'project') — its caps come from the open registry.
+  // One Search tab per project (fixed id → reveal, never duplicate): it searches that project. Restorable so it survives a reload (it re-fetches its own results).
   'global-search': { singleton: true, restorable: true },
 }
 
@@ -96,8 +82,8 @@ export function activeWorkItemContribution(
 }
 
 /** Which scope owns a kind (defaults to the per-session grid). */
-export function scopeKindOf(kind: WorkItemKind): 'session' | 'global' {
-  return capsOf(kind).scope ?? 'session'
+export function scopeKindOf(kind: WorkItemKind): 'project' | 'global' {
+  return capsOf(kind).scope ?? 'project'
 }
 
 export function capsOf(kind: WorkItemKind): WorkItemCapability {
@@ -150,14 +136,14 @@ export function isRestorableForPersistence(kind: WorkItemKind): boolean {
  * a built-in or registered kind answers from its declaration even while its mini app is still
  * activating; `null` means its owner has not registered yet, so nothing is known about it.
  *
- * The activation-gated {@link scopeKindOf} answers 'session' for any kind it cannot see yet, so a
+ * The activation-gated {@link scopeKindOf} answers 'project' for any kind it cannot see yet, so a
  * restore that used it dropped every global tab of a mini app still loading.
  */
-export function persistedScopeKindOf(kind: WorkItemKind): 'session' | 'global' | null {
+export function persistedScopeKindOf(kind: WorkItemKind): 'project' | 'global' | null {
   const contributed = workItemKindRegistry.getRegistered(kind)
-  if (contributed) return contributed.scope ?? 'session'
+  if (contributed) return contributed.scope ?? 'project'
   const builtIn = builtInCapsOf(kind)
-  return builtIn ? (builtIn.scope ?? 'session') : null
+  return builtIn ? (builtIn.scope ?? 'project') : null
 }
 
 /** True after the backend confirms that a mini-app-only kind has no active renderer. */
@@ -215,23 +201,22 @@ export function isPathBacked(kind: WorkItemKind): boolean {
   return capsOf(kind).pathBacked === true
 }
 
-/** An item occupying the shared preview slot: an always-throw-away stream
- *  (live-file-change), or a slot-capable file/diff flagged `ephemeral`. All
- *  table-driven — no kind literals. */
+/** An item occupying the shared preview slot: a slot-capable file/diff flagged `ephemeral`.
+ *  Table-driven — no kind literals. */
 export function isEphemeralItem(item: WorkItem): boolean {
   const caps = capsOf(item.kind)
-  return caps.alwaysEphemeral === true || (caps.ephemeralSlot === true && item.ephemeral === true)
+  return caps.ephemeralSlot === true && item.ephemeral === true
 }
 
-/** Counted against the per-group file-tab cap (real files + live streams). */
+/** Counted against the per-group file-tab cap. */
 export function isCappedFileItem(item: WorkItem): boolean {
   return capsOf(item.kind).countsToFileCap === true
 }
 
 /** A slot item the user explicitly pinned (`ephemeral === false`) — must survive
- *  ephemeral re-opens. The always-ephemeral stream kinds are never pinnable. */
+ *  ephemeral re-opens. */
 export function isPinnedItem(item: WorkItem | undefined): boolean {
   if (!item) return false
   const caps = capsOf(item.kind)
-  return caps.ephemeralSlot === true && caps.alwaysEphemeral !== true && item.ephemeral === false
+  return caps.ephemeralSlot === true && item.ephemeral === false
 }

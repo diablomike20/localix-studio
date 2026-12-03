@@ -122,10 +122,10 @@ export function closeTabsState(state: EditorState, group: string, ids: string[])
 }
 
 /**
- * Free an ENTIRE scope (a closed/deleted session): drop every tab + item record
- * belonging to it, then collapse any group it emptied (the last group is kept,
- * just cleared). Global tabs and other sessions' tabs are untouched. This is the
- * single "free on close" hook — `inspector.closeSession` routes here.
+ * Free an ENTIRE scope (a deleted project): drop every tab + item record belonging to it, then
+ * collapse any group it emptied (the last group is kept, just cleared). Global tabs and other
+ * projects' tabs are untouched. This is the single "free on close" hook —
+ * `inspector.closeProject` routes here.
  */
 export function closeScopeState(state: EditorState, scope: ScopeId): EditorState {
   const dropIds = new Set(

@@ -266,19 +266,19 @@ function FileRow({ row, toggle }: { row: SearchFileRow; toggle: (key: string) =>
 /** One match row: the matched line plus every context line rendered with it. */
 function MatchRow({
   row,
-  sessionId,
+  projectId,
   root,
   previewFor,
 }: {
   row: SearchMatchRow
-  sessionId: string | null
+  projectId: string | null
   root: string | null
   previewFor: (m: FileContentMatch) => string | null
 }) {
   const m = row.match
   const absolute = root ? `${root}/${m.path}` : m.path
   const openAt = (line: number) => {
-    if (sessionId) openFileInGrid({ sessionId, path: absolute, line })
+    if (projectId) openFileInGrid({ projectId, path: absolute, line })
   }
   return (
     <MatchLine m={m} replacement={previewFor(m)} onClick={() => openAt(m.line)} openAt={openAt} />
@@ -289,18 +289,18 @@ function MatchRow({
 export function SearchRowView({
   row,
   toggle,
-  sessionId,
+  projectId,
   root,
   previewFor,
 }: {
   row: SearchRow
   toggle: (key: string) => void
   /** The chat the results were searched in — a picked match opens in it, never the one on screen. */
-  sessionId: string | null
+  projectId: string | null
   root: string | null
   previewFor: (m: FileContentMatch) => string | null
 }) {
   if (row.kind === 'dir') return <DirRow row={row} toggle={toggle} />
   if (row.kind === 'file') return <FileRow row={row} toggle={toggle} />
-  return <MatchRow row={row} sessionId={sessionId} root={root} previewFor={previewFor} />
+  return <MatchRow row={row} projectId={projectId} root={root} previewFor={previewFor} />
 }

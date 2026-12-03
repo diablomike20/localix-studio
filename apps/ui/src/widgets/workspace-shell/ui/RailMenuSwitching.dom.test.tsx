@@ -55,7 +55,7 @@ test('clicked rail menus switch on hover without overlapping or losing their per
       root.render(
         <WorkspaceShell
           isMobile={false}
-          statusSessionId={null}
+          statusProjectId={null}
           sidebarOpen={false}
           onOpenSidebar={noOp}
           onCloseSidebar={noOp}

@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useChatStore } from '@/entities/chat/model/store'
-import { findSessionInState } from '@/entities/chat/model/findSession'
+import { useProjectStore } from '@/entities/project'
 import { useGridStore, makeLeaf, GLOBAL_SCOPE, roleForKind } from '@/entities/workspace-grid/model'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 import { platformCapabilities } from '@/shared/lib/platformCapabilities'
 import { toast } from '@/shared/lib/notify'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
@@ -35,22 +33,19 @@ const publishPrepared = () => {
 function waitForWorkspace(payload: TabTransferPayload): Promise<void> {
   return new Promise((resolve, reject) => {
     const ready = () => {
-      const chat = useChatStore.getState()
+      const projects = useProjectStore.getState()
       const grid = useGridStore.getState()
       return (
-        chat.activeProjectId === payload.projectId &&
-        (!payload.sessionId ||
-          (chat.activeSessionId === payload.sessionId &&
-            findSessionInState(chat, payload.sessionId)?.projectId === payload.projectId &&
-            grid.activeScope === workspaceOf(payload.sessionId) &&
-            !!grid.items[`chat:${payload.sessionId}`])) &&
+        (!payload.projectId ||
+          (projects.activeProjectId === payload.projectId &&
+            grid.activeScope === payload.projectId)) &&
         canTransferWorkItem(payload.item)
       )
     }
     if (ready()) return resolve()
     const finish = (error?: Error) => {
       clearTimeout(deadline)
-      offChat()
+      offProjects()
       offGrid()
       if (error) reject(error)
       else resolve()
@@ -58,7 +53,7 @@ function waitForWorkspace(payload: TabTransferPayload): Promise<void> {
     const check = () => {
       if (ready()) finish()
     }
-    const offChat = useChatStore.subscribe(check)
+    const offProjects = useProjectStore.subscribe(check)
     const offGrid = useGridStore.subscribe(check)
     const deadline = setTimeout(
       () => finish(new Error('The destination workspace did not become ready')),
@@ -82,13 +77,13 @@ export async function receiveWorkspaceTabTransfer(
   }
   const payload = readTabTransferPayload(bootstrap.payload)
   await waitForWorkspace(payload)
-  // Workspace readiness includes the route's initial chat→grid layout effect.
+  // Workspace readiness includes the route's initial project→grid layout effect.
   restoreTabTransferResources(payload)
   const resources: string[] = []
   if (payload.item.kind === 'terminal' && typeof payload.item.payload?.terminalId === 'string') {
     resources.push(terminalTransferReadyKey(payload.item.payload.terminalId))
   }
-  if (payload.file) resources.push(fileTransferReadyKey(payload.file.sessionId, payload.file.path))
+  if (payload.file) resources.push(fileTransferReadyKey(payload.file.projectId, payload.file.path))
   const page =
     payload.browser?.tabs.find((entry) => entry.previewId === payload.browser?.activeId) ??
     payload.browser?.tabs[0]
@@ -102,7 +97,7 @@ export async function receiveWorkspaceTabTransfer(
     const accepted = useGridStore.getState().items[payload.item.id]
     if (!accepted) throw new Error('The destination could not open the transferred tab')
     const group = 'group-root'
-    const scope = payload.sessionId ? workspaceOf(payload.sessionId) : GLOBAL_SCOPE
+    const scope = payload.projectId ? payload.projectId : GLOBAL_SCOPE
     useGridStore.setState({
       root: makeLeaf(group, [accepted.id], accepted.id, roleForKind(accepted.kind)),
       items: { [accepted.id]: accepted },

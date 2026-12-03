@@ -7,7 +7,7 @@ import {
 } from '@localixai/store'
 
 import type { StoreIndexRepository } from './index-repository'
-import { createProviderSync, type SyncOutcome } from './store-sync'
+import { createProviderSync } from './store-sync'
 
 /**
  * WHEN THE STORE INDEX IS WRITTEN (`docs/internals/store-scale.md`, "Sync"). A provider's or a
@@ -25,7 +25,6 @@ export function createStoreSync(deps: {
   providers: readonly StoreProvider[]
   index: StoreIndexRepository
   now: () => number
-  onSynced?: (outcome: SyncOutcome) => void
   /** What the sources look like now, as one string: equal text, nothing moved. */
   sourcesSignature?: () => Promise<string>
 }) {
@@ -70,13 +69,8 @@ export function createStoreSync(deps: {
     // nothing in the index (it had no listings), yet the line saying it must go.
     const problemsMoved = JSON.stringify(problems) !== JSON.stringify(person.problems)
     person.problems = problems
-    const merged: SyncOutcome = {
-      cardsChanged: outcomes.some((outcome) => outcome.cardsChanged),
-      changed: problemsMoved || outcomes.some((outcome) => outcome.changed),
-      problems,
-    }
-    deps.onSynced?.(merged)
-    if (merged.changed) for (const listener of listeners) listener()
+    const changed = problemsMoved || outcomes.some((outcome) => outcome.changed)
+    if (changed) for (const listener of listeners) listener()
     await checkSources()
   }
 

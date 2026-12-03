@@ -32,16 +32,14 @@ test('projects current diagnostics in server order without cloning diagnostic ob
         dispose: () => {},
       } as unknown as LspClientInfo
     },
-  })
-  manager.setPluginServers(
-    root,
-    ['first', 'second'].map((id) => ({
+
+    servers: ['first', 'second'].map((id) => ({
       id,
       extensions: [`.projection-${id}`],
       resolveRoot: () => root,
       spawn: async () => ({ process: {} as ChildProcessWithoutNullStreams, initialization: {} }),
     })),
-  )
+  })
   try {
     await manager.openDocument(root, `${root}/a.projection-first`, '')
     await manager.openDocument(root, `${root}/b.projection-second`, '')

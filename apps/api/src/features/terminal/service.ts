@@ -62,8 +62,7 @@ export function createTerminalService(deps: TerminalServiceDeps) {
       cols?: number
       rows?: number
       command?: string
-      chatSessionId?: string | null
-      wakesAgent?: boolean
+      projectId?: string | null
     },
   ) => {
     const id = randomUUID()
@@ -95,8 +94,8 @@ export function createTerminalService(deps: TerminalServiceDeps) {
           if (exited) archiveExitedSession(exited)
           sessions.delete(sid)
           lastUserInputActivity.delete(sid)
-          if (input.chatSessionId) {
-            deps.publishLifecycle?.(userId, input.chatSessionId, {
+          if (input.projectId) {
+            deps.publishLifecycle?.(userId, input.projectId, {
               type: 'terminal.finished',
               terminalId: sid,
               exitCode,
@@ -107,21 +106,20 @@ export function createTerminalService(deps: TerminalServiceDeps) {
               ...(stopReason ? { stopReason } : {}),
               // No command = the login shell `open` gives the person; they typed `exit` themselves.
               ...(input.command ? {} : { interactive: true as const }),
-              ...(input.wakesAgent ? { wakesAgent: true as const } : {}),
             })
           }
         },
         command: input.command,
-        chatSessionId: input.chatSessionId,
+        projectId: input.projectId,
         shell: injection ? shell : undefined,
         shellArgs: injection?.shellArgs,
         env: injection?.env,
         cleanup: injection ? () => cleanupShellIntegration(injection?.dir) : undefined,
         onStateChange: (sid) => {
           const live = sessions.get(sid)
-          if (!live || !input.chatSessionId) return
+          if (!live || !input.projectId) return
           const { altScreen, previewUrl, command } = live.info
-          deps.publishState?.(userId, input.chatSessionId, {
+          deps.publishState?.(userId, input.projectId, {
             type: 'terminal.state',
             terminalId: sid,
             altScreen,
@@ -144,11 +142,11 @@ export function createTerminalService(deps: TerminalServiceDeps) {
 
   return {
     async open(userId: string, input: CreateTerminalInput): Promise<TerminalSessionInfo> {
-      const workspaceCwd = await deps.resolveCwd(userId, input.sessionId)
+      const workspaceCwd = await deps.resolveCwd(userId, input.projectId)
       const cwd = resolve(workspaceCwd, input.cwd ?? '.')
       return createSession(userId, cwd, {
         ...input,
-        chatSessionId: input.sessionId,
+        projectId: input.projectId,
       }).info
     },
 
@@ -161,24 +159,21 @@ export function createTerminalService(deps: TerminalServiceDeps) {
     async spawnCommand(
       userId: string,
       input: {
-        /** Required for the same reason as {@link CreateTerminalInput.sessionId}. */
-        sessionId: string
+        /** Required for the same reason as {@link CreateTerminalInput.projectId}. */
+        projectId: string
         cwd?: string
         command: string
         cols?: number
         rows?: number
-        /** The agent asked to be woken by this job's exit (`bash notify`). */
-        wakesAgent?: boolean
       },
     ): Promise<TerminalSession> {
-      const workspaceCwd = await deps.resolveCwd(userId, input.sessionId)
+      const workspaceCwd = await deps.resolveCwd(userId, input.projectId)
       const cwd = resolve(workspaceCwd, input.cwd ?? '.')
       return createSession(userId, cwd, {
         cols: input.cols,
         rows: input.rows,
         command: input.command,
-        chatSessionId: input.sessionId,
-        wakesAgent: input.wakesAgent,
+        projectId: input.projectId,
       })
     },
 
@@ -196,7 +191,7 @@ export function createTerminalService(deps: TerminalServiceDeps) {
      * user ownership. `get`/`list`/`write` deliberately treat an exited terminal as gone,
      * which left the agent boundary with nothing to check: after exit the live entry is
      * deleted, so a `get()`-based guard passed for exactly the ids the archive holds. The
-     * archived record still carries `chatSessionId`, so the agent wiring can confine the
+     * archived record still carries `projectId`, so the agent wiring can confine the
      * archive the same way it confines a live pane.
      */
     archivedTerminal(userId: string, id: string): TerminalSession | undefined {
@@ -221,11 +216,11 @@ export function createTerminalService(deps: TerminalServiceDeps) {
       const now = performance.now()
       const lastActivity = lastUserInputActivity.get(id)
       if (
-        session.chatSessionId &&
+        session.projectId &&
         (lastActivity === undefined || now - lastActivity >= USER_INPUT_ACTIVITY_WINDOW_MS)
       ) {
         lastUserInputActivity.set(id, now)
-        deps.publishLifecycle?.(userId, session.chatSessionId, {
+        deps.publishLifecycle?.(userId, session.projectId, {
           type: 'terminal.input',
           terminalId: id,
           source: 'user',
@@ -253,11 +248,11 @@ export function createTerminalService(deps: TerminalServiceDeps) {
       return true
     },
 
-    /** Kill every PTY bound to a chat session (that session was deleted). */
-    closeForSession(userId: string, chatSessionId: string): number {
+    /** Kill every PTY bound to a project (that project was deleted). */
+    closeForProject(userId: string, projectId: string): number {
       let closed = 0
       for (const [id, s] of sessions) {
-        if (s.userId === userId && s.chatSessionId === chatSessionId) {
+        if (s.userId === userId && s.projectId === projectId) {
           s.dispose()
           sessions.delete(id)
           lastUserInputActivity.delete(id)

@@ -7,26 +7,26 @@ const utf8 = new TextEncoder()
 const withinBytes = (value: string, max: number): boolean => utf8.encode(value).byteLength <= max
 
 /**
- * Create an interactive terminal for a chat session's workspace.
+ * Create an interactive terminal for a project's folder.
  *
- * `sessionId` is REQUIRED. Without one the pane used to open in $HOME bound to no session:
+ * `projectId` is REQUIRED. Without one the pane used to open in $HOME bound to no session:
  * nothing confined it to a workspace, no session's work strip listed it, and deleting a chat
  * never closed it. Every terminal now belongs to the session that opened it, and its cwd is
  * that session's (after the ownership check).
  */
 export const createTerminalRequestSchema = z.object({
-  sessionId: z.string().min(1).max(256),
+  projectId: z.string().min(1).max(256),
   cwd: z.string().min(1).max(4096).optional(),
   cols: z.number().int().positive().max(1000).optional(),
   rows: z.number().int().positive().max(1000).optional(),
 })
 export type CreateTerminalRequest = z.infer<typeof createTerminalRequestSchema>
 
-/** Run a one-shot command in a PTY pane for a chat session's workspace (UI-driven,
- *  e.g. the preview panel relaunching a stopped dev server). `sessionId` is required for the
+/** Run a one-shot command in a PTY pane for a project's folder (UI-driven,
+ *  e.g. the preview panel relaunching a stopped dev server). `projectId` is required for the
  *  reason given above: an unbound command ran in $HOME and was nobody's background work. */
 export const spawnTerminalRequestSchema = z.object({
-  sessionId: z.string().min(1).max(256),
+  projectId: z.string().min(1).max(256),
   cwd: z.string().min(1).max(4096).optional(),
   command: z
     .string()

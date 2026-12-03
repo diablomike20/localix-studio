@@ -3,11 +3,11 @@ import type { Kysely, Updateable } from 'kysely'
 import type { AppDatabase, UserProfilesTable } from '../../db/types'
 import { createUserProfileRepository, type UserProfileRow } from './repository'
 import {
-  agentSettingsSchema,
-  normalizeAgentSettings,
+  editorSettingsSchema,
+  normalizeEditorSettings,
   normalizeUiSettings,
-  type AgentSettings,
-  type AgentSettingsPatch,
+  type EditorSettings,
+  type EditorSettingsPatch,
   type UserProfile,
   type UpdateUserProfileRequest,
   type UiSettings,
@@ -17,10 +17,9 @@ import {
 import { safeJsonParse } from '../../lib/json'
 import { createKeyedSerializer } from '../../lib/keyed-serializer'
 import {
-  isAgentSettingsWithinIngressBudget,
+  isEditorSettingsWithinIngressBudget,
   isUiSettingsWithinIngressBudget,
 } from './profile-limits'
-import { createViewStateService } from './view-state-service'
 
 export interface UserServiceDeps {
   db: Kysely<AppDatabase>
@@ -31,14 +30,14 @@ function rowToProfile(row: UserProfileRow): UserProfile {
   return {
     userId: row.user_id,
     uiSettings: normalizeUiSettings(safeJsonParse<unknown>(row.ui_settings)),
-    agentSettings: normalizeAgentSettings(safeJsonParse<unknown>(row.agent_settings)),
+    editorSettings: normalizeEditorSettings(safeJsonParse<unknown>(row.editor_settings)),
     updatedAt: row.updated_at,
   }
 }
 
 const EMPTY_PROFILE: Omit<UserProfile, 'userId' | 'updatedAt'> = {
   uiSettings: null,
-  agentSettings: null,
+  editorSettings: null,
 }
 
 export function createUserService(deps: UserServiceDeps) {
@@ -46,20 +45,20 @@ export function createUserService(deps: UserServiceDeps) {
   const repo = createUserProfileRepository(deps.db)
   const serializeUpdate = createKeyedSerializer()
 
-  const applyAgentSettingsPatch = (
-    current: AgentSettings | null,
-    patch: AgentSettingsPatch,
-  ): AgentSettings => {
+  const applyEditorSettingsPatch = (
+    current: EditorSettings | null,
+    patch: EditorSettingsPatch,
+  ): EditorSettings => {
     const next: Record<string, unknown> = { ...current }
     for (const [key, value] of Object.entries(patch)) {
       if (value === null) delete next[key]
       else if (value !== undefined) next[key] = value
     }
-    const parsed = agentSettingsSchema.safeParse(next)
-    if (!parsed.success || !isAgentSettingsWithinIngressBudget(parsed.data)) {
+    const parsed = editorSettingsSchema.safeParse(next)
+    if (!parsed.success || !isEditorSettingsWithinIngressBudget(parsed.data)) {
       throw new InvalidRequestError(
-        'agent_settings_invalid',
-        'Merged agent settings are invalid or exceed the serialized size limit.',
+        'editor_settings_invalid',
+        'Merged editor settings are invalid or exceed the serialized size limit.',
       )
     }
     return parsed.data
@@ -91,12 +90,11 @@ export function createUserService(deps: UserServiceDeps) {
 
   return {
     getProfile,
-    ...createViewStateService(deps.db, now),
 
     async updateProfile(userId: string, patch: UpdateUserProfileRequest): Promise<UserProfile> {
       return serializeUpdate(userId, async () => {
         const current =
-          patch.uiSettingsPatch !== undefined || patch.agentSettingsPatch !== undefined
+          patch.uiSettingsPatch !== undefined || patch.editorSettingsPatch !== undefined
             ? await getProfile(userId)
             : undefined
         const uiSettings =
@@ -105,15 +103,15 @@ export function createUserService(deps: UserServiceDeps) {
             : patch.uiSettingsPatch !== undefined
               ? applyUiSettingsPatch(current?.uiSettings ?? null, patch.uiSettingsPatch)
               : undefined
-        const agentSettings =
-          patch.agentSettings !== undefined
-            ? patch.agentSettings
-            : patch.agentSettingsPatch !== undefined
-              ? applyAgentSettingsPatch(current?.agentSettings ?? null, patch.agentSettingsPatch)
+        const editorSettings =
+          patch.editorSettings !== undefined
+            ? patch.editorSettings
+            : patch.editorSettingsPatch !== undefined
+              ? applyEditorSettingsPatch(current?.editorSettings ?? null, patch.editorSettingsPatch)
               : undefined
         const updates: Updateable<UserProfilesTable> = { updated_at: now() }
         if (uiSettings !== undefined) updates.ui_settings = JSON.stringify(uiSettings)
-        if (agentSettings !== undefined) updates.agent_settings = JSON.stringify(agentSettings)
+        if (editorSettings !== undefined) updates.editor_settings = JSON.stringify(editorSettings)
 
         await repo.upsert(userId, updates)
         return getProfile(userId)

@@ -3,8 +3,6 @@ import type {
   SearchProviderRegistry,
   SearchQuery,
 } from '@localixai/mini-app-sdk/backend'
-import type { SemanticQuery } from '@localixai/mini-app-sdk/backend'
-import type { SearchStrategyNote } from '../embeddings/contracts'
 import type { SearchGroup, SearchRequest, SearchResponse } from './contracts'
 
 /**
@@ -79,54 +77,23 @@ export function groupHits(
   return groups
 }
 
-/**
- * The search STRATEGY: which way this query is answered. Lexical when absent (or when the
- * request asks for `strategy: 'lexical'`); hybrid when the semantic index can answer, in which
- * case every provider receives the same `query.semantic` and the query is embedded once.
- */
-export interface SearchStrategyPort {
-  note(): SearchStrategyNote
-  queryFor(userId: string, text: string): SemanticQuery | null
-}
-
-const LEXICAL_BY_REQUEST: SearchStrategyNote = { mode: 'lexical' }
-
-export function createSearchService(opts: {
-  registry: SearchProviderRegistry
-  strategy?: SearchStrategyPort
-}): SearchService {
+export function createSearchService(opts: { registry: SearchProviderRegistry }): SearchService {
   const { registry } = opts
   return {
     async search(userId, req) {
       const scoped = !!req.domains && req.domains.length === 1
-      const note =
-        req.strategy === 'lexical'
-          ? LEXICAL_BY_REQUEST
-          : (opts.strategy?.note() ?? LEXICAL_BY_REQUEST)
-      const semantic =
-        note.mode === 'hybrid'
-          ? (opts.strategy?.queryFor(userId, req.text) ?? undefined)
-          : undefined
-      const strategy: SearchStrategyNote =
-        semantic || note.mode === 'lexical' ? note : { mode: 'lexical', reason: 'unavailable' }
       const query: SearchQuery = {
         text: req.text,
         domains: req.domains,
         limitPerProvider: scoped ? SCOPED_PROVIDER_CAP : AGGREGATE_PROVIDER_CAP,
-        sessionId: req.sessionId ?? null,
         // `undefined` is "no project filter" to every provider; null is "unscoped chats only".
         projectId: req.allProjects ? undefined : (req.projectId ?? null),
-        ...(semantic ? { semantic } : {}),
         // Only a scoped query has the one provider its options are for.
         ...(scoped && req.providerOptions !== undefined
           ? { providerOptions: req.providerOptions }
           : {}),
       }
       const { hits: raw, problems } = await registry.searchAll(userId, query)
-      // The model was still loading: these hits are words only, and the answer says so.
-      const answered: SearchStrategyNote = semantic?.missed
-        ? { mode: 'lexical', reason: 'starting' }
-        : strategy
       // Absent, not empty: a response carrying `problems: []` would make every surface
       // branch on length instead of presence, and the wire would say "something failed"
       // on every healthy search.
@@ -156,7 +123,6 @@ export function createSearchService(opts: {
           hits: page,
           total: sorted.length,
           nextCursor: nextOffset < sorted.length ? String(nextOffset) : undefined,
-          strategy: answered,
           ...incomplete,
         }
       }
@@ -165,7 +131,7 @@ export function createSearchService(opts: {
       const groupLimit = req.limit ?? DEFAULT_GROUP_LIMIT
       const groups = groupHits(raw, order, groupLimit)
       const flat = sortHits(raw).slice(0, DEFAULT_PAGE_LIMIT)
-      return { groups, hits: flat, total: raw.length, strategy: answered, ...incomplete }
+      return { groups, hits: flat, total: raw.length, ...incomplete }
     },
   }
 }

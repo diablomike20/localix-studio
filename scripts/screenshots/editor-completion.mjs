@@ -73,17 +73,6 @@ export async function composeEditorCompletion(page) {
     }).toPass(SERVER_WAIT)
   }
   await openList()
-  // The composer's recommendation strip arrives when the marketplaces have answered, and the
-  // runner hides it with a click just before the picture, which would close the list. Hide it
-  // here, then bring the list back. On a fresh capture home it arrives late, so the wait is long;
-  // the spec raises the test's own timeout to match.
-  const hide = page.getByRole('button', { name: 'Hide until there are new recommendations' })
-  await hide.waitFor({ state: 'visible', timeout: 45_000 }).catch(() => {})
-  if (await hide.isVisible()) {
-    await hide.click()
-    await expect(hide).toBeHidden()
-    await openList()
-  }
   // The file is shown from its first line, with no scope header overlapping it.
   await expect(page.locator('.monaco-editor .line-numbers').first()).toHaveText('1')
   await expect(list.getByText('rolloutPercent', { exact: true }).first()).toBeVisible()

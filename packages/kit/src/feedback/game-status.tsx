@@ -91,9 +91,9 @@ export function GameStatus({
 
 /**
  * What stopped the game and the way out, floating over the top of the board so the board stays
- * where it is: a failed request, an opponent that could not be reached, a move that is taking too
+ * where it is: a failed request, a chat agent that could not be woken, a move that is taking too
  * long. Render it inside the board's `relative` wrapper. The text wraps in full here, and the
- * actions say what to do about it — retry, ask again, or play someone else.
+ * actions say what to do about it — retry, or ask the agent again.
  *
  * `role` is the caller's: `alert` for a failure, `status` for a wait that is only slow.
  */

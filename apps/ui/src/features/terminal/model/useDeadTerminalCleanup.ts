@@ -33,7 +33,7 @@ export function useDeadTerminalCleanup(): void {
   }, [refresh])
   useEffect(
     () =>
-      eventSocket.onSessionEvent((_sessionId, event) => {
+      eventSocket.onWorkspaceEvent((_sessionId, event) => {
         if (event.type === 'terminal.finished')
           finishTerminalTabs(event.terminalId, {
             exitCode: event.exitCode,

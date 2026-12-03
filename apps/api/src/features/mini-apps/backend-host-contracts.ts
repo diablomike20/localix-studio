@@ -2,10 +2,7 @@ import type { MiddlewareHandler } from 'hono'
 import type { BackendSubsystem, SubsystemRegistry } from '../ext/subsystem-contrib'
 import type { CapabilityRegistry } from '../ext/capability-registry'
 import type { WsFrameRegistry } from '../ext/ws-frame-registry'
-import type { ResourceProviderRegistry } from '@localixai/mini-app-sdk/backend'
 import type { SearchProviderRegistry } from '@localixai/mini-app-sdk/backend'
-import type { ContextProviderRegistry } from '../context-fabric/registry'
-import type { TextInputSurfaceRegistry } from '../suggest/surface-registry'
 import type { MiniAppRouteScope } from '@localixai/mini-app-sdk/backend'
 import type { MiniAppConditions } from '../notifications/conditions/mini-apps'
 import type { MiniAppUiActionCall } from './backend-host-ui-actions'
@@ -24,8 +21,6 @@ export interface MiniAppBackendHostDeps {
   subsystemRegistry: SubsystemRegistry
   capabilityRegistry: CapabilityRegistry
   wsFrameRegistry: WsFrameRegistry
-  resourceRefsRegistry: ResourceProviderRegistry
-  contextProviderRegistry: ContextProviderRegistry
   /**
    * A mini app that is no longer wanted (disabled, removed, or its backend failing to load): release
    * what its backend registered in host services (semantic sources, change subscriptions). Not
@@ -40,8 +35,6 @@ export interface MiniAppBackendHostDeps {
    * load then answers.
    */
   settleHostServices?: (app: string, outcome: 'kept' | 'replaced') => void
-  /** Mini app text fields with ghost-text completion, side by side (absent in a leaner host). */
-  textInputSurfaceRegistry?: TextInputSurfaceRegistry
   /** Called after a reconcile settles (state actually changed on toggle paths) —
    *  bootstrap publishes the `resources.changed` stream event through it, so the UI
    *  never refetches a state whose routes are still half-wired. */

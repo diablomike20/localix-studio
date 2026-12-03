@@ -1,11 +1,11 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import {
-  miniAppSessions,
+  miniAppTerminal,
   miniAppWorkspace,
   toast as miniAppToast,
 } from '@localixai/mini-app-sdk/ui'
 import { backendClient } from '@/shared/api/client'
-import { composerBus } from '@/shared/lib/composerBus'
+import { inspector, registerInspectorHandler } from '@/shared/lib/inspectorBus'
 import { toast as hostToast } from '@/shared/lib/notify'
 import './miniAppRuntime'
 
@@ -34,23 +34,40 @@ describe('the workspace snapshot a mini app subscribes to', () => {
   })
 })
 
-describe('a mini app stopping a session', () => {
-  it("hands the messages that were queued behind the run back to that chat's composer", async () => {
-    const stop = spyOn(backendClient, 'stop').mockResolvedValue({
-      stopped: true,
-      returned: [{ content: 'queued while it ran' }],
-    })
-    const seen: Array<string | undefined> = []
-    const off = composerBus.subscribe((request) => {
-      if (request.sessionId !== 'mini-app-stopped') return false
-      seen.push(request.text)
-    })
+describe('a mini app acting in the workbench', () => {
+  it('opens a file in the project its surface belongs to', () => {
+    const requests: unknown[] = []
+    const off = registerInspectorHandler((request) => requests.push(request))
     try {
-      await miniAppSessions.stop('mini-app-stopped')
-      expect(seen).toEqual(['queued while it ran'])
+      miniAppWorkspace.openFile({ projectId: 'project-1', path: '/repo/a.ts', line: 3 })
+      expect(requests).toEqual([
+        expect.objectContaining({
+          kind: 'file',
+          projectId: 'project-1',
+          path: '/repo/a.ts',
+          line: 3,
+        }),
+      ])
     } finally {
       off()
-      stop.mockRestore()
+    }
+  })
+
+  it('runs a spawned command in that project and opens its job', async () => {
+    const spawn = spyOn(backendClient, 'spawnTerminalCommand').mockResolvedValue({
+      terminalId: 'pty-9',
+    } as never)
+    const job = spyOn(inspector, 'openJob' as never)
+    try {
+      await miniAppTerminal.spawnCommand({
+        projectId: 'project-1',
+        command: 'make',
+        title: 'Build',
+      })
+      expect(spawn).toHaveBeenCalledWith({ command: 'make', projectId: 'project-1' })
+    } finally {
+      spawn.mockRestore()
+      job.mockRestore()
     }
   })
 })

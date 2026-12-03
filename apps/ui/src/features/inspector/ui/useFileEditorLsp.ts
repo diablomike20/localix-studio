@@ -5,7 +5,7 @@ import { backendClient } from '@/shared/api/client'
 export const LSP_SYNC_DELAY_MS = 40
 
 interface FileEditorLspOptions {
-  sessionId: string | null
+  projectId: string | null
   editPath: string
   workItemVisible: boolean
   workItemVisibleRef: RefObject<boolean>
@@ -15,7 +15,7 @@ interface FileEditorLspOptions {
 }
 
 export function useFileEditorLsp({
-  sessionId,
+  projectId,
   editPath,
   workItemVisible,
   workItemVisibleRef,
@@ -34,27 +34,27 @@ export function useFileEditorLsp({
   // a quick fix) does not wait for it at all — it flushes first (`flushLspSync`).
   const flushLspSync = useCallback(() => {
     const text = bufferRef.current
-    if (!workItemVisibleRef.current || !sessionId || !editPath) return
+    if (!workItemVisibleRef.current || !projectId || !editPath) return
     if (text === lastSyncedRef.current) return
     lastSyncedRef.current = text
-    void backendClient.lspChange(sessionId, editPath, text)
-  }, [sessionId, editPath, workItemVisibleRef, bufferRef, lastSyncedRef])
+    void backendClient.lspChange(projectId, editPath, text)
+  }, [projectId, editPath, workItemVisibleRef, bufferRef, lastSyncedRef])
   useEffect(() => {
-    if (!workItemVisible || !sessionId || !editPath || buffer === lastSyncedRef.current) return
+    if (!workItemVisible || !projectId || !editPath || buffer === lastSyncedRef.current) return
     const id = setTimeout(flushLspSync, LSP_SYNC_DELAY_MS)
     return () => clearTimeout(id)
-  }, [workItemVisible, sessionId, editPath, buffer, flushLspSync, lastSyncedRef])
+  }, [workItemVisible, projectId, editPath, buffer, flushLspSync, lastSyncedRef])
 
   // The server-side LSP document follows GRID visibility, not mount lifetime: warm
   // editors stay mounted under display:none, but their language-server resources do not.
   // Re-show opens the latest buffer (including an unsaved draft) without re-reading disk.
   useEffect(() => {
-    if (!workItemVisible || !sessionId || !editPath) return
-    void backendClient.lspOpen(sessionId, editPath, bufferRef.current)
+    if (!workItemVisible || !projectId || !editPath) return
+    void backendClient.lspOpen(projectId, editPath, bufferRef.current)
     return () => {
-      void backendClient.lspClose(sessionId, editPath)
+      void backendClient.lspClose(projectId, editPath)
     }
-  }, [workItemVisible, sessionId, editPath, bufferRef])
+  }, [workItemVisible, projectId, editPath, bufferRef])
 
   return flushLspSync
 }

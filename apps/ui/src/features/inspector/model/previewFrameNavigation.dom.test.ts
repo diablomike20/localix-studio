@@ -55,8 +55,8 @@ beforeEach(() => {
     }),
   )
   usePreviewStore.setState({
-    previewBySession: { 'session-1': app, 'session-2': other },
-    previewTabsBySession: { 'session-1': [app, docs], 'session-2': [other] },
+    previewByProject: { 'session-1': app, 'session-2': other },
+    previewTabsByProject: { 'session-1': [app, docs], 'session-2': [other] },
   })
 })
 
@@ -66,17 +66,17 @@ afterEach(() => {
   if (previousTauri) Object.defineProperty(window, '__TAURI__', previousTauri)
   else delete (window as { __TAURI__?: unknown }).__TAURI__
   usePreviewStore.setState({
-    previewBySession: previousPreviews.previewBySession,
-    previewTabsBySession: previousPreviews.previewTabsBySession,
+    previewByProject: previousPreviews.previewByProject,
+    previewTabsByProject: previousPreviews.previewTabsByProject,
   })
   useBrowserHistory.setState({ visits: previousVisits })
 })
 
 /** A preview frame on screen, as `PreviewTab` mounts and registers it. */
-function frameOf(sessionId: string, previewId: string): HTMLIFrameElement {
+function frameOf(projectId: string, previewId: string): HTMLIFrameElement {
   const frame = document.createElement('iframe')
   document.body.append(frame)
-  cleanups.push(registerPreviewFrame({ sessionId, previewId, frame: () => frame }))
+  cleanups.push(registerPreviewFrame({ projectId, previewId, frame: () => frame }))
   return frame
 }
 
@@ -90,10 +90,10 @@ async function started() {
   }
 }
 
-const tab = (sessionId: string, previewId: string) =>
+const tab = (projectId: string, previewId: string) =>
   usePreviewStore
     .getState()
-    .previewTabsBySession[sessionId]?.find((entry) => entry.previewId === previewId)
+    .previewTabsByProject[projectId]?.find((entry) => entry.previewId === previewId)
 
 describe('a preview frame leaving for another site', () => {
   test('switches the tab whose frame the person is in to the native page at that address', async () => {
@@ -106,7 +106,7 @@ describe('a preview frame leaving for another site', () => {
 
     expect(tab('session-1', 'tab-app')).toMatchObject({ nativePage: true, url: SIGN_IN })
     // The active entry follows its tab, so the strip shows the sign-in page.
-    expect(usePreviewStore.getState().previewBySession['session-1']).toMatchObject({
+    expect(usePreviewStore.getState().previewByProject['session-1']).toMatchObject({
       previewId: 'tab-app',
       nativePage: true,
       url: SIGN_IN,
@@ -136,8 +136,8 @@ describe('a preview frame leaving for another site', () => {
     const emit = await started()
     const native: PreviewEntry = { ...app, nativePage: true }
     usePreviewStore.setState({
-      previewBySession: { 'session-1': native },
-      previewTabsBySession: { 'session-1': [native, docs] },
+      previewByProject: { 'session-1': native },
+      previewTabsByProject: { 'session-1': [native, docs] },
     })
     frameOf('session-1', 'tab-app').focus()
     emit({ url: SIGN_IN })

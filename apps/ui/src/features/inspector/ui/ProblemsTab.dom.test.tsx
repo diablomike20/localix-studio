@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { registerDom } from '@localixai/kit/testing/dom'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
-import type { LspDiagnostic, UiSession } from '@/shared/api/contracts'
-import { useChatStore } from '@/entities/chat/model/store'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
+import type { LspDiagnostic } from '@/shared/api/contracts'
+import { applyLspDiagnostics, useLspState, useProjectStore } from '@/entities/project'
 import { inspector } from '@/shared/lib/inspectorBus'
 import { ProblemsTab } from './ProblemsTab'
 
@@ -24,41 +24,28 @@ function diagnostic(message: string, line: number): LspDiagnostic {
   } as LspDiagnostic
 }
 
-function session(id: string, file: string, message: string): UiSession {
-  return {
-    id,
-    title: id,
-    createdAt: 1,
-    lspServers: [],
-    lspDiagnostics: { [file]: [diagnostic(message, 4)] },
-  } as unknown as UiSession
-}
-
-// The Problems tab is one per chat. It used to read the chat on screen, so a kept-alive tab of
-// chat A listed B's diagnostics and opened B's files as soon as the person switched to B.
+// The Problems tab is one per project. It used to read the project on screen, so a kept-alive tab
+// of project A listed B's diagnostics and opened B's files as soon as the person switched to B.
 describe('Problems tab ownership', () => {
-  test("lists and opens its own chat's problems while another chat is on screen", async () => {
+  test("lists and opens its own project's problems while another project is on screen", async () => {
     const React = await import('react')
     const { act } = React
     const { createRoot } = await import('react-dom/client')
-    const original = useChatStore.getState()
+    const originalProject = useProjectStore.getState().activeProjectId
+    const originalLsp = useLspState.getState()
     const open = spyOn(inspector, 'openFile').mockImplementation(() => {})
-    useChatStore.setState({
-      allSessions: [
-        session('problems-a', '/a/owned.ts', 'error owned by A'),
-        session('problems-b', '/b/foreign.ts', 'error owned by B'),
-      ],
-      activeSessionId: 'problems-b',
-    })
+    applyLspDiagnostics('problems-a', '/a/owned.ts', [diagnostic('error owned by A', 4)])
+    applyLspDiagnostics('problems-b', '/b/foreign.ts', [diagnostic('error owned by B', 4)])
+    useProjectStore.setState({ activeProjectId: 'problems-b' })
     const host = document.createElement('div')
     document.body.append(host)
     const root = createRoot(host)
     try {
       await act(async () =>
         root.render(
-          <WorkItemSessionProvider sessionId="problems-a">
+          <WorkItemProjectProvider projectId="problems-a">
             <ProblemsTab />
-          </WorkItemSessionProvider>,
+          </WorkItemProjectProvider>,
         ),
       )
       expect(host.textContent).toContain('error owned by A')
@@ -69,7 +56,7 @@ describe('Problems tab ownership', () => {
       expect(open.mock.calls).toEqual([
         [
           {
-            sessionId: 'problems-a',
+            projectId: 'problems-a',
             path: '/a/owned.ts',
             line: 5,
             column: 2,
@@ -82,10 +69,8 @@ describe('Problems tab ownership', () => {
       await act(async () => root.unmount())
       host.remove()
       open.mockRestore()
-      useChatStore.setState({
-        allSessions: original.allSessions,
-        activeSessionId: original.activeSessionId,
-      })
+      useProjectStore.setState({ activeProjectId: originalProject })
+      useLspState.setState(originalLsp)
     }
   })
 })

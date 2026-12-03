@@ -1,4 +1,5 @@
 import { assertOk, cleanQuery, client, unwrap } from './internal'
+import type { MiniAppContributionsResponse } from './contracts'
 
 /**
  * Mini apps (`/rpc/mini-apps`): what their screens and commands call, their icons, marketplaces and
@@ -7,31 +8,13 @@ import { assertOk, cleanQuery, client, unwrap } from './internal'
  * `backendClient`.
  */
 export const miniAppsApi = {
-  /**
-   * Resolve a mini app command arg's DYNAMIC options on demand (its composer picker). The server
-   * runs the app's declared options script; failures yield `[]`.
-   */
-  async fetchMiniAppCommandArgOptions(input: {
-    app: string
-    command: string
-    arg: string
-    query?: string
-    sessionId?: string
-    projectId?: string | null
-  }): Promise<{ value: string; label: string; description?: string }[]> {
-    const json = await unwrap(
-      await client.rpc['mini-apps']['command-args'].options.$post({
-        json: {
-          app: input.app,
-          command: input.command,
-          arg: input.arg,
-          ...(input.query ? { query: input.query } : {}),
-          ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-          ...(input.projectId ? { projectId: input.projectId } : {}),
-        },
+  /** Everything a project's mini apps contribute: their records, screens and commands. */
+  async fetchMiniAppContributions(projectId: string | null): Promise<MiniAppContributionsResponse> {
+    return unwrap(
+      await client.rpc['mini-apps'].contributions.$get({
+        query: cleanQuery({ projectId: projectId ?? undefined }),
       }),
     )
-    return json.options
   },
 
   /** One enabled view's sandboxed HTML. */
@@ -54,7 +37,6 @@ export const miniAppsApi = {
     app: string
     projectId?: string | null
     viewId: string
-    sessionId?: string | null
     action: string
     payload?: unknown
   }): Promise<unknown> {
@@ -65,7 +47,6 @@ export const miniAppsApi = {
           viewId: input.viewId,
           action: input.action,
           ...(input.projectId ? { projectId: input.projectId } : {}),
-          ...(input.sessionId ? { sessionId: input.sessionId } : {}),
           ...(input.payload !== undefined ? { payload: input.payload } : {}),
         },
       }),

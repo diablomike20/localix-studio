@@ -73,7 +73,7 @@ describe('a path the editor cannot open as text', () => {
       const { FileStaticView } = await import('./FileStaticView')
       const view = await render(
         <FileStaticView
-          sessionId="session-a"
+          projectId="session-a"
           path="docs"
           state={ready({ absPath: '/workspace/docs', directory: true, content: 'Directory …' })}
         />,
@@ -93,7 +93,7 @@ describe('a path the editor cannot open as text', () => {
       const { FileStaticView } = await import('./FileStaticView')
       const view = await render(
         <FileStaticView
-          sessionId="session-a"
+          projectId="session-a"
           path="events.pipe"
           state={ready({ absPath: '/workspace/events.pipe', special: true })}
         />,
@@ -114,7 +114,7 @@ describe('a path the editor cannot open as text', () => {
       const { FileStaticView } = await import('./FileStaticView')
       const view = await render(
         <FileStaticView
-          sessionId="session-a"
+          projectId="session-a"
           path="~/Desktop/logs.zip"
           state={ready({ absPath: '/home/me/Desktop/logs.zip', content: 'PK\u0003\u0004\u0000' })}
         />,

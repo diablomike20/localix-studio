@@ -48,7 +48,7 @@ export interface ContentSearch {
   matches: FileContentMatch[]
   truncated: boolean
   /** The chat whose workspace `root` and the matches belong to — a picked match opens there. */
-  sessionId: string | null
+  projectId: string | null
   root: string | null
   loading: boolean
   collapsed: Set<string>
@@ -68,12 +68,12 @@ export interface ContentSearch {
 }
 
 export function useContentSearch({
-  sessionId,
+  projectId,
   query,
   enabled,
   debounceMs = 300,
 }: {
-  sessionId: string | null
+  projectId: string | null
   query: string
   enabled: boolean
   /** Quiet time after typing before the search runs; a test passes 0. */
@@ -108,7 +108,7 @@ export function useContentSearch({
   const trimmed = query.trim()
   const active = enabled && !!trimmed
   const searchKey = JSON.stringify([
-    sessionId,
+    projectId,
     trimmed,
     regex,
     caseSensitive,
@@ -127,13 +127,13 @@ export function useContentSearch({
     return () => {
       owner.active = false
     }
-  }, [sessionId])
+  }, [projectId])
 
   // Debounced search; the hook invalidates a request that already left the debounce timer
   // before clearing or superseding it (clearing only the timer cannot stop it in flight).
   const supersedeSearch = useDebouncedQuery(
     [
-      sessionId,
+      projectId,
       active,
       trimmed,
       regex,
@@ -148,9 +148,9 @@ export function useContentSearch({
     debounceMs,
     {
       run:
-        sessionId && active
+        projectId && active
           ? () =>
-              backendClient.searchContent(sessionId, trimmed, {
+              backendClient.searchContent(projectId, trimmed, {
                 limit: 1000,
                 regex,
                 caseSensitive,
@@ -257,7 +257,7 @@ export function useContentSearch({
     runReplace,
     feedback: replaceFeedback,
   } = useReplaceAll({
-    sessionId,
+    projectId,
     query: trimmed,
     replaceText,
     criteria: { regex, caseSensitive, wholeWord, includeGlob, excludeGlob, includeIgnored },
@@ -293,7 +293,7 @@ export function useContentSearch({
     replaceFeedback,
     matches,
     truncated,
-    sessionId,
+    projectId,
     root,
     loading,
     collapsed,

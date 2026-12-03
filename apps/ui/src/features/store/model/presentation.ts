@@ -8,7 +8,6 @@ import {
   Database,
   Download,
   FileText,
-  FolderOpen,
   Gamepad2,
   LayoutGrid,
   ListTodo,
@@ -41,9 +40,6 @@ import type { ComponentKind, Listing, PackageKind, StoreCategory, Trust } from '
 export const KIND_LABELS: Record<PackageKind, { one: string; many: string; icon: LucideIcon }> = {
   'mini-app': { one: 'Mini app', many: 'Mini apps', icon: LayoutGrid },
   plugin: { one: 'Plugin', many: 'Plugins', icon: Plug },
-  'mcp-server': { one: 'MCP server', many: 'MCP servers', icon: Server },
-  skill: { one: 'Skill', many: 'Skills', icon: Sparkles },
-  agent: { one: 'Agent', many: 'Agents', icon: Bot },
 }
 
 export const COMPONENT_LABELS: Record<
@@ -69,9 +65,6 @@ export const COMPONENT_LABELS: Record<
 export const SOURCE_LABELS: Record<PackageKind, { group: string; one: string }> = {
   'mini-app': { group: 'Mini app marketplaces', one: 'Mini app marketplace' },
   plugin: { group: 'Claude Code marketplaces', one: 'Claude Code marketplace' },
-  'mcp-server': { group: 'MCP registries', one: 'MCP registry' },
-  skill: { group: 'Skill registries', one: 'Skill registry' },
-  agent: { group: 'Agent registries', one: 'Agent registry' },
 }
 
 /** The sections that are not a kind: their label and glyph. */
@@ -80,7 +73,6 @@ export const LIBRARY_LABELS = {
   installed: { label: 'Installed', icon: Package },
   updates: { label: 'Updates', icon: RefreshCw },
   yours: { label: 'Yours', icon: UserRound },
-  project: { label: 'Project', icon: FolderOpen },
   sources: { label: 'Sources', icon: Download },
 } as const
 

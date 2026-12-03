@@ -27,34 +27,26 @@ never as database rows or framework objects.
 
 ## Rules we take
 
-- Keep `packages/agent` free of every other `@localixai/*` package and of any relative path outside
-  itself.
+- Keep a core package (`packages/change-feed`, `packages/uri`) free of every app and of any relative
+  path outside itself.
 - Declare a port in the inner module when it needs an outer capability; implement it in an adapter
   and wire it in the composition root.
-- Let only `apps/api/src/bootstrap.ts` and `apps/api/src/bootstrap/*` import `@localixai/engine*`.
 - Pass plain records across a port; do not pass Kysely rows, Hono contexts or provider SDK objects
-  into the agent or engine layers.
-- Allow at most type-only imports from `features/agent-core` into a host feature such as
-  `features/chat`.
+  into a core package.
+- Let a feature that a host asks state its own structural subset of the host's types instead of
+  importing the host (`apps/api/src/features/host-boundaries.test.ts`).
 
 ## How Localix applies it today
 
-The innermost ring is `packages/agent`: provider-neutral types, messages, tools and the
-`AgentRuntime` and `ModelSession` interfaces in `packages/agent/src/runtime/index.ts` and
-`packages/agent/src/runtime/model-session.ts`. Its manifest depends on no other workspace package.
-`scripts/check-architecture.mjs` reports "the agnostic agent crosses its package boundary" and "the
-agnostic agent imports engine/host module" for any violation.
-
-The engine packages implement those ports. `ENGINE_LAYERS` in the same script lists, for each of
-`packages/engine-loop`, `packages/engine-models`, `packages/engine-scripts` and `packages/engine`,
-the only workspace packages it may import, and forbids the loop from naming `ai`, `@ai-sdk/*` or a
-model-catalog package.
+The innermost ring is the packages that name no app: `packages/change-feed` (the notice and consumer
+vocabulary), `packages/uri`, `packages/path-containment` and `packages/mini-app-sdk`'s contracts.
+`scripts/check-architecture.mjs` reports an undeclared workspace import and a relative import from a
+package into `apps/`; A1 refuses a package cycle.
 
 The composition root, `apps/api/src/bootstrap.ts` with its phases in `apps/api/src/bootstrap/`,
-selects concrete infrastructure. The checker fails with "only the API composition root may import
-the engine" elsewhere. Inside the API, `apps/api/src/features/agent-core/agnostic-boundary.test.ts`
-proves that agent-core never value-imports `features/chat`; tools reach the host through ports built
-in `apps/api/src/features/chat/runtime/run/runtime-tool-ports.ts`.
+selects concrete infrastructure, and A4 lets only it build another feature's repository or service.
+`host-boundaries.test.ts` proves that `realtime`, `mini-apps` and `mcp-server` never import
+`features/localixd`, the chat host, even as a type: the root hands them the host's functions.
 
 ## Known gaps
 

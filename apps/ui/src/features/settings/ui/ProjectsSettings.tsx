@@ -2,9 +2,8 @@ import { useState, useCallback, useRef, type ReactNode } from 'react'
 import { Button } from '@localixai/kit/button'
 import { ConfirmDialog } from '@localixai/kit/confirm-dialog'
 import { Input } from '@localixai/kit/input'
-import { Textarea } from '@localixai/kit/textarea'
 import { backendClient } from '@/shared/api/client'
-import { PROJECT_CUSTOM_SYSTEM_PROMPT_MAX_CHARS, type Project } from '@/shared/api/contracts'
+import type { Project } from '@/shared/api/contracts'
 import { inlineFailure } from '@/shared/lib/notifications/inlineReport'
 import { SettingsPage, SettingsSection, SettingsSurface } from './SettingsScaffold'
 import { SettingsActionActivity } from './SettingsActionActivity'
@@ -18,35 +17,27 @@ export interface ProjectSettingsFormProps {
 
 export function ProjectSettingsForm({ project, onDeleted, picker }: ProjectSettingsFormProps) {
   const [name, setName] = useState(project.name)
-  const [systemPrompt, setSystemPrompt] = useState(project.settings?.customSystemPrompt ?? '')
-  // The project changed on the server (renamed elsewhere, by an agent): a field the person has
-  // not edited follows it, so a later save never writes the old value back.
-  const serverPrompt = project.settings?.customSystemPrompt ?? ''
-  const [seen, setSeen] = useState({ name: project.name, systemPrompt: serverPrompt })
-  if (seen.name !== project.name || seen.systemPrompt !== serverPrompt) {
-    if (name === seen.name) setName(project.name)
-    if (systemPrompt === seen.systemPrompt) setSystemPrompt(serverPrompt)
-    setSeen({ name: project.name, systemPrompt: serverPrompt })
+  // The project was renamed elsewhere: a name the person has not edited follows it, so a later
+  // save never writes the old value back.
+  const [seen, setSeen] = useState(project.name)
+  if (seen !== project.name) {
+    if (name === seen) setName(project.name)
+    setSeen(project.name)
   }
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [mutationError, setMutationError] = useState<string | null>(null)
-  // Blur-driven name/prompt saves can happen back-to-back while tabbing through
+  // Blur-driven name saves can happen back-to-back while tabbing through
   // the form. Preserve their intent order instead of racing two project patches,
   // and let only the newest queued save own the visible status.
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve())
   const saveVersionRef = useRef(0)
 
   const save = useCallback(
-    (overrides?: { name?: string; systemPrompt?: string }) => {
+    (overrides?: { name?: string }) => {
       const version = ++saveVersionRef.current
-      const request = {
-        name: (overrides?.name ?? name).trim() || project.name,
-        settingsPatch: {
-          customSystemPrompt: (overrides?.systemPrompt ?? systemPrompt).trim() || null,
-        },
-      }
+      const request = { name: (overrides?.name ?? name).trim() || project.name }
       setSaving(true)
       setMutationError(null)
       const queued = saveQueueRef.current
@@ -67,7 +58,7 @@ export function ProjectSettingsForm({ project, onDeleted, picker }: ProjectSetti
       saveQueueRef.current = queued
       return queued
     },
-    [project, name, systemPrompt],
+    [project, name],
   )
 
   const handleDelete = async () => {
@@ -107,28 +98,6 @@ export function ProjectSettingsForm({ project, onDeleted, picker }: ProjectSetti
               void save({ name })
             }}
             placeholder="Project name"
-          />
-        </SettingsSurface>
-      </SettingsSection>
-
-      <SettingsSection
-        title="Project instructions"
-        anchor="project-instructions"
-        scope="project"
-        description="Applied to every agent run in this project. Use it to set project-specific context, coding conventions, or rules."
-      >
-        <SettingsSurface>
-          <Textarea
-            size="xl"
-            className="min-h-36 resize-y"
-            aria-label="Custom system prompt"
-            placeholder="E.g. This project uses Bun + Hono. Always prefer explicit types. Run tests before committing."
-            value={systemPrompt}
-            maxLength={PROJECT_CUSTOM_SYSTEM_PROMPT_MAX_CHARS}
-            onChange={(e) => setSystemPrompt(e.target.value)}
-            onBlur={() => {
-              void save({ systemPrompt })
-            }}
           />
         </SettingsSurface>
       </SettingsSection>

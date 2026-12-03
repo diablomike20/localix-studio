@@ -65,48 +65,9 @@ const removedInternalProviderSchemes = [
 ]
 const removedInternalProviderUri =
   /(^|[^A-Za-z0-9+.-])(capability|chat|db|doc|docker|docs|git|k8s|mcp|model|plugin|trade|vault):\/\//gimu
-const runtimeCapabilityMutationMethods = new Set([
-  'createAgent',
-  'createSkill',
-  'deleteSkill',
-  'installPlugin',
-  'removePlugin',
-  'setAgentEnabled',
-  'setSessionSkills',
-])
-const auditedRuntimeMutationWrappers = new Map()
-
 // The host UI kit is a door of the `packages/kit` package, served by the running host: it is not a
 // workspace package to declare.
 const HOST_UI_KIT = '@localixai/kit'
-
-/**
- * THE ENGINE'S LAYERS, bottom to top. Each layer reaches only the workspace packages listed for
- * it (its own files aside), so the loop cannot learn a provider, model access cannot learn a
- * turn, and only the composition root sees them all. A layer below the root that needed a
- * sibling would have to say so here — which is the point.
- */
-const ENGINE_LAYERS = [
-  {
-    root: 'packages/engine-loop/',
-    name: 'agent loop',
-    workspace: ['@localixai/agent'],
-    forbidden: [/^@ai-sdk\//u, /^ai(\/|$)/u, /^@opencode-ai\//u],
-    why: 'the loop talks to models only through the ModelSession port',
-  },
-  { root: 'packages/engine-models/', name: 'model access', workspace: ['@localixai/agent'] },
-  { root: 'packages/engine-scripts/', name: 'script sandbox', workspace: ['@localixai/agent'] },
-  {
-    root: 'packages/engine/',
-    name: 'engine composition',
-    workspace: [
-      '@localixai/agent',
-      '@localixai/engine-loop',
-      '@localixai/engine-models',
-      '@localixai/engine-scripts',
-    ],
-  },
-]
 
 async function sourceFiles(directory, extensions = sourceExtensions) {
   const files = []
@@ -208,128 +169,6 @@ function staticImportsIn(file, source) {
   return parsed.module.staticImports.flatMap(({ moduleRequest }) =>
     moduleRequest?.value ? [moduleRequest.value] : [],
   )
-}
-
-function untrackedRuntimeCapabilityMutationsIn(file, source, allowedWrappers = new Set()) {
-  const parsed = parseSync(file, source)
-  if (parsed.errors.length > 0) {
-    throw new Error(parsed.errors.map(({ message }) => message).join('; '))
-  }
-  const violations = []
-
-  const callName = (node) =>
-    node?.type === 'CallExpression' && node.callee?.type === 'Identifier' ? node.callee.name : null
-  const backendMethod = (node) => {
-    if (node?.type !== 'CallExpression' || node.callee?.type !== 'MemberExpression') return null
-    const { object, property, computed } = node.callee
-    if (
-      object?.type !== 'Identifier' ||
-      object.name !== 'backendClient' ||
-      computed ||
-      property?.type !== 'Identifier'
-    ) {
-      return null
-    }
-    return runtimeCapabilityMutationMethods.has(property.name) ? property.name : null
-  }
-
-  // Infer local forwarding wrappers from their bodies, never from their names. A callback
-  // qualifies only when its sole body reference is the callback argument of the barrier.
-  const forwardedParameters = (fn) => {
-    if (!['ArrowFunctionExpression', 'FunctionExpression'].includes(fn?.type)) return []
-    return fn.params.flatMap((parameter, index) => {
-      if (parameter.type !== 'Identifier') return []
-      let references = 0
-      let forwarded = 0
-      const inspect = (node, parent) => {
-        if (!node || typeof node !== 'object') return
-        if (node.type === 'Identifier' && node.name === parameter.name) {
-          references += 1
-          if (callName(parent) === 'trackCapabilityWrite' && parent.arguments[1] === node)
-            forwarded += 1
-        }
-        for (const value of Object.values(node)) {
-          if (Array.isArray(value)) value.forEach((child) => inspect(child, node))
-          else if (value && typeof value === 'object') inspect(value, node)
-        }
-      }
-      inspect(fn.body)
-      return references === 1 && forwarded === 1 ? [index] : []
-    })
-  }
-  const shadowBinding = (binding, wrappers) => {
-    if (!binding) return
-    if (binding.type === 'Identifier') wrappers.set(binding.name, [])
-    else if (binding.type === 'AssignmentPattern') shadowBinding(binding.left, wrappers)
-    else if (binding.type === 'RestElement') shadowBinding(binding.argument, wrappers)
-    else if (binding.type === 'ArrayPattern')
-      binding.elements.forEach((element) => shadowBinding(element, wrappers))
-    else if (binding.type === 'ObjectPattern')
-      binding.properties.forEach((property) =>
-        shadowBinding(
-          property.type === 'RestElement' ? property.argument : property.value,
-          wrappers,
-        ),
-      )
-  }
-
-  const visit = (node, protectedByBarrier, wrappers = new Map()) => {
-    if (!node || typeof node !== 'object') return
-    if (node.type === 'Program' || node.type === 'BlockStatement') {
-      wrappers = new Map(wrappers)
-      for (const statement of node.body) {
-        if (statement.type === 'VariableDeclaration') {
-          for (const declaration of statement.declarations) {
-            shadowBinding(declaration.id, wrappers)
-            if (declaration.id.type === 'Identifier')
-              wrappers.set(
-                declaration.id.name,
-                statement.kind === 'const' ? forwardedParameters(declaration.init) : [],
-              )
-          }
-        } else if (statement.type === 'FunctionDeclaration' && statement.id) {
-          wrappers.set(statement.id.name, [])
-        }
-      }
-    }
-    if (
-      ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(node.type)
-    ) {
-      wrappers = new Map(wrappers)
-      for (const parameter of node.params) shadowBinding(parameter, wrappers)
-    }
-    const barrierName = callName(node)
-    const protectsChildren =
-      protectedByBarrier ||
-      barrierName === 'trackCapabilityWrite' ||
-      allowedWrappers.has(barrierName)
-    const method = backendMethod(node)
-    if (method && !protectedByBarrier) {
-      violations.push({ method, start: node.start ?? 0 })
-    }
-    for (const [key, value] of Object.entries(node)) {
-      if (key === 'start' || key === 'end') continue
-      if (Array.isArray(value)) {
-        for (const [index, child] of value.entries())
-          visit(
-            child,
-            protectsChildren ||
-              (key === 'arguments' &&
-                ['ArrowFunctionExpression', 'FunctionExpression'].includes(child?.type) &&
-                wrappers.get(barrierName)?.includes(index)),
-            wrappers,
-          )
-      } else {
-        visit(value, protectsChildren, wrappers)
-      }
-    }
-  }
-
-  visit(parsed.program, false)
-  return violations.map(({ method, start }) => ({
-    method,
-    line: source.slice(0, start).split('\n').length,
-  }))
 }
 
 const namedUiBoundary = /^[A-Z][A-Za-z0-9]*(?:Page|Tab|Panel|Sidebar|Picker|Switcher|Palette)$/u
@@ -526,36 +365,6 @@ assert.deepEqual(
   ),
   [],
 )
-assert.deepEqual(
-  untrackedRuntimeCapabilityMutationsIn(
-    'fixture.ts',
-    `trackCapabilityWrite(null, () => backendClient.setAgentEnabled('x', true))`,
-  ),
-  [],
-)
-assert.deepEqual(
-  untrackedRuntimeCapabilityMutationsIn('fixture.ts', `backendClient.setAgentEnabled('x', true)`),
-  [{ line: 1, method: 'setAgentEnabled' }],
-)
-assert.deepEqual(
-  untrackedRuntimeCapabilityMutationsIn(
-    'fixture.ts',
-    `const write = async (label, run) => { await trackCapabilityWrite(null, run) }; write('save', () => backendClient.createAgent({}))`,
-  ),
-  [],
-)
-for (const fixture of [
-  `const write = (run) => run(); write(() => backendClient.createAgent({}))`,
-  `const write = (run) => { trackCapabilityWrite(null, run); run() }; write(() => backendClient.createAgent({}))`,
-  `const write = (run) => trackCapabilityWrite(null, run); { const write = (run) => run(); write(() => backendClient.createAgent({})) }`,
-  `const write = (run) => trackCapabilityWrite(null, run); function bypass(write) { write(() => backendClient.createAgent({})) }`,
-  `const write = (run) => trackCapabilityWrite(null, run); function bypass({ write }) { write(() => backendClient.createAgent({})) }`,
-  `const write = (label, run) => trackCapabilityWrite(null, run); write(backendClient.createAgent({}), () => {})`,
-  `const write = (run) => trackCapabilityWrite(null, run); write(backendClient.createAgent({}))`,
-]) {
-  assert.equal(untrackedRuntimeCapabilityMutationsIn('fixture.ts', fixture).length, 1)
-}
-
 const workspaceManifests = new Map()
 for (const directory of ['apps', 'packages']) {
   if (!existsSync(join(root, directory))) continue
@@ -609,11 +418,9 @@ const cyrillicFixtureMarker = ['@architecture', 'allow-cyrillic-fixture'].join('
  * tests that pinned it replayed the recorded lines it was derived from — neither could be
  * translated without deleting what it did.
  *
- * That lexicon is gone. `features/chat/floor/addressing.ts` reads punctuation and position and
- * knows no words, so its rules mean the same in every language and its fixtures mean the same
- * in English. With it went the only honest reason to write Cyrillic here: an encoding fixture
- * needs the BYTES, which `String.fromCodePoint` states exactly, and everything else was prose
- * that had leaked in.
+ * That lexicon is gone, and with it the only honest reason to write Cyrillic here: an encoding
+ * fixture needs the BYTES, which `String.fromCodePoint` states exactly, and everything else was
+ * prose that had leaked in.
  *
  * So the marker is not a permit any more — it is itself a failure. Left as a rule rather than
  * deleted with the exemption, because a file that still carries the old declaration is a file
@@ -712,23 +519,6 @@ for (const file of files) {
         `${path}: core table is keyed by open WorkItemKind; key built-ins by ` +
           'CoreWorkItemKind so contributed kinds cannot leak into core maps',
       )
-    }
-  }
-
-  if (uiProductionSource) {
-    let untrackedMutations
-    try {
-      untrackedMutations = untrackedRuntimeCapabilityMutationsIn(
-        file,
-        source,
-        auditedRuntimeMutationWrappers.get(path),
-      )
-    } catch (error) {
-      problems.push(`${path}: could not inspect runtime capability mutations (${String(error)})`)
-      untrackedMutations = []
-    }
-    for (const { line, method } of untrackedMutations) {
-      problems.push(`${path}:${line}: backendClient.${method} bypasses trackCapabilityWrite`)
     }
   }
 
@@ -887,11 +677,11 @@ for (const file of files) {
   ) {
     problems.push(`${path}: direct reload bypasses platformCapabilities`)
   }
-  // The inspector's native browser and the agent island reach the shell through the
-  // capability port, so a host or test can supply the bridge.
+  // The inspector's native browser reaches the shell through the capability port, so a host or
+  // test can supply the bridge.
   if (
     uiProductionSource &&
-    /^apps\/ui\/src\/(?:features\/(?:inspector|agent-island)|pages\/agent-island)\//u.test(path) &&
+    path.startsWith('apps/ui/src/features/inspector/') &&
     /from\s+['"]@\/shared\/lib\/tauri['"]/u.test(sourceWithoutComments)
   ) {
     problems.push(`${path}: desktop bridge import bypasses platformCapabilities().desktop`)
@@ -987,56 +777,11 @@ for (const file of files) {
       }
     }
 
-    if (path.startsWith('packages/agent/')) {
-      if (target && !target.startsWith('packages/agent/')) {
-        problems.push(`${path}: the agnostic agent crosses its package boundary into ${target}`)
-      }
-      if (specifier.startsWith('@localixai/')) {
-        problems.push(`${path}: the agnostic agent imports engine/host module ${specifier}`)
-      }
-    }
-
-    const engineLayer = ENGINE_LAYERS.find((layer) => path.startsWith(layer.root))
-    if (engineLayer) {
-      if (target && !target.startsWith(engineLayer.root)) {
-        problems.push(
-          `${path}: the ${engineLayer.name} layer crosses its package boundary into ${target}`,
-        )
-      }
-      const importedPackage = localWorkspacePackageName(specifier)
-      if (importedPackage && !engineLayer.workspace.includes(importedPackage)) {
-        problems.push(
-          `${path}: the ${engineLayer.name} layer may import ${engineLayer.workspace.join(', ')} only, not ${specifier}`,
-        )
-      }
-      const banned = engineLayer.forbidden?.find((pattern) => pattern.test(specifier))
-      if (banned) {
-        problems.push(
-          `${path}: the ${engineLayer.name} layer must not know ${specifier} (${engineLayer.why})`,
-        )
-      }
-    }
-
     if (!testSource && specifier.startsWith('@localix-mini-app/')) {
       problems.push(
         `${path}: host/package imports concrete mini app package ${specifier}; compose it through ` +
           'mini app discovery and @localixai/mini-app-sdk contracts',
       )
-    }
-
-    if (
-      path.startsWith('apps/api/src/') &&
-      !path.endsWith('.test.ts') &&
-      !path.endsWith('.integration.test.ts') &&
-      specifier.startsWith('@localixai/engine') &&
-      // The composition root is `bootstrap.ts` PLUS the `bootstrap/` phase modules it
-      // was split into — that split is about file size, not about who may wire the engine.
-      // Everything else under apps/api/src/ must go through the runtime-agnostic seam
-      // (`@localixai/agent/runtime`), which is what this rule is actually protecting.
-      path !== 'apps/api/src/bootstrap.ts' &&
-      !path.startsWith('apps/api/src/bootstrap/')
-    ) {
-      problems.push(`${path}: only the API composition root may import the engine`)
     }
 
     // A relative path that LEAVES apps/ui/src. The FSD rule below cannot see this

@@ -35,17 +35,17 @@ export interface PeekDefinitionView {
 }
 
 /** Identity of one peek. State carries it so a previous target's result never paints a new one. */
-const peekKey = (sessionId: string | null, target: PeekTarget | null) =>
-  sessionId && target
-    ? JSON.stringify([sessionId, target.file, target.line, target.character ?? null])
+const peekKey = (projectId: string | null, target: PeekTarget | null) =>
+  projectId && target
+    ? JSON.stringify([projectId, target.file, target.line, target.character ?? null])
     : null
 
 export function usePeekDefinition(
-  sessionId: string | null,
+  projectId: string | null,
   target: PeekTarget | null,
 ): PeekDefinitionView {
   const workItemVisible = useWorkItemVisible()
-  const key = peekKey(sessionId, target)
+  const key = peekKey(projectId, target)
   const [loaded, setLoaded] = useState<{ key: string; content: string } | null>(null)
   const [failed, setFailed] = useState<{ key: string; detail: string } | null>(null)
   const [revealKey, setRevealKey] = useState(0)
@@ -54,11 +54,11 @@ export function usePeekDefinition(
   const line = target?.line
   const settled = loaded?.key === key || failed?.key === key
   useEffect(() => {
-    if (!key || !sessionId || !file || !workItemVisible || settled) return
+    if (!key || !projectId || !file || !workItemVisible || settled) return
     let cancelled = false
     const controller = new AbortController()
     backendClient
-      .getFileContent(sessionId, file, { full: true, signal: controller.signal })
+      .getFileContent(projectId, file, { full: true, signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         setLoaded({ key, content: res.content })
@@ -73,7 +73,7 @@ export function usePeekDefinition(
       cancelled = true
       controller.abort()
     }
-  }, [key, sessionId, file, workItemVisible, settled])
+  }, [key, projectId, file, workItemVisible, settled])
 
   const problem = useProblemReport(
     failed?.key === key && file

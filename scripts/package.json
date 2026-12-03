@@ -11,14 +11,11 @@
     "clean": "shx rm -rf .turbo"
   },
   "devDependencies": {
-    "@localixai/agent": "workspace:*",
     "@localixai/api": "workspace:*",
-    "@localixai/engine-scripts": "workspace:*",
     "@localixai/kit": "workspace:*",
     "@localixai/mini-app-kit-compiler": "workspace:*",
     "@localixai/mini-app-sdk": "workspace:*",
     "@localixai/source-lint": "workspace:*",
-    "@localixai/testing": "workspace:*",
-    "zod": "^4.4.3"
+    "@localixai/testing": "workspace:*"
   }
 }

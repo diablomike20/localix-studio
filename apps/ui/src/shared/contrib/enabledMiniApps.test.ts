@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import type { CapabilitySnapshot, MiniAppRecord, MiniAppViewSpec } from '@/shared/api/contracts'
+import type {
+  MiniAppContributionsResponse,
+  MiniAppRecord,
+  MiniAppViewSpec,
+} from '@/shared/api/contracts'
 import {
   __resetMiniAppContrib,
   announceMiniAppUiChanged,
@@ -36,37 +40,12 @@ function view(app: string, id: string): MiniAppViewSpec {
   }
 }
 
-const EMPTY_TOOLS: CapabilitySnapshot['tools'] = {
-  enabled: [],
-  disabled: [],
-  catalog: [],
-  categoryLabels: {},
-  mcp: [],
-  mcpUnprobedServers: [],
-}
-
-function snapshot(over: Partial<CapabilitySnapshot> = {}): CapabilitySnapshot {
-  return {
-    revision: 1,
-    scope: { projectId: '', agentId: null },
-    plugins: [],
-    miniApps: [],
-    tools: EMPTY_TOOLS,
-    views: [],
-    themes: [],
-    agents: [],
-    commands: [],
-    miniAppCommands: [],
-    mcp: [],
-    skills: [],
-    tips: [],
-    grammar: { kinds: [], effects: [], classes: [], examples: [] },
-    ...over,
-  }
+function snapshot(over: Partial<MiniAppContributionsResponse> = {}): MiniAppContributionsResponse {
+  return { projectId: '', revision: 1, miniApps: [], views: [], ...over }
 }
 
 /** One capability-snapshot loader — the store's whole data source is this one call. */
-function source(over: Partial<CapabilitySnapshot> = {}): MiniAppContribSource {
+function source(over: Partial<MiniAppContributionsResponse> = {}): MiniAppContribSource {
   return { loadSnapshot: async () => snapshot(over) }
 }
 
@@ -82,7 +61,6 @@ describe('mini app contribution synchronization', () => {
       enabledNames: ['sample'],
       miniApps: [miniApp('sample')],
       views: [],
-      tools: EMPTY_TOOLS,
     })
     expect(miniAppContribSnapshot().enabledNames).toEqual(new Set(['sample']))
     expect(miniAppContribSnapshot().document).toBeNull()
@@ -100,7 +78,6 @@ describe('mini app contribution synchronization', () => {
         miniApp('plain'),
       ],
       views: [],
-      tools: EMPTY_TOOLS,
     })
     expect(miniAppContributionActivation('sample')).toBe('pending')
     expect(miniAppContributionActivation('plain')).toBe('enabled')
@@ -186,7 +163,6 @@ describe('mini app contribution synchronization', () => {
       enabledNames: null,
       miniApps: [],
       views: [],
-      tools: null,
       revision: -1,
     })
     expect(listThirdPartyViews()).toEqual([])
@@ -195,8 +171,8 @@ describe('mini app contribution synchronization', () => {
 
   test('a late response from the previous project cannot repopulate the new scope', async () => {
     prepareMiniAppContribScope('project-a')
-    let releaseOld!: (loaded: CapabilitySnapshot) => void
-    const pending = new Promise<CapabilitySnapshot>((resolve) => {
+    let releaseOld!: (loaded: MiniAppContributionsResponse) => void
+    const pending = new Promise<MiniAppContributionsResponse>((resolve) => {
       releaseOld = resolve
     })
     const oldRequest = refetchMiniAppContrib({ loadSnapshot: () => pending })
@@ -210,7 +186,6 @@ describe('mini app contribution synchronization', () => {
       enabledNames: null,
       miniApps: [],
       views: [],
-      tools: null,
       revision: -1,
     })
   })
@@ -221,8 +196,8 @@ describe('mini app contribution synchronization', () => {
   // superseded by nobody. Reporting success there stopped the retry loop forever.
   test('a superseded request with no successor is not reported as a successful sync', async () => {
     prepareMiniAppContribScope('project-a')
-    let release!: (loaded: CapabilitySnapshot) => void
-    const pending = new Promise<CapabilitySnapshot>((resolve) => {
+    let release!: (loaded: MiniAppContributionsResponse) => void
+    const pending = new Promise<MiniAppContributionsResponse>((resolve) => {
       release = resolve
     })
     const onlyRequest = refetchMiniAppContrib({ loadSnapshot: () => pending })
@@ -241,8 +216,8 @@ describe('mini app contribution synchronization', () => {
 
   test('a superseded request still defers to a successor that is actually in flight', async () => {
     prepareMiniAppContribScope('project-a')
-    let releaseOld!: (loaded: CapabilitySnapshot) => void
-    const oldPending = new Promise<CapabilitySnapshot>((resolve) => {
+    let releaseOld!: (loaded: MiniAppContributionsResponse) => void
+    const oldPending = new Promise<MiniAppContributionsResponse>((resolve) => {
       releaseOld = resolve
     })
     const oldRequest = refetchMiniAppContrib({ loadSnapshot: () => oldPending })
@@ -317,20 +292,18 @@ describe('mini app contribution synchronization', () => {
     await refetchMiniAppContrib(
       source({
         revision: 7,
-        scope: { projectId: 'PRJ-1', agentId: null },
+        projectId: 'PRJ-1',
         miniApps: [miniApp('sample'), miniApp('planner')],
       }),
     )
     expect(miniAppCapabilityVersion()).toBe(documents)
 
-    await refetchMiniAppContrib(
-      source({ revision: 7, scope: { projectId: 'PRJ-1', agentId: null }, miniApps: [] }),
-    )
+    await refetchMiniAppContrib(source({ revision: 7, projectId: 'PRJ-1', miniApps: [] }))
     expect(miniAppCapabilityVersion()).toBe(documents + 1)
   })
 
   test('a bare resync before any route installed its loader reads nothing', async () => {
-    const fetchSnapshot = spyOn(backendClient, 'fetchCapabilitySnapshot').mockResolvedValue(
+    const fetchSnapshot = spyOn(backendClient, 'fetchMiniAppContributions').mockResolvedValue(
       snapshot(),
     )
     try {
@@ -376,8 +349,8 @@ describe('mini app contribution synchronization', () => {
   })
 
   test('an older slow response cannot overwrite a newer toggle result', async () => {
-    let resolveOld!: (loaded: CapabilitySnapshot) => void
-    const pending = new Promise<CapabilitySnapshot>((resolve) => {
+    let resolveOld!: (loaded: MiniAppContributionsResponse) => void
+    const pending = new Promise<MiniAppContributionsResponse>((resolve) => {
       resolveOld = resolve
     })
     const oldRequest = refetchMiniAppContrib({ loadSnapshot: () => pending })
@@ -521,15 +494,15 @@ describe('mini app contribution synchronization', () => {
 describe('mini app contrib default scope', () => {
   const captureScope = async (run: () => Promise<unknown>): Promise<Array<string | null>> => {
     const seen: Array<string | null> = []
-    const real = backendClient.fetchCapabilitySnapshot.bind(backendClient)
-    backendClient.fetchCapabilitySnapshot = (async (opts?: { projectId?: string | null }) => {
-      seen.push(opts?.projectId ?? null)
+    const real = backendClient.fetchMiniAppContributions.bind(backendClient)
+    backendClient.fetchMiniAppContributions = async (projectId) => {
+      seen.push(projectId)
       return snapshot()
-    }) as typeof backendClient.fetchCapabilitySnapshot
+    }
     try {
       await run()
     } finally {
-      backendClient.fetchCapabilitySnapshot = real
+      backendClient.fetchMiniAppContributions = real
     }
     return seen
   }

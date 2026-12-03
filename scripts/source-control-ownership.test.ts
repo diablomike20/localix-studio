@@ -29,45 +29,10 @@ const LEGACY_PLUGIN_VOCABULARY =
  */
 const EXTERNAL_FORMAT_LITERALS = new Map<string, string>([])
 
-/**
- * Claude Code's agent isolation is a different word from the plugin's worktree feature: a
- * subagent's or workflow agent's `isolation: 'worktree'` and the `WorktreeCreate` hook are part of
- * the Claude Code format core implements (audit: "Claude Code agent isolation"). These modules may
- * say `worktree` for that contract alone; every other legacy term (`source-control`, `git://`)
- * still fails in them, and no other core file gains the word.
- */
-const CLAUDE_CODE_ISOLATION = [
-  'apps/api/src/features/agent-core/tools/workflow/',
-  // The Agent tool's own `isolation: 'worktree'` parameter, as Claude Code declares it, in every
-  // module of it (start, fork, agent type) and its tests.
-  'apps/api/src/features/agent-core/tools/agent/agent-',
-  // Claude Code's auto memory is shared by every worktree of a repository (memory.md).
-  'apps/api/src/features/memory/auto-memory',
-  // A mod's `$.agent.register` spec spells isolation as an agent file does: `isolation: 'worktree'`.
-  'apps/api/src/features/mods/agent-definition',
-  'apps/api/src/features/cc-hooks/',
-  // The kit boundary is where the Claude Code format is spoken: an agent file's
-  // `isolation: 'worktree'`, the `WorktreeCreate` hook, and git's own linked-checkout layout
-  // (`<main>/.git/worktrees/<name>`) that locates the repository's `settings.local.json`.
-  'apps/api/src/features/plugins/kit/',
-  // The status line's `workspace.git_worktree`, a field of Claude Code's stdin document.
-  'apps/api/src/features/chat/service/status-line',
-  'apps/api/src/features/chat/session-cwd',
-  'apps/api/src/features/chat/session-provenance',
-  'apps/api/src/features/chat/runtime/run/catalog-agent',
-  'apps/api/src/features/chat/runtime/run/workflow-options',
-]
-const WORKTREE_WORD = /\bworktrees?\b/giu
-
 function hasLegacyVocabulary(file: string, code: string): boolean {
   const externalLiteral = EXTERNAL_FORMAT_LITERALS.get(file)
-  let nativeCode = externalLiteral ? code.replace(externalLiteral, '') : code
-  let name = file
-  if (CLAUDE_CODE_ISOLATION.some((prefix) => file.startsWith(prefix))) {
-    nativeCode = nativeCode.replace(WORKTREE_WORD, '')
-    name = name.replace(WORKTREE_WORD, '')
-  }
-  return LEGACY_PLUGIN_VOCABULARY.test(name) || LEGACY_PLUGIN_VOCABULARY.test(nativeCode)
+  const nativeCode = externalLiteral ? code.replace(externalLiteral, '') : code
+  return LEGACY_PLUGIN_VOCABULARY.test(file) || LEGACY_PLUGIN_VOCABULARY.test(nativeCode)
 }
 
 describe('Source control ownership boundary', () => {
@@ -124,20 +89,12 @@ describe('Source control ownership boundary', () => {
     expect(stale).toEqual([])
   })
 
-  test('the Claude Code isolation modules may say worktree, and nothing else of the plugin', () => {
-    const workflow = 'apps/api/src/features/agent-core/tools/workflow/worktree.ts'
-    expect(hasLegacyVocabulary(workflow, "isolation: 'worktree'")).toBe(false)
-    expect(hasLegacyVocabulary(workflow, "const route = 'git://status'")).toBe(true)
-    expect(hasLegacyVocabulary(workflow, "import x from 'source-control'")).toBe(true)
-    expect(hasLegacyVocabulary('apps/api/src/features/agents/native.ts', 'worktree')).toBe(true)
-  })
-
   test('external literals cannot hide vocabulary elsewhere in the adapter or native core', () => {
     for (const [file, literal] of EXTERNAL_FORMAT_LITERALS) {
       expect(hasLegacyVocabulary(file, literal)).toBe(false)
       expect(hasLegacyVocabulary(file, `${literal}\n${literal}`)).toBe(true)
       expect(hasLegacyVocabulary(file, `${literal}\nconst route = 'git://status'`)).toBe(true)
-      expect(hasLegacyVocabulary('apps/api/src/features/agents/native.ts', literal)).toBe(true)
+      expect(hasLegacyVocabulary('apps/api/src/features/files/native.ts', literal)).toBe(true)
     }
   })
 
@@ -148,10 +105,9 @@ describe('Source control ownership boundary', () => {
         'apps/api/src/app.ts',
         'apps/api/src/client.ts',
         'apps/api/src/client-extensions.ts',
-        'apps/api/src/features/chat/contracts.ts',
         'apps/ui/src/shared/api/contracts.ts',
       ],
-      minFiles: 5,
+      minFiles: 4,
     })
     const source = files.map((file) => file.code).join('\n')
     expect(source).not.toMatch(/\/rpc\/(?:source-control|worktrees)\b/u)
@@ -163,13 +119,11 @@ describe('Source control ownership boundary', () => {
     const files = await scanSources({
       root: REPO_ROOT,
       include: [
-        'apps/api/src/contracts/context-ref-kinds.ts',
         'apps/api/src/features/projects/contracts.ts',
-        'apps/api/src/features/projects/expand-refs.ts',
         'apps/ui/src/shared/lib/inspectorBus.ts',
         'apps/ui/src/shared/ui/code-editor/dirtyDiffGutter.ts',
       ],
-      minFiles: 5,
+      minFiles: 3,
     })
     const source = files.map((file) => file.code).join('\n')
     expect(source).not.toMatch(/['"]git['"]|@git:|RESOURCE_SCHEMES\.git/u)

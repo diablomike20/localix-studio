@@ -78,10 +78,8 @@ describe('the Store client', () => {
     await storeApi.install({ kind: 'plugin', id: 'x' }, 'project', { plan: true }, 'p1')
     expect(asked[0]!.body).toEqual({ scope: 'project', consent: { plan: true }, projectId: 'p1' })
     await storeApi.refreshSource('plugin', 'acme')
-    await storeApi.setSourceAutoUpdate('plugin', 'acme', false)
     expect(asked.slice(1).map((call) => [call.url.pathname, call.body])).toEqual([
       ['/rpc/store/sources/refresh', { kind: 'plugin', id: 'acme' }],
-      ['/rpc/store/sources/auto-update', { kind: 'plugin', id: 'acme', autoUpdate: false }],
     ])
   })
 

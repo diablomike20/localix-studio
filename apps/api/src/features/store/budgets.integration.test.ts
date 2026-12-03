@@ -9,8 +9,8 @@ import { makeStore } from './testing/store'
 
 /**
  * THE STORE'S BUDGETS (`docs/internals/store-scale.md`, "Budgets"), measured over generated
- * indexes of 5,000 and 20,000 listings: the first page, a search with meaning (the model stubbed),
- * the next page, and re-indexing one 2,300-entry marketplace.
+ * indexes of 5,000 and 20,000 listings: the first page, a search, the next page, and re-indexing
+ * one 2,300-entry marketplace.
  */
 
 const WORDS = [
@@ -91,14 +91,7 @@ for (const size of [5_000, 20_000]) {
         fakeProvider('plugin', [...generated(2_300, 'market'), ...generated(size - 2_300, 'other')])
           .provider,
       ]
-      opened = makeStore(providers, {
-        // Meaning stubbed: the semantic index answers its 80 best for every query.
-        meaning: () =>
-          Array.from({ length: 80 }, (_, n) => ({
-            key: `plugin:other-${n * 11 + 1}`,
-            z: 4 - n / 40,
-          })),
-      })
+      opened = makeStore(providers)
       await opened.store.listings(actor, {})
     }, 60_000)
     afterAll(() => opened.close())
@@ -108,7 +101,7 @@ for (const size of [5_000, 20_000]) {
       expect(p95(samples)).toBeLessThan(150)
     })
 
-    test('searches by words and meaning in 60 ms at p95', async () => {
+    test('searches by words in 60 ms at p95', async () => {
       const queries = ['postgres', 'code review', 'kubernetes deploy', 'lint typ', 'figma design']
       const samples = await timed(
         (n) => opened.store.listings(actor, { q: queries[n % queries.length]! }),

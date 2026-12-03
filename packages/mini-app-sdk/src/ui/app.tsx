@@ -1,20 +1,12 @@
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  type ComponentType,
-  type ReactNode,
-} from 'react'
+import { Suspense, useCallback, useMemo, type ComponentType, type ReactNode } from 'react'
 import { z } from 'zod'
 import type { MiniAppProblemLineProps } from './components'
 import type { IconComponent, WorkItemAgentContext } from './contrib'
 import type { MiniAppUiHost } from './host'
-import { snippetMessageBindingDraft, type PublishMessageContext } from './message-bindings'
 import type { ProblemReport } from './problems'
 import { useStoreSnapshot } from './store-snapshot'
 import { useProblemReport } from './use-problem-report'
-import { useWorkItemSessionId } from './work-item-session'
+import { useWorkItemProjectId } from './work-item-project'
 
 /**
  * The app layer's screen side: a collection's items as live state, the agent told what the screen
@@ -45,8 +37,8 @@ export interface CollectionView<T, Input> {
 
 /**
  * Read a collection of this mini app and change it. The agent's writes arrive the moment they land
- * (the store feed nudges the screen); the screen keeps no second copy of the list. A `chat`
- * collection is the one of the chat this screen belongs to.
+ * (the store feed nudges the screen); the screen keeps no second copy of the list. A `project`
+ * collection is the one of the project this screen belongs to.
  */
 export function useCollection<T, Input = Omit<T, 'id'>>(options: {
   /** The mini app's name. */
@@ -54,24 +46,24 @@ export function useCollection<T, Input = Omit<T, 'id'>>(options: {
   /** The collection's name, as in its spec. */
   name: string
   item: z.ZodType<T>
-  scope?: 'app' | 'chat'
+  scope?: 'app' | 'project'
   /** False while the screen is hidden: no reads. */
   active?: boolean
 }): CollectionView<T, Input> {
   const { app, name, item, scope = 'app', active = true } = options
-  const chat = useWorkItemSessionId()
-  const sessionId = scope === 'chat' ? chat : null
-  const query = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : ''
+  const project = useWorkItemProjectId()
+  const projectId = scope === 'project' ? project : null
+  const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''
   const base = `/rpc/${app}/${name}`
   const schema = useMemo(() => z.object({ items: z.array(item) }), [item])
   const polled = useStoreSnapshot({
     miniApp: app,
-    sessionId,
+    projectId,
     path: `${base}${query}`,
     schema,
     intervalMs: 10_000,
-    // A chat's collection outside a chat has nothing to read.
-    active: active && (scope === 'app' || sessionId !== null),
+    // A project's collection outside a project has nothing to read.
+    active: active && (scope === 'app' || projectId !== null),
     failureMessage: `Cannot read ${name} right now.`,
   })
   const { send } = polled
@@ -97,40 +89,16 @@ export function useCollection<T, Input = Omit<T, 'id'>>(options: {
   }
 }
 
-/**
- * Tell the agent what the screen shows while it is open: `context` (a label and the text the
- * agent reads) is attached to the person's next message. Cleared when the screen is hidden or
- * `context` is null, so the agent never describes numbers the person cannot see.
- */
-export function useAgentContext(
-  publish: PublishMessageContext | undefined,
-  active: boolean,
-  context: { label: string; content: string } | null,
-): void {
-  const label = context?.label
-  const content = context?.content
-  useEffect(() => {
-    if (!publish) return
-    if (!active || label === undefined || content === undefined) {
-      publish(null)
-      return
-    }
-    publish({ strategy: 'replace', bindings: [snippetMessageBindingDraft({ label, content })] })
-  }, [publish, active, label, content])
-  useEffect(() => () => publish?.(null), [publish])
-}
-
 /** What a screen receives from the host. */
 export interface ScreenProps {
-  /** False while the tab is hidden: pause reads and clear the agent's context. */
+  /** False while the tab is hidden: pause reads. */
   active: boolean
-  publishMessageContext: PublishMessageContext
 }
 
 /**
  * Register a mini app's screen: its tab, its launcher in the rail's overflow and what the agent is
- * told while it is open. `scope: 'chat'` gives every chat its own tab, for a screen whose data is
- * the chat's (`useCollection` with `scope: 'chat'`). Returns `registerUi`, which registers once per
+ * told while it is open. `scope: 'project'` gives every project its own tab, for a screen whose data
+ * is the project's (`useCollection` with `scope: 'project'`). Returns `registerUi`, which registers once per
  * host however often it is called.
  */
 export function screenUi(screen: {
@@ -145,20 +113,14 @@ export function screenUi(screen: {
   /** Shown while the screen's code loads. */
   loading: ReactNode
   agentContext: WorkItemAgentContext
-  scope?: 'app' | 'chat'
+  scope?: 'app' | 'project'
 }): (host: MiniAppUiHost) => void {
   const { Screen } = screen
   const kind = `${screen.app}:screen`
-  function Body({
-    visible,
-    publishMessageContext,
-  }: {
-    visible: boolean
-    publishMessageContext: PublishMessageContext
-  }) {
+  function Body({ visible }: { visible: boolean }) {
     return (
       <Suspense fallback={screen.loading}>
-        <Screen active={visible} publishMessageContext={publishMessageContext} />
+        <Screen active={visible} />
       </Suspense>
     )
   }
@@ -171,7 +133,7 @@ export function screenUi(screen: {
       Component: Body,
       Icon: screen.Icon,
       restorable: true,
-      scope: screen.scope === 'chat' ? 'session' : 'global',
+      scope: screen.scope === 'project' ? 'project' : 'global',
       agentContext: screen.agentContext,
     })
     host.railViewlets.register({

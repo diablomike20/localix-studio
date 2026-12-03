@@ -36,7 +36,7 @@ export function useTerminalConnection({
   refs,
   paneId,
   terminalId,
-  sessionId,
+  projectId,
   owned,
   active,
   terminalExit,
@@ -68,10 +68,10 @@ export function useTerminalConnection({
   const [reconnecting, setReconnecting] = useState(false)
   const [connectNonce, setConnectNonce] = useState(0)
   const reconnectAttemptsRef = useRef(0)
-  const terminalIncidentRef = useTerminalConnectionIncident(sessionId, terminalId)
+  const terminalIncidentRef = useTerminalConnectionIncident(projectId, terminalId)
   const activeRef = useLatestRef(active)
   // Read by the link provider, which lives as long as the xterm instance rather than a render.
-  const sessionIdRef = useLatestRef(sessionId)
+  const sessionIdRef = useLatestRef(projectId)
   // Tab activity dot state (see createTabAttention).
   const attentionRef = useRef(false)
   const activitySettledRef = useRef(false)
@@ -117,7 +117,7 @@ export function useTerminalConnection({
 
     const interactions = setupTerminalInteractions(term, host, search, {
       isDisposed: () => disposed,
-      sessionId: () => sessionIdRef.current,
+      projectId: () => sessionIdRef.current,
       setSticky,
       setCmdMenu,
       setFind,

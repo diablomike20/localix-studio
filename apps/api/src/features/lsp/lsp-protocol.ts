@@ -57,7 +57,6 @@ export type {
 } from './lsp-client-contract'
 
 export const INITIALIZE_TIMEOUT_MS = 30_000
-export const DIAGNOSTICS_WAIT_TIMEOUT_MS = 6_000
 export const DIAGNOSTICS_REQUEST_TIMEOUT_MS = 3_000
 /**
  * At most one diagnostics publish per this interval, the FIRST of a burst immediately.

@@ -8,15 +8,13 @@ import {
   type MarkdownComponents,
 } from '@localix-ai/flowdown'
 import { ActionSurfaceProvider, useActionSurface } from '@localixai/mini-app-sdk/ui'
-import { ContentActionBlock, ContentLinkActions } from './ContentActionBlock'
-import { contentActions } from './contentActionsExtension'
+import { ContentLinkActions } from './ContentActionBlock'
 import { MarkdownImg } from './MarkdownImage'
 import { CodeBlock } from './code-block'
 import { inspector } from '@/shared/lib/inspectorBus'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { inlineCodeToPath, inlineCodeLine } from './markdownFileRef'
 import { classifyMarkdownLink, markdownUrlTransform } from './markdownLink'
-import { MarkdownAgentLink } from './MarkdownAgentLink'
 import { MarkdownAppViewLink } from './MarkdownAppViewLink'
 import { fileMentions, mentionPathFromHref } from './fileMentionExtension'
 import { FileMentionChip } from './FileMentionChip'
@@ -65,14 +63,14 @@ function MarkdownPre({ children: c }: MarkdownPreProps) {
 }
 
 function MarkdownCode({ children: c, className }: MarkdownCodeProps) {
-  const sessionId = useWorkItemSessionId()
+  const projectId = useWorkItemProjectId()
   const code = childrenToText(c)
   if (isCodeBlock(c, className)) return <CodeBlock code={code} language={getLanguage(className)} />
   const filePath = inlineCodeToPath(code)
   // A file reference opens in the chat this markdown belongs to; outside one it stays prose.
-  if (filePath && sessionId) {
+  if (filePath && projectId) {
     const fileLine = inlineCodeLine(code)
-    const open = () => inspector.openFile({ sessionId, path: filePath, line: fileLine })
+    const open = () => inspector.openFile({ projectId, path: filePath, line: fileLine })
     // A file reference in prose → open it in the inspector. Resting style is
     // unchanged; the underline only appears on hover so prose stays calm.
     return (
@@ -101,19 +99,17 @@ function MarkdownDiagram({ source, growing }: { source: string; growing: boolean
 }
 
 function MarkdownLink({ href, children: c }: MarkdownLinkProps) {
-  const sessionId = useWorkItemSessionId()
+  const projectId = useWorkItemProjectId()
   const safeHref = typeof href === 'string' ? href : undefined
   const mentionPath = mentionPathFromHref(safeHref)
   if (mentionPath) return <FileMentionChip path={mentionPath} />
   const target = classifyMarkdownLink(safeHref)
-  if (target.kind === 'agent-profile')
-    return <MarkdownAgentLink href={target.href}>{c}</MarkdownAgentLink>
   if (target.kind === 'app-view')
     return <MarkdownAppViewLink href={target.href}>{c}</MarkdownAppViewLink>
   if (target.kind === 'file') {
-    // File reference → open in the in-app inspector instead of navigating — in the chat this
-    // markdown belongs to. Outside one there is no workspace to open it in, so it stays text.
-    if (!sessionId) return <span>{c}</span>
+    // File reference → open in the in-app inspector instead of navigating — in the project this
+    // markdown belongs to. Outside one there is nothing to open it in, so it stays text.
+    if (!projectId) return <span>{c}</span>
     return (
       <ContentLinkActions
         target={{ kind: 'file', path: target.path, line: target.line, title: childrenToText(c) }}
@@ -124,7 +120,7 @@ function MarkdownLink({ href, children: c }: MarkdownLinkProps) {
           title={target.line ? `Open ${target.path}:${target.line}` : `Open ${target.path}`}
           onClick={(e) => {
             e.preventDefault()
-            inspector.openFile({ sessionId, path: target.path, line: target.line })
+            inspector.openFile({ projectId, path: target.path, line: target.line })
           }}
         >
           {c}
@@ -147,9 +143,8 @@ function MarkdownLink({ href, children: c }: MarkdownLinkProps) {
 // The components take only the attributes they use: `<Markdown>` also hands each one `node`, the
 // parsed node it draws, which no DOM element takes.
 const COMPONENTS: MarkdownComponents = {
-  ...({ 'content-actions': ContentActionBlock } as MarkdownComponents),
   pre: MarkdownPre,
-  // GFM task boxes: tickable, and stored on the message, inside an agent's reply.
+  // GFM task boxes: tickable where the text is its own store (a board).
   input: MarkdownInput,
   code: MarkdownCode,
   a: MarkdownLink,
@@ -158,14 +153,9 @@ const COMPONENTS: MarkdownComponents = {
   tree: FileTree,
 }
 
-// Module constants, one list per combination: `<Markdown>` redraws every block when its
-// extension list changes.
-const EXTENSIONS: Record<'none' | 'mentions' | 'actions' | 'both', Extension[]> = {
-  none: [],
-  mentions: [fileMentions],
-  actions: [contentActions],
-  both: [fileMentions, contentActions],
-}
+// Module constants: `<Markdown>` redraws every block when its extension list changes.
+const NO_EXTENSIONS: Extension[] = []
+const MENTIONS: Extension[] = [fileMentions]
 
 const MarkdownRendererImpl = memo(function MarkdownRendererImpl({
   children,
@@ -175,9 +165,8 @@ const MarkdownRendererImpl = memo(function MarkdownRendererImpl({
   rawHtml = true,
 }: MarkdownRendererProps) {
   const streaming = isStreaming ?? false
+  // A link's contributed actions wait for the text to settle: a streaming link is still moving.
   const actionSurface = useActionSurface()
-  // Block actions belong to a settled reply in a conversation: a streaming block is still moving.
-  const actions = actionSurface === 'chat.content' && !streaming
 
   const body = (
     <ActionSurfaceProvider surface={streaming ? null : actionSurface}>
@@ -185,11 +174,7 @@ const MarkdownRendererImpl = memo(function MarkdownRendererImpl({
         streaming={streaming}
         smooth={TEXT_REVEAL_CATCH_UP_MS}
         components={COMPONENTS}
-        extensions={
-          EXTENSIONS[
-            linkifyMentions ? (actions ? 'both' : 'mentions') : actions ? 'actions' : 'none'
-          ]
-        }
+        extensions={linkifyMentions ? MENTIONS : NO_EXTENSIONS}
         html={rawHtml}
         math={loadMath}
         urlTransform={markdownUrlTransform}

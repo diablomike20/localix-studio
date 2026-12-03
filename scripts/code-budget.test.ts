@@ -49,7 +49,7 @@ describe('the recorded budget', () => {
       'scripts/coverage.mjs',
       'scripts/check-architecture.mjs',
       'scripts/screenshots/capture.mjs',
-      'apps/api/scripts/check-compression.ts',
+      'apps/api/scripts/lsp-update.ts',
       'apps/desktop-tauri/scripts/prepare-sidecar.mjs',
       'apps/ui/build/fail-on-node-builtin.ts',
       'apps/ui/vite.config.ts',

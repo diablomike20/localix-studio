@@ -149,9 +149,8 @@ export function stageMiniAppKitTypes({ repoRoot, outKit, uiSharedExports, sdkDir
   // The SDK: every exported subpath is importable, so each gets its own entry.
   const sdk = copyDeclarations(sdkDir, out, '@localixai/mini-app-sdk')
   // The workspace packages the SDK's own declarations import. Not importable by a mini app, but
-  // without them `ctx.defineTool` (typed by `@localixai/agent`) resolves to nothing, and
-  // `skipLibCheck` turns nothing into `any` without a word: an installed app type-checked a tool
-  // with `executionMode: 'serial'` and `execute(input)` as clean. A kit staged inside the checkout
+  // without them a type they declare resolves to nothing, and `skipLibCheck` turns nothing into
+  // `any` without a word: an installed app type-checked a tool with `execute(input)` as clean. A kit staged inside the checkout
   // never showed it — resolution walked up to the repository's own node_modules.
   for (const name of sdkDeclarationDependencies(sdkDir)) {
     copyDeclarations(join(repoRoot, 'packages', name.replace('@localixai/', '')), out, name)

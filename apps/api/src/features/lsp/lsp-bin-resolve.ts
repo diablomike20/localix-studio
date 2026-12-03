@@ -4,7 +4,7 @@ import fs from 'node:fs'
 
 import { childEnv } from '../../lib/login-shell-env'
 import { isPathWithin } from '../../lib/path-containment'
-import { whichBinary } from '../agent-core/tools/environments/shell'
+import { whichBinary } from '../../lib/shell-config'
 import { runCommand } from './lsp-install-command'
 import { resolveJsEntry } from './lsp-js-entry'
 

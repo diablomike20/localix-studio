@@ -26,7 +26,7 @@ import type { RenameResult } from './service'
 /** The editor's locked, concurrency-checked write path (same one file-save uses). */
 export type LspWriteFile = (
   userId: string,
-  sessionId: string,
+  projectId: string,
   file: string,
   content: string,
   baseHash: string,
@@ -50,7 +50,7 @@ export interface LspEditCommitter {
    */
   commitFile(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     edits: LspTextEdit[],
   ): Promise<CommittedFile | null>
@@ -63,7 +63,7 @@ export interface LspEditCommitter {
    */
   commitWorkspaceEdit: (
     userId: string,
-    sessionId: string,
+    projectId: string,
     fileEdits: LspWorkspaceEditFile[],
   ) => Promise<RenameResult>
 }
@@ -71,7 +71,7 @@ export interface LspEditCommitter {
 export function createLspEditCommitter(writeFile: LspWriteFile): LspEditCommitter {
   async function commitFile(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     edits: LspTextEdit[],
   ): Promise<CommittedFile | null> {
@@ -83,14 +83,14 @@ export function createLspEditCommitter(writeFile: LspWriteFile): LspEditCommitte
     }
     const after = applyTextEdits(before, edits)
     if (after === before) return null
-    await writeFile(userId, sessionId, file, after, contentHash(before))
+    await writeFile(userId, projectId, file, after, contentHash(before))
     return { file, before, after }
   }
 
   return {
     commitFile,
 
-    commitWorkspaceEdit: async (userId, sessionId, fileEdits) => {
+    commitWorkspaceEdit: async (userId, projectId, fileEdits) => {
       const changedFiles: string[] = []
       const files: { file: string; content: string; diff: string }[] = []
       const failed: { file: string; reason: string }[] = []
@@ -98,7 +98,7 @@ export function createLspEditCommitter(writeFile: LspWriteFile): LspEditCommitte
         // `fe.file` is already an absolute path (normalizeWorkspaceEdit → fileURLToPath).
         let committed: CommittedFile | null
         try {
-          committed = await commitFile(userId, sessionId, fe.file, fe.edits)
+          committed = await commitFile(userId, projectId, fe.file, fe.edits)
         } catch (error) {
           // A write can fail for ordinary reasons — most commonly the optimistic-concurrency hash,
           // i.e. the user edited that file in the editor while this ran. Letting it escape here

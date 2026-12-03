@@ -7,7 +7,6 @@ import {
   leaves,
   activeWorkItemContribution,
 } from '@/entities/workspace-grid/model'
-import { useMessageFocusStore } from '@/shared/lib/messageFocusBus'
 import {
   openCommandTerminal,
   openNewTerminal,
@@ -33,20 +32,15 @@ export function applyGridInspectorRequest(req: InspectorRequest): void {
     }
     return
   }
-  // Point Activity at the requested message and section before it opens.
-  if (req.kind === 'message-replay')
-    useMessageFocusStore
-      .getState()
-      .revealSection(req.sessionId, req.messageId, req.section ?? 'activity')
   // Terminals reveal-or-create through their own (async) helper, in the chat the request
   // names — never the one on screen.
   if (req.kind === 'terminal') {
-    const { sessionId } = req
+    const { projectId } = req
     // A profile always gets its own pane: reusing a shell that is mid-command to start a
     // long-running program would interleave two things in one buffer.
-    if (req.command) void openCommandTerminal(sessionId, req.command, req.title ?? 'Terminal')
-    else if (req.mode === 'new') void openNewTerminal(sessionId)
-    else revealOrCreateTerminal(sessionId)
+    if (req.command) void openCommandTerminal(projectId, req.command, req.title ?? 'Terminal')
+    else if (req.mode === 'new') void openNewTerminal(projectId)
+    else revealOrCreateTerminal(projectId)
     return
   }
   for (const eff of inspectorRequestToEffects(req)) {
@@ -66,8 +60,8 @@ export function applyGridInspectorRequest(req: InspectorRequest): void {
       const ids = leaves(st2.root).flatMap((l) =>
         l.tabs.filter((id) =>
           workItemIdMatchesPrefix(id, eff.prefix, {
-            session: eff.session,
-            everyChat: eff.everyChat,
+            project: eff.project,
+            everyProject: eff.everyProject,
             itemScope: st2.items[id]?.scope,
           }),
         ),

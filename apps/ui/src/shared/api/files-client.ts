@@ -22,16 +22,16 @@ import type {
 
 export const filesApi = {
   async getFileContent(
-    sessionId: string,
+    projectId: string,
     path: string,
     opts?: { full?: boolean; knownHash?: string; signal?: AbortSignal; onRecovery?: () => void },
   ): Promise<FileContentResponse> {
     return recoverRead(
       async () =>
         unwrap(
-          await client.rpc.sessions[':id'].file.$get(
+          await client.rpc.projects[':id'].file.$get(
             {
-              param: { id: sessionId },
+              param: { id: projectId },
               query: {
                 path,
                 ...(opts?.full ? { full: '1' as const } : {}),
@@ -49,24 +49,24 @@ export const filesApi = {
   },
 
   async writeFileContent(
-    sessionId: string,
+    projectId: string,
     path: string,
     content: string,
     baseHash: string,
   ): Promise<FileWriteResponse> {
     return unwrap(
-      await client.rpc.sessions[':id'].file.$put({
-        param: { id: sessionId },
+      await client.rpc.projects[':id'].file.$put({
+        param: { id: projectId },
         json: { path, content, baseHash },
       }),
     )
   },
 
-  async listDirectory(sessionId: string, path?: string): Promise<DirListing> {
+  async listDirectory(projectId: string, path?: string): Promise<DirListing> {
     return recoverRead(async () =>
       unwrap(
-        await client.rpc.sessions[':id'].tree.$get({
-          param: { id: sessionId },
+        await client.rpc.projects[':id'].tree.$get({
+          param: { id: projectId },
           query: path ? { path } : {},
         }),
       ),
@@ -75,14 +75,14 @@ export const filesApi = {
 
   /** Create a new empty file or folder under `parentPath` (a single name segment). */
   async createFileEntry(
-    sessionId: string,
+    projectId: string,
     parentPath: string,
     name: string,
     kind: 'file' | 'dir',
   ): Promise<FileEntryResponse> {
     return unwrap(
-      await client.rpc.sessions[':id']['file-create'].$post({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['file-create'].$post({
+        param: { id: projectId },
         json: { parentPath, name, kind },
       }),
     )
@@ -90,13 +90,13 @@ export const filesApi = {
 
   /** Rename a tree entry in place (new name is a single segment). */
   async renameFileEntry(
-    sessionId: string,
+    projectId: string,
     path: string,
     newName: string,
   ): Promise<FileEntryResponse> {
     return unwrap(
-      await client.rpc.sessions[':id']['file-rename'].$post({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['file-rename'].$post({
+        param: { id: projectId },
         json: { path, newName },
       }),
     )
@@ -104,14 +104,14 @@ export const filesApi = {
 
   /** Move ('move') or duplicate ('copy') a tree entry into a destination folder. */
   async pasteFileEntry(
-    sessionId: string,
+    projectId: string,
     source: string,
     destDir: string,
     mode: 'move' | 'copy',
   ): Promise<FileEntryResponse> {
     return unwrap(
-      await client.rpc.sessions[':id']['file-paste'].$post({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['file-paste'].$post({
+        param: { id: projectId },
         json: { source, destDir, mode },
       }),
     )
@@ -120,50 +120,50 @@ export const filesApi = {
   /** Delete a tree entry. Local sessions move it to the trash (reversible via
    *  {@link undoFileOp}); `permanent` (or a remote backend) removes it for good. */
   async deleteFileEntry(
-    sessionId: string,
+    projectId: string,
     path: string,
     opts?: { permanent?: boolean },
   ): Promise<FileDeleteResponse> {
     return unwrap(
-      await client.rpc.sessions[':id']['file-delete'].$post({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['file-delete'].$post({
+        param: { id: projectId },
         json: { path, permanent: opts?.permanent },
       }),
     )
   },
 
   /** Duplicate a tree entry in place (copy into its own folder, name auto-incremented). */
-  async duplicateFileEntry(sessionId: string, path: string): Promise<FileEntryResponse> {
+  async duplicateFileEntry(projectId: string, path: string): Promise<FileEntryResponse> {
     return unwrap(
-      await client.rpc.sessions[':id']['file-duplicate'].$post({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['file-duplicate'].$post({
+        param: { id: projectId },
         json: { path },
       }),
     )
   },
 
   /** Reverse the most recent reversible file-tree op (restore-from-trash / move-back / rename-back). */
-  async undoFileOp(sessionId: string): Promise<FileUndoResponse> {
-    return unwrap(await client.rpc.sessions[':id']['file-undo'].$post({ param: { id: sessionId } }))
+  async undoFileOp(projectId: string): Promise<FileUndoResponse> {
+    return unwrap(await client.rpc.projects[':id']['file-undo'].$post({ param: { id: projectId } }))
   },
 
   /** Reveal a tree entry in the host OS file manager (local sessions only). */
-  async revealFileEntry(sessionId: string, path: string): Promise<{ opened: true }> {
+  async revealFileEntry(projectId: string, path: string): Promise<{ opened: true }> {
     return unwrap(
-      await client.rpc.sessions[':id']['file-reveal'].$post({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['file-reveal'].$post({
+        param: { id: projectId },
         json: { path },
       }),
     )
   },
 
   /**
-   * Project file search — backs the ⌘P quick-open palette, the composer
-   * @-autocomplete, and the file-tree search box. Server-side filter + rank;
+   * Project file search — backs the ⌘P quick-open palette and the file-tree
+   * search box. Server-side filter + rank;
    * options select fuzzy/regex mode, files/folders, extension filter, and a page.
    */
   async searchFiles(
-    sessionId: string,
+    projectId: string,
     q: string,
     opts?: {
       limit?: number
@@ -177,8 +177,8 @@ export const filesApi = {
     },
   ): Promise<FileSearchResult> {
     return unwrap(
-      await client.rpc.sessions[':id'].files.$get({
-        param: { id: sessionId },
+      await client.rpc.projects[':id'].files.$get({
+        param: { id: projectId },
         query: {
           ...(q ? { q } : {}),
           ...(opts?.limit ? { limit: String(opts.limit) } : {}),
@@ -200,7 +200,7 @@ export const filesApi = {
    * query like `const a` matches the substring verbatim.
    */
   async searchContent(
-    sessionId: string,
+    projectId: string,
     q: string,
     opts?: {
       limit?: number
@@ -215,8 +215,8 @@ export const filesApi = {
     },
   ): Promise<FileContentSearchResult> {
     return unwrap(
-      await client.rpc.sessions[':id']['search-content'].$get({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['search-content'].$get({
+        param: { id: projectId },
         query: {
           ...(q ? { q } : {}),
           ...(opts?.limit ? { limit: String(opts.limit) } : {}),
@@ -237,7 +237,7 @@ export const filesApi = {
    * every matching file through the locked write path; returns the totals.
    */
   async replaceContent(
-    sessionId: string,
+    projectId: string,
     q: string,
     replacement: string,
     opts?: {
@@ -251,8 +251,8 @@ export const filesApi = {
     },
   ): Promise<{ filesChanged: number; replacements: number }> {
     return unwrap(
-      await client.rpc.sessions[':id']['replace-content'].$post({
-        param: { id: sessionId },
+      await client.rpc.projects[':id']['replace-content'].$post({
+        param: { id: projectId },
         json: {
           q,
           replacement,

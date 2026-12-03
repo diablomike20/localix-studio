@@ -120,17 +120,9 @@ function isInspection(value: unknown): value is MiniAppToolInspection {
         typeof (tool as Record<string, unknown>).label === 'string' &&
         typeof (tool as Record<string, unknown>).description === 'string',
     ) &&
-    (
-      [
-        'backendSubsystems',
-        'routeMounts',
-        'resourceProviders',
-        'searchProviders',
-        'contextProviders',
-        'wsCommands',
-        'channels',
-      ] as const
-    ).every((field) => isStringArray(v[field])) &&
+    (['backendSubsystems', 'routeMounts', 'searchProviders', 'wsCommands'] as const).every(
+      (field) => isStringArray(v[field]),
+    ) &&
     v.error === undefined
   )
 }

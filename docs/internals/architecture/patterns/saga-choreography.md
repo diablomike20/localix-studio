@@ -51,12 +51,12 @@ sagas harder to understand, and defers orchestration to a later post.
 
 ## How Localix applies it
 
-- The only built-in chain is a cascade, not a saga: deleting a `chat.session` makes consumers of
-  `chat.message` receive `parent-deleted` (`CORE_CASCADES` in
-  `apps/api/src/features/changes/core-entities.ts`, expanded in
-  `packages/change-feed/src/consumer.ts`). It removes derived data only and needs no compensation.
+- No built-in chain is a saga. The core registry declares no cascades today (`CORE_CASCADES` in
+  `apps/api/src/features/changes/core-entities.ts` is empty); the mechanism that would expand a
+  parent's deletion into `parent-deleted` for its children lives in
+  `packages/change-feed/src/consumer.ts` and removes derived data only, with no compensation.
 - Cross-feature behaviour goes through typed ports wired in the composition root, for example
-  `apps/api/src/bootstrap/core-reactors.ts`, rather than through events that expect action.
+  `apps/api/src/bootstrap/change-feed.ts`, rather than through events that expect action.
 - Atomic publish per step is provided by `packages/change-feed/src/record.ts`; see
   [Transactional outbox](transactional-outbox.md).
 

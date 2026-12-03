@@ -6,7 +6,7 @@ export const SETTINGS_SECTIONS = [
     id: 'preferences',
     label: 'Preferences',
     group: 'Personal',
-    description: 'Fonts, navigation, notifications and budget',
+    description: 'Fonts, navigation and notifications',
   },
   {
     id: 'editor',
@@ -24,31 +24,17 @@ export const SETTINGS_SECTIONS = [
     id: 'project',
     label: 'Project',
     group: 'Workspace',
-    description: 'Project name and shared instructions',
-  },
-  {
-    id: 'permissions',
-    label: 'Permissions',
-    group: 'Security',
-    description: 'What agents may do: allow, ask and deny rules',
-  },
-  {
-    id: 'models',
-    label: 'Models',
-    group: 'Application',
-    description: "Models on this computer and the providers' model list",
+    description: 'Project name and folder',
   },
   {
     id: 'system',
     label: 'System',
     group: 'Application',
-    description: 'Updates, storage, setup, access and diagnostics',
+    description: 'Updates and the command line',
   },
 ] as const
 
 export function primarySettingsSection(tab: SettingsTabId): string {
   if (typeof tab === 'object') return 'project'
-  if (tab === 'diagnostics' || tab === 'context') return 'system'
-  if (tab === 'model-list') return 'models'
   return tab
 }

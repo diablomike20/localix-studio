@@ -3,12 +3,10 @@ import type { IconComponent, MiniAppOwnedContribution } from './contrib'
 /**
  * STATUS ITEMS — the one way a mini app puts something in the workbench's persistent chrome.
  *
- * One seam for the titlebar cluster, the composer's context row and the status bar, and it is
- * declarative: a mini app says WHAT it has to show, the host owns how it looks and where it goes.
- * Each place it replaces was a free React surface, and each drifted the way free surfaces do — the
- * contributed titlebar button grew its own height, its own hover and no focus ring beside two host
- * buttons that had all three; the contributed composer pills rendered flat and padless beside the
- * project chip because they took the class string and left the geometry behind.
+ * One seam for the titlebar cluster and the status bar, and it is declarative: a mini app says
+ * WHAT it has to show, the host owns how it looks and where it goes. Each place it replaces was a
+ * free React surface, and each drifted the way free surfaces do — the contributed titlebar button
+ * grew its own height, its own hover and no focus ring beside two host buttons that had all three.
  *
  * So none of this vocabulary lets a mini app draw. That is the point, not an oversight: one
  * `Component` field and the chrome is a canvas again.
@@ -187,15 +185,15 @@ export interface StatusItemContribution extends MiniAppOwnedContribution {
   /** `<app>:<item>` — namespace-asserted like every other mini-app-chosen identity. */
   id: string
   /**
-   * A named place the HOST owns: `'titlebar'`, `'composer'` and `'statusbar'` today.
+   * A named place the HOST owns: `'titlebar'` and `'statusbar'` today.
    *
-   * An open string rather than a closed union, exactly like `SessionSurfaceContribution.surface`.
+   * An open string rather than a closed union.
    * A mini app built against a newer SDK simply does not render on an older host, instead of
    * failing to compile or throwing at runtime. An unknown placement shows nothing, quietly.
    */
   placement: string
   /**
-   * The hook the host calls, once per bar render, with the session on screen. `null` means the
+   * The hook the host calls, once per bar render, with the project on screen. `null` means the
    * item has nothing to show right now — the host renders no control at all, rather than an empty
    * one.
    *
@@ -205,7 +203,7 @@ export interface StatusItemContribution extends MiniAppOwnedContribution {
    * already has that data somewhere else. Twenty mini apps means twenty of these on every render of
    * the bar. Same discipline as `FileTreeDecorationContribution.useIndex`.
    */
-  useItem: (sessionId: string | null) => StatusItemState | null
+  useItem: (projectId: string | null) => StatusItemState | null
 }
 
 /**
@@ -214,4 +212,4 @@ export interface StatusItemContribution extends MiniAppOwnedContribution {
  * Exported as data so a mini app can name one without spelling a literal, and so the set is
  * discoverable. It is deliberately NOT the type of `placement` — see the field's own note.
  */
-export const STATUS_ITEM_PLACEMENTS = ['titlebar', 'composer', 'statusbar'] as const
+export const STATUS_ITEM_PLACEMENTS = ['titlebar', 'statusbar'] as const

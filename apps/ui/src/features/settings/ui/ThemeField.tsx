@@ -1,28 +1,29 @@
 import { Select } from '@localixai/kit/select'
 
-import { usePluginTheme, useScopeThemes } from '@/shared/theme/pluginTheme'
-import { currentThemeValue, selectTheme, themeChoices } from '@/shared/theme/themeChoice'
-import { useTheme } from '@/shared/theme/useTheme'
+import { useTheme, type ThemeMode } from '@/shared/theme/useTheme'
 import { SettingsControlRow } from './SettingsScaffold'
 
+const APPEARANCES = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
 export function ThemeField() {
-  const { themeMode, resolvedTheme, setThemeMode } = useTheme()
-  const chosen = usePluginTheme()
-  // The open scope's themes, as `/theme` lists them: the global plugins' and the open project's.
-  const themes = useScopeThemes()
+  const { themeMode, setThemeMode } = useTheme()
   return (
     <SettingsControlRow
       title="Theme"
-      description="Appearance on this device. System follows your operating system; a plugin's theme recolors Light or Dark. Also /theme in a chat."
+      description="Appearance on this device. System follows your operating system."
     >
       <Select
         aria-label="Theme"
         size="xl"
         className="w-full @xl:w-44"
         contentClassName="w-64"
-        value={currentThemeValue(chosen, themes, { themeMode, resolvedTheme })}
-        onValueChange={(next) => selectTheme(next, themes, setThemeMode)}
-        options={themeChoices(themes)}
+        value={themeMode}
+        onValueChange={(next) => setThemeMode(next as ThemeMode)}
+        options={APPEARANCES}
       />
     </SettingsControlRow>
   )

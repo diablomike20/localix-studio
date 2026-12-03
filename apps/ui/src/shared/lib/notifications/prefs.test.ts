@@ -24,20 +24,21 @@ class MemoryStorage implements Storage {
   }
 }
 
-const originalStorage = globalThis.localStorage
+// The global as it was, put back exactly: a test that left `localStorage` read-only broke the next
+// file to assign it.
+const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
 
 beforeEach(() => {
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
+    writable: true,
     value: new MemoryStorage(),
   })
 })
 
 afterEach(() => {
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: originalStorage,
-  })
+  if (original) Object.defineProperty(globalThis, 'localStorage', original)
+  else delete (globalThis as { localStorage?: unknown }).localStorage
 })
 
 async function freshPrefs() {
@@ -45,16 +46,22 @@ async function freshPrefs() {
 }
 
 describe('notification preferences persistence', () => {
-  it('persists the centralized condition and terminal method in the existing key', async () => {
+  it('persists the condition in the existing key', async () => {
     const { useNotificationPrefs } = await freshPrefs()
     useNotificationPrefs.getState().setCondition('always')
-    useNotificationPrefs.getState().setTerminalMethod('osc9')
 
     expect(JSON.parse(localStorage.getItem(KEY) ?? '{}')).toEqual({
       schemaVersion: 2,
       condition: 'always',
-      terminalMethod: 'osc9',
-      appIconBadge: true,
     })
+  })
+
+  it('loads a stored copy that still carries fields it no longer has', async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ schemaVersion: 2, condition: 'off', terminalMethod: 'bel' }),
+    )
+    const { notificationPreferences } = await freshPrefs()
+    expect(notificationPreferences()).toEqual({ condition: 'off' })
   })
 })

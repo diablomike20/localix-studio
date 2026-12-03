@@ -1,19 +1,11 @@
 /**
- * Projects — the CRUD surface, the composer's @-ref expansion, and the native file/folder
- * pickers. One of the `backendClient` domain modules spread into the facade in `./client`,
+ * Projects — the CRUD surface and the native file/folder pickers. One of the `backendClient` domain modules spread into the facade in `./client`,
  * so `backendClient.listProjects()` keeps working unchanged.
  */
 
 import { client, unwrap, assertOk } from './internal'
 import { desktopPickFiles, desktopPickFolder } from '@/shared/lib/desktopDialogs'
-import type {
-  Project,
-  ProjectSettingsPatch,
-  UpdateProjectRequest,
-  ResolveProjectByPathResponse,
-  ExpandRefsRequest,
-  ExpandRefsResponse,
-} from './contracts'
+import type { Project, UpdateProjectRequest, ResolveProjectByPathResponse } from './contracts'
 
 export const projectsApi = {
   async listProjects(signal?: AbortSignal): Promise<Project[]> {
@@ -51,23 +43,8 @@ export const projectsApi = {
     )
   },
 
-  async patchProjectSettings(id: string, settingsPatch: ProjectSettingsPatch): Promise<Project> {
-    return unwrap(
-      await client.rpc.projects[':id'].$patch({
-        param: { id },
-        json: { settingsPatch },
-      }),
-    )
-  },
-
   async deleteProject(id: string): Promise<void> {
     await assertOk(await client.rpc.projects[':id'].$delete({ param: { id } }))
-  },
-
-  /** Expand composer @-refs (every ref-kind registry kind) server-side; workdir-free kinds
-   *  (session/terminal/call/task) resolve via their loaders. */
-  async expandContextRefs(input: ExpandRefsRequest): Promise<ExpandRefsResponse> {
-    return unwrap(await client.rpc.projects['expand-refs'].$post({ json: input }))
   },
 
   /**

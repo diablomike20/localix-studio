@@ -12,10 +12,6 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/focus',
   title: 'Open tab',
   description: 'Focus an existing workspace tab',
-  agent: {
-    description: 'Focus an existing workspace tab when its live tab id is already known.',
-    availability: 'runtime',
-  },
   keywords: ['tab', 'editor', 'panel', 'focus'],
   group: 'Navigation',
   Icon: PanelsTopLeft,

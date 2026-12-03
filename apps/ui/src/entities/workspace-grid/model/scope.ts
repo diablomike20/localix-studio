@@ -1,6 +1,6 @@
-// Scope identity for the scoped grid: every tab belongs to exactly one workspace, named by the id
-// of its root conversation (`workspaceOf`; a sub-session has none of its own). The one exception is the reserved GLOBAL_SCOPE, which holds the APP-LEVEL kinds a
-// kind declares as such (settings, usage, the Store) — never a tab that reads a session.
+// Scope identity for the scoped grid: every tab belongs to exactly one project, named by its id.
+// The one exception is the reserved GLOBAL_SCOPE, which holds the APP-LEVEL kinds a kind declares
+// as such (settings, the Store, the chat) — never a tab that reads a project's files.
 import type { WorkItemKind } from '@/shared/lib/workItem'
 import {
   activeWorkItemContribution,
@@ -8,12 +8,11 @@ import {
   isSingleton,
   scopeKindOf,
 } from './capabilities'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 
-/** A scope key: a chat sessionId, or GLOBAL_SCOPE for an app-level kind. */
+/** A scope key: a chat projectId, or GLOBAL_SCOPE for an app-level kind. */
 export type ScopeId = string
 
-/** The reserved scope owning app-level tabs (never a real sessionId). */
+/** The reserved scope owning app-level tabs (never a real projectId). */
 export const GLOBAL_SCOPE = '@global'
 
 /**
@@ -30,7 +29,7 @@ export const GLOBAL_SCOPE = '@global'
  */
 export function resolveOpenScope(kind: WorkItemKind, scope: ScopeId | undefined): ScopeId | null {
   if (scopeKindOf(kind) === 'global') return GLOBAL_SCOPE
-  return scope && scope !== GLOBAL_SCOPE ? workspaceOf(scope) : null
+  return scope && scope !== GLOBAL_SCOPE ? scope : null
 }
 
 /**
@@ -42,13 +41,12 @@ export function resolveOpenScope(kind: WorkItemKind, scope: ScopeId | undefined)
 export function isMisscopedWorkItem(item: { kind: WorkItemKind; scope?: ScopeId }): boolean {
   const contributed = activeWorkItemContribution(item.kind)
   if (!contributed) return false
-  const app = (contributed.scope ?? 'session') === 'global'
+  const app = (contributed.scope ?? 'project') === 'global'
   return app !== (scopeOf(item.scope) === GLOBAL_SCOPE)
 }
 
 /** The scope a session shows in — its workspace; GLOBAL stays GLOBAL. */
-export const workspaceScope = (scope: ScopeId): ScopeId =>
-  scope === GLOBAL_SCOPE ? scope : workspaceOf(scope)
+export const workspaceScope = (scope: ScopeId): ScopeId => scope
 
 /** The scope of a stored item. Every item is stamped on open; restore drops one that is not. */
 export function scopeOf(itemScope: ScopeId | undefined): ScopeId {
@@ -56,7 +54,7 @@ export function scopeOf(itemScope: ScopeId | undefined): ScopeId {
 }
 
 /** The session a tab belongs to — `null` for an app-level tab, which belongs to none. */
-export function sessionOfScope(itemScope: ScopeId | undefined): string | null {
+export function projectOfScope(itemScope: ScopeId | undefined): string | null {
   const scope = scopeOf(itemScope)
   return scope === GLOBAL_SCOPE ? null : scope
 }

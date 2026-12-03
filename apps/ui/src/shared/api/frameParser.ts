@@ -9,4 +9,4 @@
  * See that module for the frame-kind reference (session / rpc / generic subsystem
  * `frame`).
  */
-export { parseFrame } from '@localixai/api/ws-frame'
+export { parseFrame, splitAddressed } from '@localixai/api/ws-frame'

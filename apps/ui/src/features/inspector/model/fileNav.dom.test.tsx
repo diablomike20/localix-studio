@@ -24,8 +24,8 @@ describe('recent file ownership', () => {
     const open = spyOn(inspector, 'openFile').mockImplementation(() => {})
     let current: string[] = []
 
-    function Harness({ sessionId }: { sessionId: string }) {
-      const value = useRecentFiles(sessionId)
+    function Harness({ projectId }: { projectId: string }) {
+      const value = useRecentFiles(projectId)
       useEffect(() => {
         current = value
       })
@@ -36,13 +36,13 @@ describe('recent file ownership', () => {
       // The grid's focused scope is B for BOTH opens: the recents follow the session the request
       // names, never whichever chat happens to be on screen.
       useGridStore.getState().setActiveScope('recent-session-b')
-      openFileInGrid({ sessionId: 'recent-session-a', path: '/workspace-a/a.ts' })
-      openFileInGrid({ sessionId: 'recent-session-b', path: '/workspace-b/b.ts' })
+      openFileInGrid({ projectId: 'recent-session-a', path: '/workspace-a/a.ts' })
+      openFileInGrid({ projectId: 'recent-session-b', path: '/workspace-b/b.ts' })
 
-      await act(async () => root.render(<Harness sessionId="recent-session-a" />))
+      await act(async () => root.render(<Harness projectId="recent-session-a" />))
       expect(current).toEqual(['/workspace-a/a.ts'])
 
-      await act(async () => root.render(<Harness sessionId="recent-session-b" />))
+      await act(async () => root.render(<Harness projectId="recent-session-b" />))
       expect(current).toEqual(['/workspace-b/b.ts'])
     } finally {
       await act(async () => root.unmount())

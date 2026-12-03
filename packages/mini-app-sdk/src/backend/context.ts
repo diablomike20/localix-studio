@@ -1,15 +1,11 @@
-import type { defineAgentTool } from '@localixai/agent/agents'
+import type { defineAgentTool } from './agent-tool'
 import type { z } from 'zod'
 
 import type { UiNavigationAction } from '../ui/anchors'
 import type { MiniAppHelpers } from './helpers'
 import type { MiniAppOAuth } from './oauth'
-import type { DecisionHost } from './decision'
 import type { SemanticIndexHost } from './semantic'
 import type { MiniAppHostServices } from './host-services'
-import type { TerminalRead } from './terminal-read'
-
-export type { MiniAppScreenSnapshot, TerminalRead } from './terminal-read'
 
 /**
  * Watch a file or directory on this machine; returns the release.
@@ -48,8 +44,6 @@ export interface MiniAppRuntimeInfo {
   port: number
   /** Absolute origin, e.g. `http://127.0.0.1:5051`. */
   baseUrl: string
-  /** This instance's inbound-webhook URL — `POST {sessionId,prompt,source}` to message a session. */
-  webhookUrl: string
 }
 
 export interface MiniAppUiDestination {
@@ -73,8 +67,7 @@ export interface MiniAppUi {
 }
 
 /**
- * A problem a mini app wants a PERSON to see — addressed to the chat it happened in, when
- * there is one.
+ * A problem a mini app wants a PERSON to see, filed under the mini app.
  *
  * The three slots are the product-wide ones: `message` is one classified sentence
  * ("the webhook endpoint rejected the delivery"), `detail` is the raw thing the HTTP
@@ -83,57 +76,12 @@ export interface MiniAppUi {
  * Claude Code hook's notice names the hook event it came from.
  */
 export interface MiniAppProblem {
-  /**
-   * The chat the problem belongs to. Hooks take it from the event they were handed —
-   * a mini app context is built once per SCOPE (user + project + cwd) and shared by a
-   * parent run and every child that inherits it, so the session cannot be baked in.
-   *
-   * Omit it where no chat is involved (a backend's `register`, a route, a channel): the
-   * problem is then filed under the mini app alone, and no transcript line is drawn.
-   */
-  sessionId?: string
   /** ONE human sentence. Never a status code, never raw engine output. */
   message: string
   /** The raw text behind the sentence. Operators only. */
   detail?: string
   /** What inside the mini app produced this, e.g. `onAssistantMessage`. */
   source?: string
-}
-
-/** One agent a mini app may name — as the owner of a card, say. `id` is what to store. */
-export interface MiniAppAgentSummary {
-  /** The stable registry identity; a name can be changed, this cannot. */
-  readonly id: string
-  /** The name people and the model address it by (its Claude Code `name`). */
-  readonly name: string
-  readonly description?: string
-}
-
-/**
- * The agents available in one chat, READ-ONLY.
- *
- * A mini app that records who should do something (a board card's assignee) has to store a name
- * that means one agent and keeps meaning it. Accepting any string stores a typo that nothing can
- * ever act on; resolving it against a list the mini app keeps itself drifts from the registry the
- * moment an agent is renamed or disabled. So the host answers from its registry: the ENABLED agents
- * of the session's scope (its project's agents included), after checking the user owns the session.
- * A stale or foreign session rejects.
- *
- * Deliberately a listing and nothing more: a mini app cannot invite an agent, start one or change
- * it.
- */
-export interface MiniAppAgentDirectory {
-  list(userId: string, sessionId: string): Promise<readonly MiniAppAgentSummary[]>
-  /**
-   * Tell the person something now waits on them in this chat (a card assigned to `@human`): the
-   * stream frame, the attention item and `onHumanAssigned`. Best-effort; absent on hosts that
-   * cannot.
-   */
-  notifyHuman?(
-    userId: string,
-    sessionId: string,
-    notice: { key: string; from?: string; text: string },
-  ): Promise<void>
 }
 
 /** Context handed to a mini app's native `register(ctx)` / hooks. */
@@ -149,22 +97,19 @@ export interface MiniAppContext {
   log: (message: string) => void
   /**
    * Tell the PERSON something went wrong. `log` tells the server console, which is a
-   * different audience: a hooks-only mini app whose deliveries are all being rejected by
-   * a mistyped URL wrote a line nobody would ever read, and the user was never told
-   * their notifications had stopped. This is the channel that was missing.
+   * different audience: a mini app whose deliveries are all being rejected by a mistyped
+   * URL wrote a line nobody would ever read, and the user was never told their
+   * notifications had stopped.
    *
    * The host records it in the Event Center as a standing problem, one row per mini app
    * part (`source`) and problem — reporting the same problem again is free, and a
-   * different problem from the same `source` replaces the previous row. When the
-   * problem names a `sessionId` inside a chat run, it is ALSO drawn as the inline
-   * transcript warning a Claude Code hook's non-blocking `systemMessage` produces.
+   * different problem from the same `source` replaces the previous row.
    *
-   * Present on every load that runs mini app code: the per-run load, the boot-time
-   * backend load and channels. The journal needs no chat, so a backend can report a
-   * problem from `register` or a route. Absent only during mini app inspection (Settings
-   * reading a mini app's roster), which must not file problems — tolerate its absence.
+   * Present on every load that runs mini app code, so a backend can report a problem from
+   * `register`, a route or a tool. Absent only during mini app inspection (Settings reading a
+   * mini app's roster), which must not file problems — tolerate its absence.
    *
-   * Best-effort and fire-and-forget: it never throws and never blocks the turn.
+   * Best-effort and fire-and-forget: it never throws and never blocks the caller.
    *
    * NOT for things the MODEL should act on: a tool that failed says so in its own
    * result. This is for a standing condition a HUMAN has to fix.
@@ -179,28 +124,10 @@ export interface MiniAppContext {
   /** The host's tool factory — wrap your tool definitions so required fields are inferred. */
   defineTool: typeof defineAgentTool
   /**
-   * The session's working directory (workspace root / sandbox). Use as the cwd for shell/git
-   * commands a tool runs (e.g. `git stash` in a git-checkpoint mini app). Always a real path —
-   * never '/' (the host creates a per-session sandbox when no project is selected).
+   * The working folder of the scope this load serves: a project's folder, or the workspace folder
+   * for the global scope. Use as the cwd for shell/git commands a tool runs. Always a real path.
    */
   cwd: string
-  /**
-   * Read a live terminal this chat session owns.
-   *
-   * WHY THIS EXISTS. A mini app that watches external agents could previously only see the screens
-   * the MODEL happened to look at — `onPostToolCall` carries whatever the bash tool just rendered,
-   * which makes state an observation log rather than a reading. A delegation that changed state
-   * since the model last screened it showed a stale answer with a timestamp saying when.
-   *
-   * READ-ONLY on purpose. The host's own `TerminalControl` also writes, and exposing that would let
-   * a mini app type into a pane the user is watching — a far larger decision than reading one, and
-   * one that should be taken deliberately rather than inherited from a convenience.
-   *
-   * Ownership is the host's, not the caller's: the user comes from the mini app context and the
-   * session must be passed, because the terminal service owns panes per USER and without the
-   * session component one chat could read another chat's live shell.
-   */
-  terminalRead?: TerminalRead
   /**
    * Native file watching (see {@link MiniAppPathWatch}). Present on the boot-time backend load;
    * absent on per-run tool/hook loads, so a backend singleton keeps the one it was given.
@@ -220,53 +147,40 @@ export interface MiniAppContext {
   oauth: MiniAppOAuth
   /**
    * Writable per-mini-app state directory (`~/.localix/mini-app-state/<app>`) for
-   * data that must survive restarts but is not user-facing config (e.g. a
-   * channel's conversation→session bindings). Created on context build.
+   * data that must survive restarts but is not user-facing config (e.g. an account's
+   * refresh token). Created on context build.
    */
   stateDir: string
   /**
    * Writable durable data directory (`~/.localix/mini-app-data/<app>`).
    *
-   * Unlike `stateDir`, this is inspectable global mini app data shared across chat
-   * sessions. For data owned by exactly one session, use {@link sessionStorage}.
+   * Unlike `stateDir`, this is inspectable global mini app data shared across projects.
+   * For data owned by exactly one project, use {@link projectStorage}.
    */
   dataDir: string
   /**
-   * The mini app's folder for ONE chat session — for anything that belongs to that chat (a game
-   * board, an export) and must go when it does. The host removes it with the session and every
-   * session beneath it, whether or not the chat is filed in a project.
+   * The mini app's folder for ONE project — for anything that belongs to that project (a board, a
+   * game, an export) and must go when it does. Kept outside the project's own folder, so nothing
+   * of the mini app's lands in the person's repository.
    *
-   * Present on EVERY load: the boot-time backend (routes) and each run's tools alike, with the
-   * same folder for the same session. Pass the session the host gave you — `c.env.sessionId` in
-   * a route (present only once its ownership was checked), `context.session.id` in a tool's
-   * `execute`. The host verifies `userId` owns `sessionId` before returning, so a stale or
-   * foreign id rejects instead of recreating a deleted session's folder.
+   * Present on EVERY load: the backend's routes and its agent tools alike, with the same folder for
+   * the same project. Pass the project the host gave you — `c.env.projectId` in a route,
+   * `context.project.id` in a tool's `execute`. The host verifies `userId` owns `projectId` before
+   * returning, so a stale or foreign id rejects instead of recreating a deleted project's folder.
    */
-  sessionStorage?: {
-    resolveDataDir(userId: string, sessionId: string): Promise<string>
+  projectStorage?: {
+    resolveDataDir(userId: string, projectId: string): Promise<string>
     /**
-     * Every session folder this mini app already has, without creating any — for cleanup that
-     * spans chats (a deleted agent unassigned from every board). Absent on hosts that cannot.
+     * Every project folder this mini app already has, without creating any — for cleanup that
+     * spans projects (a label renamed on every board). Absent on hosts that cannot.
      */
-    listDataDirs?(): Promise<readonly { sessionId: string; dir: string }[]>
+    listDataDirs?(): Promise<readonly { projectId: string; dir: string }[]>
   }
   /**
-   * The agents a chat can name (see {@link MiniAppAgentDirectory}). Present on every load — the
-   * boot-time backend (routes) and each run's tools alike — so a route and a tool resolve a name
-   * against the same registry.
-   */
-  agents?: MiniAppAgentDirectory
-  /**
-   * The decision model (see {@link DecisionHost}), attributed to this mini app. Present on every
-   * load — the boot-time backend (routes) and each run's tools alike — so `decide` answers the
-   * same from a route and from a tool. Name the chat the host gave you (`c.env.sessionId`,
-   * `context.session.id`): its owner is checked and its spend recorded there.
-   */
-  decisions?: DecisionHost
-  /**
-   * The semantic index (see {@link SemanticIndexHost}), confined to this mini app's collections.
-   * Present on every load, like {@link decisions}: a tool's meaning search reads the same index as
-   * a route's, and a tool's write is announced to it. Sources are registered by the boot-time
+   * The semantic index (see {@link SemanticIndexHost}), the word-match search over this mini app's
+   * own collections. Present on every load — the boot-time backend (routes) and each run's tools
+   * alike — so a tool's search reads the same index as a route's, and a tool's write is announced
+   * to it. Sources are registered by the boot-time
    * load; a source a tool's load registers is ignored. Older hosts give it only as `host.semantic`.
    */
   semantic?: SemanticIndexHost
@@ -280,8 +194,8 @@ export interface MiniAppContext {
    * Generic host-service capabilities for a bundled BACKEND subsystem (see
    * {@link MiniAppHostServices}). Present only on the boot-time backend load; a mini app
    * that reads it must tolerate its absence (undefined) on the per-run tool/hook load. What
-   * both loads need is on the context itself: {@link sessionStorage}, {@link agents},
-   * {@link decisions}.
+   * both loads need is on the context itself: {@link projectStorage} and
+   * {@link semantic}.
    */
   host?: MiniAppHostServices
 }

@@ -46,14 +46,14 @@ export interface JournalIncident {
 
 let incidentSequence = 0
 
-/** One condition per incident kind and origin: this terminal, this session, the app's socket. */
+/** One condition per incident kind and origin: this terminal, this project, the app's socket. */
 function incidentKey(kind: string, origin: NotificationOrigin): string {
   const where =
     origin.kind === 'application'
       ? 'application'
-      : origin.kind === 'session'
-        ? `${origin.projectId ?? ''}/${origin.sessionId}`
-        : `${origin.projectId ?? ''}/${origin.sessionId}/${origin.resourceKind}/${origin.resourceId}`
+      : origin.kind === 'project'
+        ? origin.projectId
+        : `${origin.projectId}/${origin.resourceKind}/${origin.resourceId}`
   // Encoded parts and a closing separator: settling is a PREFIX match, and without them the outage of
   // session `s1` would also settle the one of `s12`.
   return `incident:${encodeURIComponent(kind)}:${encodeURIComponent(where)}:`

@@ -95,35 +95,4 @@ describe('surfaces follow a mini app that registers after the first paint', () =
       }
     }
   })
-
-  test('a session surface mounts a fill registered after it rendered', async () => {
-    const { act } = await import('react')
-    const { createRoot } = await import('react-dom/client')
-    const { SessionSurface } = await import('@/shared/contrib/sessionSurfaces')
-    const { miniAppUiHostFor, removeMiniAppUiContributions } = await import('@/shared/contrib/host')
-    const { __setRegistryFlushScheduler, flushRegistryChanges } =
-      await import('@/shared/contrib/registryChanges')
-    __setRegistryFlushScheduler(() => () => {})
-
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-    const root = createRoot(host)
-    try {
-      await act(async () =>
-        root.render(<SessionSurface surface="late.surface.probe" sessionId="s1" />),
-      )
-      expect(host.textContent).toBe('')
-      miniAppUiHostFor('surface-late').sessionSurfaces.register({
-        surface: 'late.surface.probe',
-        Component: ({ sessionId }: { sessionId: string | null }) => <p>poller for {sessionId}</p>,
-      } as never)
-      await act(async () => flushRegistryChanges())
-      expect(host.textContent).toBe('poller for s1')
-    } finally {
-      await act(async () => root.unmount())
-      host.remove()
-      removeMiniAppUiContributions('surface-late')
-      __setRegistryFlushScheduler(null)
-    }
-  })
 })

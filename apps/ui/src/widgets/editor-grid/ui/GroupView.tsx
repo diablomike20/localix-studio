@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from 'react'
 import { copyText } from '@localixai/mini-app-sdk/ui/interactions'
 import { cn } from '@localixai/mini-app-sdk/ui/classes'
 import { TabPanel, TabStrip, useTabPanelIds, type StripTabItem } from '@localixai/kit/tabs'
-import { useChatStore } from '@/entities/chat/model/store'
+import { useProjectDiagnostics } from '@/entities/project'
 import { problemBadge } from '@/features/inspector/model/problemsCount'
 import { workItemDragBus } from '@/shared/lib/workItemDragBus'
 import {
@@ -30,8 +30,8 @@ import {
   type LeafNode,
 } from '@/entities/workspace-grid/model'
 import type { ResolvedTheme } from '@/shared/theme/useTheme'
-import { EmptyState } from '@/entities/chat/ui/EmptyState'
-import { sessionOfScope } from '@/entities/workspace-grid/model'
+import { EmptyState } from '@/shared/ui/EmptyState'
+import { projectOfScope } from '@/entities/workspace-grid/model'
 import type { WorkItem } from '@/shared/lib/workItem'
 import { WorkItemBody } from './registry'
 import { workItemIcon } from './workItemIcon'
@@ -56,7 +56,7 @@ function tabVisual(item: WorkItem | undefined, id: string) {
     attention: item?.attention ?? false,
   }
 }
-import { modPaneSettingsAction, newTabActionFor, restartTabActionFor } from './tabActions'
+import { newTabActionFor, restartTabActionFor } from './tabActions'
 import { GroupActions } from './GroupActions'
 import { TabOverflowMenu } from './TabOverflowMenu'
 
@@ -139,12 +139,8 @@ export const GroupView = memo(function GroupView({
   // the focused chat, a Problems tab kept warm for another chat would badge that chat's errors.
   // Selects a stable ref (no fresh array in the selector → no #185 render loop).
   const problemsTabId = visibleTabs.find((id) => items[id]?.kind === 'problems')
-  const problemsSession = problemsTabId ? sessionOfScope(items[problemsTabId]?.scope) : null
-  const diagnosticsByFile = useChatStore((s) =>
-    problemsSession
-      ? s.allSessions.find((x) => x.id === problemsSession)?.lspDiagnostics
-      : undefined,
-  )
+  const problemsSession = problemsTabId ? projectOfScope(items[problemsTabId]?.scope) : null
+  const diagnosticsByFile = useProjectDiagnostics(problemsSession)
   const problems = useMemo(() => problemBadge(diagnosticsByFile), [diagnosticsByFile])
 
   const tabItems: StripTabItem[] = visibleTabs.map((id) => {
@@ -152,7 +148,6 @@ export const GroupView = memo(function GroupView({
     const multiple = visibleTabs.length > 1
     const newTab = newTabActionFor(item)
     const restart = restartTabActionFor(item)
-    const pluginSettings = modPaneSettingsAction(item)
     const visual = tabVisual(item, id)
     // File/diff tabs carry an on-disk path → offer path/reveal actions.
     const filePath =
@@ -213,11 +208,6 @@ export const GroupView = memo(function GroupView({
                 },
               },
             ]
-          : []),
-        // A mod's pane: the plugin it belongs to. (No per-plugin reload exists: a mod reloads when
-        // its plugin changes.)
-        ...(pluginSettings
-          ? [{ label: pluginSettings.label, separatorBefore: true, onSelect: pluginSettings.run }]
           : []),
         // A mini app tab: make its mini app an app, or open and remove the one it has.
         ...appActionsFor(item).map((action, index) => ({

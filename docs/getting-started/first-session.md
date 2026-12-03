@@ -1,86 +1,58 @@
-# Start your first session
+# Start your first chat
 
-A Localix session keeps a conversation, agent configuration, and access to a working folder. This
-walkthrough connects a model, opens a project, runs one bounded request, and shows you where to
-inspect it.
+This walkthrough opens a project, starts a chat with the agent you already use, runs one bounded
+request, and shows where to look at the result.
 
 ## Terminology
 
-| Term                | Meaning here                                                             |
-| ------------------- | ------------------------------------------------------------------------ |
-| Session             | A persisted transcript and runtime configuration for one stream of work. |
-| Project             | A Localix record for a working directory and shared project settings.    |
-| Provider connection | Saved configuration and credentials for a model provider.                |
-| Agent               | The instructions plus capability rules that decide what a run may use.   |
+| Term     | Meaning here                                                                  |
+| -------- | ----------------------------------------------------------------------------- |
+| Project  | A folder you work in. Tabs, terminals and mini app data belong to one.        |
+| localixd | The daemon that runs your agent for the chat; installed apart from Localix.   |
+| Agent    | Claude Code, Codex, or any agent that speaks the Agent Client Protocol (ACP). |
 
 ## What you can do
 
-| Action                | Mechanism                                                                                   | Boundary                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Connect a model       | The composer's model picker stores a provider connection and model selection.               | A saved connection is not proof of a live model response.                      |
-| Open a folder         | **Add project folder** creates or selects a project whose working directory is that folder. | Project selection does not copy or isolate the folder.                         |
-| Start work            | Your first message creates or reuses a session for the selected project.                    | A model request needs a usable provider connection and model.                  |
-| Inspect a change      | The transcript shows tool activity; Source Control opens repository changes.                | Source Control appears only when the working directory is a Git repository.    |
-| Correct an active run | A follow-up message enters the session's backend queue.                                     | Text can steer at a safe boundary; attachments remain queued for a later turn. |
+| Action           | Mechanism                                                                | Boundary                                                    |
+| ---------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Open a folder    | **Add project…** in the project menu at the top, then pick a folder      | The folder is not copied or isolated.                       |
+| Start a chat     | **New chat**, or open a chat tab                                         | It starts your agent in the project's folder.               |
+| Give it context  | Keep a file open in the editor and select lines in it                    | The composer receives the open file and the selected lines. |
+| Inspect a change | The chat shows what the agent did; open the file or a diff in the editor | What the agent may do is your agent's own setting.          |
 
 ## How it works
 
-1. [Install and launch Localix](installation.md) with your chosen desktop or source workflow.
-2. Open the model picker under the chat composer, connect a provider with an API key or sign-in, and
-   choose a model. The [providers guide](../features/providers.md) covers connections.
-3. Select **Add project folder** and choose a disposable repository or confirm that `git status` is
-   clean before using a mutating example. Selecting a previously added directory switches to its
-   existing project.
-4. Check the model selector for the new conversation. Select a usable connection and model if the
-   conversation has no resolved pair. Agent or session choices can take priority over project
-   defaults.
-5. Send a request with a small, visible outcome. For example: _“Add one sentence to the installation
+1. [Install and launch Localix](installation.md), and install `localixd` and the agent you use
+   (Claude Code or Codex). If the chat says the daemon is missing, see
+   [Troubleshooting](troubleshooting.md).
+2. Open the project menu at the top, choose **Add project…**, and pick a disposable repository, or
+   confirm that `git status` is clean before using a mutating example.
+3. Start a chat. Your agent starts in that folder.
+4. Send a request with a small, visible outcome. For example: _“Add one sentence to the installation
    section in `README.md`, then show me the diff.”_
-6. Read the transcript as tools run. Open Source Control to inspect the resulting Git diff; use the
-   [workspace guide](../features/workspace.md) for the editor, terminal, preview, and diff surfaces.
-7. If the run heads in the wrong direction, send a short text correction. The backend gives user
-   messages priority over internal wake work and retains queued items across reconnects.
+5. Read the chat as your agent works. Open the changed file in the editor, and use the
+   [workspace guide](../features/workspace.md) for the editor, terminals, previews and diffs.
 
-Use **Attach file** or drop material into the composer when your request needs a document or image.
-The [attachment guide](../features/attachments.md) explains stored uploads, original paths,
-previews, and format limits.
-
-## Configuration
-
-| Control        | What it changes                                      | Boundary                                                            |
-| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
-| Model selector | The connection and model for the conversation.       | The saved connection must still exist.                              |
-| Agent          | The agent you pick when you start the conversation.  | Available tools depend on the agent's effective policy.             |
-| `/help`        | The built-in command list and command-specific help. | Plugin, mini app and surface-specific commands add to this catalog. |
-
-The [capabilities guide](../features/capabilities.md) owns policy details. The
-[commands guide](../features/hooks-and-commands.md) owns the current slash-command catalog. Use
-[Sessions and projects](../features/sessions-and-projects.md) for the queue, interruptions and what
-the agent sees, and [Subagents](../features/delegation.md) to run work in parallel.
+The agent also gets the tools of your mini apps through an MCP server Localix serves. See
+[Mini apps](../features/mini-apps.md), and [Projects and chat](../features/sessions-and-projects.md)
+for what the chat is given.
 
 ## Limits
 
-- A saved provider connection does not prove that a model request will succeed.
-- A project records a working directory. Sessions using the same project can act on the same files
-  by default.
-- Queued text is delivered only at a safe runtime boundary. Pending human input, attachments, and
-  control operations can delay delivery.
-- Capability and permission rules gate Localix tool calls. They do not provide process, filesystem,
-  or network isolation.
-- Model calls and enabled network tools can send data off the machine. Review
-  [Localix data flow](privacy.md) before using sensitive material.
+- A project records a folder. Chats in the same project can act on the same files.
+- Localix does not isolate your agent from the filesystem or the network; its own permission setting
+  is the boundary.
+- Your agent sends data to its own provider. Review [Localix data flow](privacy.md) before using
+  sensitive material.
 
 ## Related guides
 
 - [Workspace](../features/workspace.md)
-- [Providers](../features/providers.md)
-- [Capabilities](../features/capabilities.md)
-- [Sessions and projects](../features/sessions-and-projects.md)
+- [Projects and chat](../features/sessions-and-projects.md)
+- [Troubleshooting](troubleshooting.md)
 
 ## Source of truth
 
-- [Project-folder selection](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/entities/chat/model/useAddProjectFolder.ts)
-- [Session lifecycle](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/service/session-lifecycle.ts)
-- [Turn entry and durable queueing](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/service/turn-entry.ts)
-- [Queue selection and steering](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/runtime/wake-queue/selection.ts)
-- [Built-in slash-command catalog](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/slash-catalog.ts)
+- [localixd host](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/localixd/host.ts)
+- [Projects](https://github.com/localixai/localix-studio/tree/main/apps/api/src/features/projects)
+- [Chat pane](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/chat/ui/ChatPane.tsx)

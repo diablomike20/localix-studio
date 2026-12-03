@@ -119,7 +119,7 @@ interface FileTreeEntriesProps {
   rows: readonly FileTreeRow[]
   entryOrder: readonly VisibleRow[]
   virtualizer: Virtualizer<HTMLDivElement, HTMLDivElement>
-  sessionId: string | null
+  projectId: string | null
   activeFilePath: string | null
   editError: string | null
   filterQuery: string
@@ -160,7 +160,7 @@ function EntryRow({ row, props }: { row: FileTreeEntryRow; props: FileTreeEntrie
             data-tree-path={row.path}
             data-tree-name={row.name}
             draggable
-            onDragStart={(event) => props.dnd.beginDrag(event, row.path, `${row.path}/`)}
+            onDragStart={(event) => props.dnd.beginDrag(event, row.path)}
             onDragEnd={props.dnd.endDrag}
             {...props.dnd.dropTarget(row.path, row.path)}
             onClick={(event) => {
@@ -264,7 +264,7 @@ function EntryRow({ row, props }: { row: FileTreeEntryRow; props: FileTreeEntrie
   // The tree lists ONE chat's workspace, so its rows open into that chat; a tree with no session
   // has no workspace to open from.
   const openRow = (options?: { replace?: boolean; ephemeral?: boolean }) => {
-    if (props.sessionId) openFileInGrid({ sessionId: props.sessionId, path: row.path, ...options })
+    if (props.projectId) openFileInGrid({ projectId: props.projectId, path: row.path, ...options })
   }
   return (
     <ContextMenu>
@@ -274,7 +274,7 @@ function EntryRow({ row, props }: { row: FileTreeEntryRow; props: FileTreeEntrie
           data-tree-path={row.path}
           data-tree-name={row.name}
           draggable
-          onDragStart={(event) => props.dnd.beginDrag(event, row.path, row.path)}
+          onDragStart={(event) => props.dnd.beginDrag(event, row.path)}
           onDragEnd={props.dnd.endDrag}
           {...props.dnd.dropTarget(row.path, row.parentPath)}
           onPointerEnter={() => void loadFileEditor()}
@@ -336,8 +336,8 @@ function EntryRow({ row, props }: { row: FileTreeEntryRow; props: FileTreeEntrie
         <ContextMenuSeparator />
         <ContextMenuItem
           onSelect={() => {
-            if (props.sessionId)
-              useCompareSelection.getState().selectForCompare(props.sessionId, row.path)
+            if (props.projectId)
+              useCompareSelection.getState().selectForCompare(props.projectId, row.path)
           }}
         >
           Select for compare
@@ -346,7 +346,7 @@ function EntryRow({ row, props }: { row: FileTreeEntryRow; props: FileTreeEntrie
           <ContextMenuItem
             onSelect={() =>
               void compareTwoFiles(
-                props.sessionId,
+                props.projectId,
                 props.compareSelectedPath!,
                 row.path,
                 props.isSessionCurrent,
@@ -360,7 +360,7 @@ function EntryRow({ row, props }: { row: FileTreeEntryRow; props: FileTreeEntrie
           <ContextMenuItem
             onSelect={() => {
               const [a, b] = [...props.selected.keys()]
-              void compareTwoFiles(props.sessionId, a, b, props.isSessionCurrent)
+              void compareTwoFiles(props.projectId, a, b, props.isSessionCurrent)
             }}
           >
             Compare selected
@@ -368,7 +368,7 @@ function EntryRow({ row, props }: { row: FileTreeEntryRow; props: FileTreeEntrie
         )}
         <ContextMenuItem
           onSelect={() =>
-            void compareFileWithClipboard(props.sessionId, row.path, props.isSessionCurrent)
+            void compareFileWithClipboard(props.projectId, row.path, props.isSessionCurrent)
           }
         >
           Compare with clipboard

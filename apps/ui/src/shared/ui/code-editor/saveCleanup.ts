@@ -2,7 +2,7 @@
 // final newline). Two INDEPENDENT, DEFAULT-OFF transforms applied
 // to a file's content at save time, just before it is persisted to disk.
 //
-// The source of truth is `agentSettings.editorSave` (synced from the backend via
+// The source of truth is `editorSettings.editorSave` (synced from the backend via
 // the settings store); the store mirrors it into the in-memory holder here so the
 // lowest FSD layer (`shared/api/client.ts`'s save path) can read it without an
 // upward import into `features/settings`. Pure module (no React/store import) —
@@ -29,7 +29,7 @@ export function getSaveCleanupPrefs(): SaveCleanupPrefs {
   return prefs
 }
 
-/** Mirror the live `agentSettings.editorSave` values into this holder. */
+/** Mirror the live `editorSettings.editorSave` values into this holder. */
 export function setSaveCleanupPrefs(next: SaveCleanupPrefs): void {
   prefs = { ...next }
 }

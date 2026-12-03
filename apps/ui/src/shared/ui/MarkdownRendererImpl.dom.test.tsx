@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { registerDom } from '@localixai/kit/testing/dom'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
 
 let teardown: () => Promise<void>
 beforeAll(() => {
@@ -188,9 +188,9 @@ describe('Markdown artifact links', () => {
     const root = createRoot(host)
     await act(async () =>
       root.render(
-        <WorkItemSessionProvider sessionId="s1">
+        <WorkItemProjectProvider projectId="s1">
           <MarkdownRendererImpl>{`[Open report](${href})`}</MarkdownRendererImpl>
-        </WorkItemSessionProvider>,
+        </WorkItemProjectProvider>,
       ),
     )
 
@@ -203,7 +203,7 @@ describe('Markdown artifact links', () => {
     // In the chat whose transcript shows the link — never the one on screen.
     expect(requests.at(-1)).toEqual({
       kind: 'file',
-      sessionId: 's1',
+      projectId: 's1',
       path: 'docs/report.pdf',
       line: 3,
     })
@@ -254,9 +254,9 @@ describe('Markdown artifact links', () => {
     const root = createRoot(host)
     await act(async () =>
       root.render(
-        <WorkItemSessionProvider sessionId="s1">
+        <WorkItemProjectProvider projectId="s1">
           <MarkdownRendererImpl>{`[${label}](${href})`}</MarkdownRendererImpl>
-        </WorkItemSessionProvider>,
+        </WorkItemProjectProvider>,
       ),
     )
 
@@ -270,7 +270,7 @@ describe('Markdown artifact links', () => {
     // This preventDefault is the route-safety invariant: without it the webview
     // follows the anchor and the hash router lands on a fresh empty chat.
     expect(click.defaultPrevented).toBe(true)
-    expect(requests.at(-1)).toEqual({ kind: 'file', sessionId: 's1', path, line: undefined })
+    expect(requests.at(-1)).toEqual({ kind: 'file', projectId: 's1', path, line: undefined })
 
     await act(async () => root.unmount())
     stop()

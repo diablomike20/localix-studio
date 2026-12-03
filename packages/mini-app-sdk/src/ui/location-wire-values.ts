@@ -6,19 +6,6 @@ const UI_MUTATION_SEGMENT = /^[a-z0-9][a-z0-9._~-]{0,63}$/
 export const UI_LOCATION_QUERY_ENTRY_LIMIT = 16
 export const UI_LOCATION_DEFAULT_STRING_MAX = 512
 export const UI_LOCATION_DEFAULT_ARRAY_MAX = 8
-export const UI_AGENT_LOCATION_CATALOG_LIMIT = 128
-
-export const UI_SURFACE_KINDS: ReadonlySet<string> = new Set<UiSurfaceKind>([
-  'page',
-  'sidebar',
-  'work-item',
-  'overlay',
-  'picker',
-  'settings',
-  'mini-app',
-  'command',
-  'action',
-])
 
 export function containsAsciiControlCharacter(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
@@ -27,13 +14,6 @@ export function containsAsciiControlCharacter(value: string): boolean {
   }
   return false
 }
-
-/** Locale-independent ordering for wire normalization and content identity. */
-export function compareCanonicalStrings(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0
-}
-
-export const UI_AGENT_LOCATION_CATALOG_VERSION = 1 as const
 
 export function hasOwn(value: object, key: PropertyKey): boolean {
   return Object.prototype.hasOwnProperty.call(value, key)

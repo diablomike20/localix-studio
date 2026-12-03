@@ -20,14 +20,13 @@ function register(ctx: MiniAppContext) {
       ctx.defineTool({
         name: 'note',
         label: 'Note',
-        activeVerb: 'Saving a note',
         description: 'Save a note.',
         inputSchema: ctx.z.object({ text: ctx.z.string() }),
         mutates: true,
         classify: () => ({ effect: 'host' }),
         async execute(_id, input: { text: string }, _signal, _update, context) {
           await collection.add(input)
-          return { content: `Saved in ${context?.session?.id ?? 'no chat'}.` }
+          return { content: `Saved in ${context?.project?.id ?? 'no project'}.` }
         },
       }),
     ],
@@ -39,7 +38,7 @@ test('a mini app is tested through what the agent calls and what the screen requ
   const registration = register(ctx)
 
   const result = await callTool(registration, 'note', { text: 'Buy milk' })
-  expect(result).toEqual({ text: 'Saved in test-chat.', isError: false })
+  expect(result).toEqual({ text: 'Saved in test-project.', isError: false })
 
   const listed = await requestRoute(registration, 'GET', '/notes')
   expect(listed.status).toBe(200)

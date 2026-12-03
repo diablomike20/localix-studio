@@ -62,7 +62,7 @@ export function SearchResultsTree({ cs }: { cs: ContentSearch }) {
                 <SearchRowView
                   row={row}
                   toggle={cs.toggleNode}
-                  sessionId={cs.sessionId}
+                  projectId={cs.projectId}
                   root={cs.root}
                   previewFor={cs.previewFor}
                 />

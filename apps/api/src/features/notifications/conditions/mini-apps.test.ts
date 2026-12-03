@@ -66,22 +66,18 @@ describe('mini app conditions', () => {
     expect(open.sort()).toEqual(['mini-app:kept', 'mini-apps:reconcile'])
   })
 
-  it('files a reported problem under its source, in the chat it names or under the app', async () => {
+  it('files a reported problem under its source and its app', async () => {
     const { test, apps } = await setup()
-    apps.problem(U, 'hook', {
-      sessionId: 'S1',
-      source: 'onRunEnd',
-      message: 'the webhook rejected it.',
-    })
+    apps.problem(U, 'hook', { source: 'onRunEnd', message: 'the webhook rejected it.' })
     apps.problem(U, 'hook', { source: 'register', message: 'no URL is configured', detail: 'cfg' })
     const open = await openRows(test)
     const byTitle = open.sort((a, b) => a.title.localeCompare(b.title))
     expect(byTitle.map((row) => [row.title, row.origin.kind])).toEqual([
       ['No URL is configured', 'application'],
-      ['The webhook rejected it', 'session'],
+      ['The webhook rejected it', 'application'],
     ])
     // A different problem from the same source replaces its row.
-    apps.problem(U, 'hook', { sessionId: 'S1', source: 'onRunEnd', message: 'timed out' })
+    apps.problem(U, 'hook', { source: 'onRunEnd', message: 'timed out' })
     expect((await openRows(test)).map((row) => row.title).sort()).toEqual([
       'No URL is configured',
       'Timed out',
@@ -100,13 +96,9 @@ describe('mini app conditions', () => {
 })
 
 describe('ctx.reportProblem, as bound for a load that runs mini app code', () => {
-  it('records every problem, and draws it on the transcript only when it names a chat', async () => {
+  it('records every problem, whether or not it names a chat', async () => {
     const { test, apps } = await setup()
     observeMiniAppConditions(apps)
-    const drawn: string[] = []
-    const report = miniAppProblemReporter(U, (name, problem) =>
-      drawn.push(`${name}@${problem.sessionId}`),
-    )
     const ctx = makeContext(
       'hook',
       '/p',
@@ -116,19 +108,23 @@ describe('ctx.reportProblem, as bound for a load that runs mini app code', () =>
       U,
       join(tmpdir(), 'localix-mini-app-conditions-home'),
       undefined,
-      report,
+      miniAppProblemReporter(U),
     )
-    ctx.reportProblem?.({ sessionId: 'S1', source: 'onRunEnd', message: 'rejected' })
+    ctx.reportProblem?.({ source: 'onRunEnd', message: 'rejected' })
     ctx.reportProblem?.({ source: 'register', message: 'no URL' })
-    expect(drawn).toEqual(['hook@S1'])
     expect((await openRows(test)).length).toBe(2)
   })
 
-  it('never throws into the app, even when a sink does', () => {
-    const report = miniAppProblemReporter(U, () => {
-      throw new Error('firehose down')
+  it('never throws into the app, even when recording does', () => {
+    observeMiniAppConditions({
+      loaded: () => {},
+      catalogLoaded: () => {},
+      problem: () => {
+        throw new Error('journal down')
+      },
     })
-    expect(() => report('hook', { sessionId: 'S1', message: 'x' })).not.toThrow()
+    const report = miniAppProblemReporter(U)
+    expect(() => report('hook', { message: 'x' })).not.toThrow()
   })
 })
 

@@ -74,10 +74,8 @@ function statusItemsSnapshot(placement: string): StatusItemContribution[] {
  * The items every host bar shows for one placement, read again on a registration or a change to
  * which mini apps are on.
  *
- * It replaces `useMiniAppContribVersion()`, which was the wrong store for this. That counter
- * advances only when the capability SET moves, so a relaunch that restores the previous session's
- * mini apps — same revision, same names — published its snapshot without ever bumping it, and the
- * titlebar stayed empty for the whole session.
+ * It reads the items' own store, not the capability revision: a relaunch that restores the
+ * previous session's mini apps keeps the same revision while their items arrive.
  *
  * The list is the hook's value rather than a signal beside a call to {@link statusItemsFor}: the
  * built app's React Compiler keeps such a call on its arguments (the placement), so the bar kept
@@ -131,19 +129,19 @@ function liveOf(
  */
 function StatusItemSlot({
   contribution,
-  sessionId,
+  projectId,
   placement,
   compact,
   visible,
 }: {
   contribution: StatusItemContribution
-  sessionId: string | null
+  projectId: string | null
   placement: string
   compact?: boolean
   /** Draw here, or leave the drawing to the overflow menu — the hook runs either way. */
   visible: boolean
 }) {
-  const state = contribution.useItem(sessionId)
+  const state = contribution.useItem(projectId)
   const live = Boolean(state)
   // An effect, because this publishes to a store every mounted strip reads: reporting during
   // render would be a write in another component's render pass.
@@ -198,13 +196,13 @@ export class StatusItemBoundary extends Component<
  */
 export function StatusItems({
   placement,
-  sessionId,
+  projectId,
   max,
   compact,
   renderOverflow,
 }: {
   placement: string
-  sessionId: string | null
+  projectId: string | null
   /** Cap on visible items; the rest go to `renderOverflow`. Uncapped when absent. */
   max?: number
   /**
@@ -232,7 +230,7 @@ export function StatusItems({
         <StatusItemBoundary key={contribution.id} itemId={contribution.id}>
           <StatusItemSlot
             contribution={contribution}
-            sessionId={sessionId}
+            projectId={projectId}
             placement={placement}
             compact={compact}
             // Its first frame, before it has reported anything: draw. An item whose place is the
@@ -285,7 +283,7 @@ export function useHasStatusItems(placement: string): boolean {
 /** The state of one contribution, for an overflow menu that has to label what it hides. */
 export function useStatusItemState(
   contribution: StatusItemContribution,
-  sessionId: string | null,
+  projectId: string | null,
 ): StatusItemState | null {
-  return contribution.useItem(sessionId)
+  return contribution.useItem(projectId)
 }

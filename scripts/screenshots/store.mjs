@@ -1,10 +1,5 @@
 import { expect } from '@playwright/test'
-import {
-  STALE_SKILL,
-  STORE_INSTALL_COUNT,
-  installedMiniApps,
-  showcaseMiniApp,
-} from './store-seed.mjs'
+import { STORE_INSTALL_COUNT, installedMiniApps, showcaseMiniApp } from './store-seed.mjs'
 
 /**
  * The Store (`docs/internals/store.md`): its Discover page, shelves, a package's page and consent
@@ -107,7 +102,7 @@ const COMPOSE = {
   async 'store-search-wide'(page) {
     await openStore(page)
     // The Store alone in the window: the chat it opened beside is closed.
-    const chat = page.getByRole('tab', { name: /New Chat/ })
+    const chat = page.getByRole('tab', { name: 'Chat', exact: true })
     await chat.click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Close', exact: true }).click()
     await chat.waitFor({ state: 'detached' })
@@ -123,28 +118,6 @@ const COMPOSE = {
     await openStore(page)
     await goTo(page, 'Commands')
     await page.locator('[data-component]').first().waitFor()
-  },
-  async 'store-yours'(page) {
-    await openStore(page)
-    await goTo(page, 'Yours')
-    await page.locator('[data-listing="docs-search"]').first().waitFor()
-  },
-  async 'store-archive-unused'(page) {
-    await openStore(page)
-    await goTo(page, 'Yours')
-    await page.getByRole('button', { name: 'Archive unused', exact: true }).click()
-    await page.getByRole('dialog').getByText(STALE_SKILL).waitFor()
-  },
-  async 'store-mcp-settings'(page) {
-    await openStore(page)
-    await goTo(page, 'Yours')
-    await page
-      .locator('[data-listing="docs-search"]')
-      .first()
-      .click({ position: { x: 8, y: 8 } })
-    await page.locator('[data-store-page="docs-search"]').waitFor()
-    await page.getByRole('tab', { name: 'Settings', exact: true }).click()
-    await page.getByRole('button', { name: 'Test connection', exact: true }).waitFor()
   },
 }
 
@@ -271,35 +244,6 @@ const VERIFY = {
     await expect(page.getByRole('button', { name: 'More sections: Commands' })).toBeVisible()
     const row = page.locator('[data-component^="command:"]').first()
     await expect(row).toContainText(/In .+ · (Mini app|Plugin)/)
-  },
-  async 'store-yours'(page) {
-    await expect(heading(page)).toHaveText('Yours')
-    await expect(page.locator('[data-listing="user:release-notes"]').first()).toContainText(
-      'release-notes',
-    )
-    await expect(page.locator('[data-listing="docs-search"]').first()).toContainText('docs-search')
-    await expect(page.getByRole('button', { name: 'Add skill', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Add MCP server', exact: true })).toBeVisible()
-  },
-  async 'store-archive-unused'(page) {
-    const sheet = page.getByRole('dialog')
-    await expect(sheet.getByRole('heading', { name: 'Archive unused' })).toBeVisible()
-    // The stale skill is listed with why; the one written moments ago is not.
-    await expect(sheet.getByRole('listitem').filter({ hasText: STALE_SKILL })).toContainText(
-      'Never used, 60 days old',
-    )
-    await expect(sheet).not.toContainText('release-notes')
-    await expect(sheet.getByRole('button', { name: 'Archive unused', exact: true })).toBeEnabled()
-    await expect(sheet.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
-  },
-  async 'store-mcp-settings'(page) {
-    const detail = page.locator('[data-store-page="docs-search"]')
-    await expect(detail.getByRole('heading', { level: 1 }).first()).toHaveText('docs-search')
-    await expect(detail.getByText('Listen as a channel')).toBeVisible()
-    // A header is a secret: the page says it is set and never shows it.
-    await expect(detail.getByText('Set').first()).toBeVisible()
-    await expect(detail).not.toContainText('demo-token')
-    await expect(detail.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
   },
 }
 

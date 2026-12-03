@@ -23,20 +23,12 @@ import { startHttpEventTracing } from '@/shared/lib/notifications/httpInstrument
 import { startUnreportedFailurePublisher } from '@/shared/lib/notifications/incidentFallback'
 import { startNotificationCommandHandlers } from '@/shared/lib/notifications/runtime'
 import { startNotificationSync } from '@/shared/lib/notifications/inboxSync'
-import { startOpenChatRead } from '@/shared/lib/notifications/openChatRead'
-import { retrySessionRun } from '@/entities/chat/model/retrySessionRun'
 import { startUserIntentCapture } from '@/shared/lib/notifications/userIntent'
 import { startRealtimeEventTracing } from '@/shared/lib/notifications/realtimeInstrumentation'
 import { startDesktopEventTracing } from '@/shared/lib/notifications/desktopInstrumentation'
 import { isDesktop } from '@localixai/kit/environment'
 
 const BackgroundPreviews = lazy(() => import('@/features/inspector/ui/BackgroundPreviews'))
-
-/** A row's Retry goes through the chat's own regenerate, so the chat paints the run as started. */
-const startChatNotificationCommands = () =>
-  startNotificationCommandHandlers({
-    regenerate: (run) => retrySessionRun(run.sessionId, run.projectId, run.runId),
-  })
 
 /**
  * App-level shell rendered once for every route. Holds cross-cutting concerns
@@ -85,7 +77,6 @@ export function RootLayout() {
   //    installed late, the bell and the dock badge are empty until a reconnect.
   useEffect(() => startGlobalErrorCapture(), [])
   useEffect(() => startNotificationSync(), [])
-  useEffect(() => startOpenChatRead(), [])
   useEffect(() => startUnreportedFailurePublisher(publishUnreportedFailure), [])
   useEffect(() => startRpcEventTracing(), [])
   useEffect(() => startHttpEventTracing(), [])
@@ -98,7 +89,7 @@ export function RootLayout() {
   //
   // Command handlers back notification actions; a notification must be rendered
   // and clicked first, which cannot happen before the shell paints.
-  useEffect(() => installWhenIdle(startChatNotificationCommands), [])
+  useEffect(() => installWhenIdle(startNotificationCommandHandlers), [])
   // Intent capture annotates requests with the control that caused them. In the
   // gap, an interaction is not attributed: the request is still traced, it just
   // loses its `userInitiated` context. Metadata, not the record itself.

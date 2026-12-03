@@ -38,13 +38,13 @@ full-stack but teams should be."
 
 ## How Localix applies it today
 
-`apps/api/src/features` holds 56 domain modules (`chat`, `agents`, `triggers`, `work` and others).
-Inside `apps/api/src/features/chat`, `routes.ts` and `routes-*.ts` are the presentation layer,
-`service.ts` and `service/` hold domain behaviour, and `repository.ts` and `repository-*.ts` hold
-data access. Contracts shared with clients live in `apps/api/src/features/chat/contracts/`.
+`apps/api/src/features` holds 24 domain modules (`projects`, `store`, `mini-apps`, `claude-plugins`,
+`localixd`, `secrets` and others). Inside `apps/api/src/features/projects`, `routes.ts` is the
+presentation layer, `service.ts` holds domain behaviour, and `repository.ts` holds data access;
+contracts shared with clients sit in `contracts.ts` beside them.
 
-The UI follows the same idea through Feature-Sliced Design: `apps/ui/src/entities/chat/model` holds
-state and API calls, `apps/ui/src/entities/chat/ui` holds components. See
+The UI follows the same idea through Feature-Sliced Design: `apps/ui/src/entities/project/model`
+holds state and API calls, `apps/ui/src/entities/project/ui` holds components. See
 [Feature-Sliced Design](feature-sliced-design.md).
 
 `scripts/check-architecture.mjs` keeps UI access to the API in one place: a raw `fetch` to

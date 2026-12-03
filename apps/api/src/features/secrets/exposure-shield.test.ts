@@ -48,7 +48,7 @@ describe('Vault exposure shield', () => {
     const secret = 'wallet seed phrase sentinel'
     shield.remember('alice', secret)
 
-    const result = shield.redactResult('alice', {
+    const result = shield.redactValue('alice', {
       content: `body=${secret}`,
       details: {
         echoed: encodeURIComponent(secret),

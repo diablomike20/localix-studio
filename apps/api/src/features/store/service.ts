@@ -15,38 +15,33 @@ import {
 import { NotFoundError } from '../../lib/domain-errors'
 import { activityOf } from './activity'
 import { configService } from './config'
-import { itemService } from './items'
 import { discoverOf, relatedOf } from './discover'
-import { recommendationService } from './service-recommend'
-import { refKey } from './index-rows'
 import { pageProblems } from './page-problems'
-import { matching, projectAuthored, withProjectCount } from './project-authored'
 import { withProjectInstalls } from './project-installs'
 import { staticScore } from './ranking'
 import { unsupported } from './unsupported'
-import { createStoreSearchProvider, refOfStoreHit, STORE_SEARCH_DOMAIN } from './search-provider'
+import { createStoreSearchProvider, rankStoreListings } from './search-provider'
 import { sourcesOf } from './sources'
 import { createStoreSync, watchProviders } from './store-runs'
 
-export type {
-  ListingQuery,
-  StoreServiceDeps,
-  StoreContextPort,
-  StoreDismissalsPort,
-  StoreItemMeaningPort,
-  StoreRecommendationEventsPort,
-  StoreSearchPort,
-} from './service-types'
+export type { ListingQuery, StoreServiceDeps } from './service-types'
 import type { ListingQuery, StoreServiceDeps } from './service-types'
 import { applyUpdates, sourceActions } from './service-updates'
 
+/** Where a page of search results starts: how many came before it. */
+const searchOffset = (cursor: string | undefined) => {
+  const at = cursor ? Number(cursor) : 0
+  return Number.isInteger(at) && at > 0 ? at : 0
+}
+
 /**
  * THE STORE (`docs/internals/store.md`, `store-scale.md`): the one place that lists, installs,
- * updates and removes every package kind. It holds the providers `bootstrap/` hands it (A4) and
- * imports no feature that owns a kind (X1); everything it shows is a listing a provider projected
- * into its SQLite index. The index is derived: a provider's or a change notice's word that
- * something moved starts a sync off the request path, and the poke goes out once it is written
- * (P9, P11). A search goes through the global search service, to the Store's own provider there.
+ * updates and removes mini apps and Claude Code plugins. It holds the providers `bootstrap/` hands
+ * it (A4) and imports no feature that owns a kind (X1); everything it shows is a listing a provider
+ * projected into its SQLite index. The index is derived: a provider's or a change notice's word
+ * that something moved starts a sync off the request path, and the poke goes out once it is
+ * written (P9, P11). A search ranks the same index, and that ranking is also the `store` provider
+ * of global search.
  */
 export function createStoreService(deps: StoreServiceDeps) {
   const now = deps.now ?? Date.now
@@ -57,28 +52,8 @@ export function createStoreService(deps: StoreServiceDeps) {
     now,
     sourcesSignature: async () =>
       JSON.stringify((await sourcesOf(deps.providers, deps.index)).sources),
-    onSynced: (outcome) => {
-      if (outcome.cardsChanged) deps.resyncMeaning?.()
-    },
   })
   watchProviders(deps.providers, runs.invalidate)
-
-  const recommendations = recommendationService({
-    index: deps.index,
-    search: deps.search,
-    ...(deps.workingContext ? { context: deps.workingContext } : {}),
-    ...(deps.projectWords ? { projectWords: deps.projectWords } : {}),
-    ...(deps.projectFacts ? { projectFacts: deps.projectFacts } : {}),
-    ...(deps.dismissals ? { dismissals: deps.dismissals } : {}),
-    ...(deps.recommendationEvents ? { events: deps.recommendationEvents } : {}),
-    ...(deps.similarToItems ? { similarToItems: deps.similarToItems } : {}),
-    staticOf: (listing) => staticScore(listing, { now: now() }),
-    now,
-    ready: runs.ready,
-    ...(deps.scheduleRecommendation ? { schedule: deps.scheduleRecommendation } : {}),
-  })
-  // What the Store lists moved (an install, a sync): every remembered working set again.
-  runs.subscribe(() => recommendations.board.refresh())
 
   const providerOf = (kind: PackageKind): StoreProvider => {
     const provider = providers.get(kind)
@@ -93,30 +68,10 @@ export function createStoreService(deps: StoreServiceDeps) {
     await provider.update(ref.id, scope, actor)
   }
 
-  const searchProvider = createStoreSearchProvider({
+  const search = {
     index: deps.index,
-    ready: (userId) => runs.ready({ userId }),
-    ...(deps.projectWords ? { projectWords: deps.projectWords } : {}),
-    staticOf: (listing) => staticScore(listing, { now: now() }),
-  })
-
-  /** A search, through the global search service, in its order, a page at a time. */
-  async function searched(actor: StoreActor, query: ListingQuery, filters: object, limit: number) {
-    const answer = await deps.search(actor.userId, {
-      text: query.q!,
-      domains: [STORE_SEARCH_DOMAIN],
-      limit,
-      ...(query.cursor ? { cursor: query.cursor } : {}),
-      ...(query.projectId ? { projectId: query.projectId } : {}),
-      providerOptions: { filters },
-    })
-    const refs = answer.hits.flatMap((hit) => refOfStoreHit(hit) ?? [])
-    const found = await deps.index.byRefs(actor.userId, refs)
-    return {
-      listings: refs.flatMap((ref) => found.get(refKey(ref)) ?? []),
-      ...(answer.nextCursor ? { nextCursor: answer.nextCursor } : {}),
-      strategy: answer.strategy,
-    }
+    ready: (userId: string) => runs.ready({ userId }),
+    staticOf: (listing: Parameters<typeof staticScore>[0]) => staticScore(listing, { now: now() }),
   }
 
   return {
@@ -129,7 +84,7 @@ export function createStoreService(deps: StoreServiceDeps) {
     /** Resolves when every sync started so far has been written. */
     settled: runs.settled,
     /** The `store` provider of the global search registry. */
-    searchProvider,
+    searchProvider: createStoreSearchProvider(search),
 
     async listings(actor: StoreActor, query: ListingQuery): Promise<ListingsResponse> {
       await runs.ready(actor)
@@ -142,26 +97,20 @@ export function createStoreService(deps: StoreServiceDeps) {
         ...(query.trust ? { trust: query.trust } : {}),
       }
       const limit = query.limit ?? LISTINGS_PAGE
-      // Asked beside the index reads, not before them: a slow project folder holds up nothing else.
-      const asked = projectAuthored(deps.providers, {
-        ...actor,
-        ...(query.projectId ? { projectId: query.projectId } : {}),
-      })
-      if (query.shelf === 'project') {
-        const authored = await asked
-        return {
-          listings: matching(authored, query.q),
-          facets: withProjectCount(await deps.index.facets(actor.userId, {}), authored.length),
-          problems: pageProblems(runs.problems(actor), query),
-        }
-      }
+      const text = query.q?.trim()
       const [page, facets] = await Promise.all([
-        query.q?.trim()
-          ? searched(actor, query, filters, limit)
+        text
+          ? rankStoreListings(search, actor.userId, text, filters).then((ranked) => {
+              const from = searchOffset(query.cursor)
+              const end = from + limit
+              return {
+                listings: ranked.slice(from, end).map((hit) => hit.listing),
+                ...(ranked.length > end ? { nextCursor: String(end) } : {}),
+              }
+            })
           : deps.index.page(actor.userId, filters, {
               limit,
               ...(query.cursor ? { cursor: query.cursor } : {}),
-              boost: [...((await deps.projectWords?.(actor.userId, query.projectId)) ?? [])],
             }),
         deps.index.facets(actor.userId, filters),
       ])
@@ -172,25 +121,18 @@ export function createStoreService(deps: StoreServiceDeps) {
             userId: actor.userId,
             projectId: query.projectId,
             filters,
-            first: !query.cursor && !query.q?.trim(),
+            first: !query.cursor && !text,
           })
         : page
-      return {
-        ...shown,
-        facets: withProjectCount(facets, (await asked).length),
-        problems: pageProblems(runs.problems(actor), query),
-      }
+      return { ...shown, facets, problems: pageProblems(runs.problems(actor), query) }
     },
 
     async detail(ref: ListingRef, actor: StoreActor) {
       await runs.ready(actor)
       const detail = await providerOf(ref.kind).detail(ref.id, actor)
-      // What a fetched package contains is written back, so its card and shelves show it; a page
-      // answered before its package was fetched has learned nothing yet.
-      const learned =
-        (detail.contents !== 'unknown' || detail.components.length > 0) &&
-        (await deps.index.rememberComponents(ref, detail.components))
-      if (learned) deps.meaningChanged?.([refKey(ref)])
+      // What a fetched package contains is written back, so its card and shelves show it.
+      if (detail.contents !== 'unknown' || detail.components.length > 0)
+        await deps.index.rememberComponents(ref, detail.components)
       const indexed = await deps.index.get(actor.userId, ref)
       if (!indexed) return detail
       return {
@@ -201,18 +143,10 @@ export function createStoreService(deps: StoreServiceDeps) {
     },
 
     /** What Discover shows (`discover.ts`). */
-    async discover(actor: StoreActor, query: { projectId?: string }): Promise<DiscoverResponse> {
+    async discover(actor: StoreActor): Promise<DiscoverResponse> {
       await runs.ready(actor)
-      return discoverOf({
-        index: deps.index,
-        providers: deps.providers,
-        actor,
-        projectWords: (await deps.projectWords?.(actor.userId, query.projectId)) ?? new Set(),
-        now: now(),
-      })
+      return discoverOf({ index: deps.index, providers: deps.providers, actor, now: now() })
     },
-
-    ...recommendations.service,
 
     /** The packages that open a file like `path`, of every kind that opens files, best first. */
     async openers(path: string, actor: StoreActor) {
@@ -232,14 +166,12 @@ export function createStoreService(deps: StoreServiceDeps) {
       const provider = providerOf(ref.kind)
       if (!provider.install) throw unsupported(ref.kind, 'be installed')
       await provider.install(ref.id, scope, consent, actor)
-      await recommendations.installed(actor, ref)
     },
 
     update,
 
     async remove(ref: ListingRef, scope: Scope, actor: StoreActor): Promise<RemoveResult> {
       const result = await providerOf(ref.kind).remove(ref.id, scope, actor)
-      await recommendations.removed(actor, ref)
       return { warnings: result?.warnings ?? [] }
     },
 
@@ -256,8 +188,6 @@ export function createStoreService(deps: StoreServiceDeps) {
     },
 
     ...configService(providerOf),
-
-    ...itemService(deps.providers, providerOf, runs.invalidate),
 
     /** Every source, with when it was last read and why not, and the kinds one can be added for. */
     sources: (): Promise<{ sources: SourceView[]; addable: PackageKind[] }> =>

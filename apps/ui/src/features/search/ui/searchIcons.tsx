@@ -2,20 +2,14 @@ import { createElement, type ReactNode } from 'react'
 import {
   Search,
   Folder,
-  MessageSquare,
-  MessagesSquare,
   FileText,
   Image,
   Puzzle,
-  Sparkles,
   KeyRound,
-  Plug,
-  Cpu,
   Settings,
   Command,
   Table,
   ScrollText,
-  Bot,
   Store,
 } from 'lucide-react'
 import { searchDomainIcon } from '@/shared/contrib/searchDomains'
@@ -24,24 +18,17 @@ import { resourceRefIcon } from '@/shared/contrib/iconContributions'
 /**
  * Glyph vocabulary for search scopes + hits — one string→icon map so the workspace tab
  * and the ⌘⇧F palette render the same iconography. Keys match `ScopeDef.icon` and the
- * backend `SearchHit.icon` (reused from the composer's RESOURCE_ICONS vocabulary).
+ * backend `SearchHit.icon`.
  * Subsystem-specific glyphs (a container workbench, …) are contributed via the open
  * search-domain registry, consulted after this core map.
  */
 const ICONS: Record<string, typeof Search> = {
   search: Search,
   project: Folder,
-  session: MessageSquare,
-  subsession: MessagesSquare,
-  message: MessageSquare,
   file: FileText,
   image: Image,
   plugin: Puzzle,
-  skill: Sparkles,
   key: KeyRound,
-  mcp: Plug,
-  provider: Cpu,
-  agent: Bot,
   settings: Settings,
   command: Command,
   table: Table,

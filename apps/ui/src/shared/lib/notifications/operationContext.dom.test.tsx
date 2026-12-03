@@ -17,7 +17,7 @@ beforeEach(() => {
   document.body.replaceChildren()
   resetOperationContextsForTests()
   resetUserIntentForTests()
-  setActiveEventRoute('/project/project-1/LOCALIX-18')
+  setActiveEventRoute('/project/project-1')
 })
 
 afterEach(() => {
@@ -38,7 +38,7 @@ describe('automatic operation context', () => {
     expect(recentUserIntent()).toMatchObject({
       kind: 'click',
       control: 'button:Retry agent run',
-      origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: 'project-1' },
+      origin: { kind: 'project', projectId: 'project-1' },
     })
     expect(JSON.stringify(recentUserIntent())).not.toContain('private visible copy')
 
@@ -84,14 +84,14 @@ describe('automatic operation context', () => {
     stop()
   })
 
-  it('pins the initiating session even when the route changes before failure', () => {
+  it('pins the initiating project even when the route changes before failure', () => {
     const started = observeOperationContext({
       traceId: 'h1',
       phase: 'started',
       ts: Date.now(),
       origin: activeEventOrigin(),
     })
-    setActiveEventRoute('/project/PRJ-1/LOCALIX-19')
+    setActiveEventRoute('/project/PRJ-1')
     const failed = observeOperationContext({
       traceId: 'h1',
       phase: 'failed',
@@ -100,8 +100,7 @@ describe('automatic operation context', () => {
     })
 
     expect(started.origin).toEqual({
-      kind: 'session',
-      sessionId: 'LOCALIX-18',
+      kind: 'project',
       projectId: 'project-1',
     })
     expect(failed.origin).toEqual(started.origin)
@@ -113,24 +112,23 @@ describe('automatic operation context', () => {
       origin: activeEventOrigin(),
     })
     expect(unrelated.origin).toEqual({
-      kind: 'session',
-      sessionId: 'LOCALIX-19',
+      kind: 'project',
       projectId: 'PRJ-1',
     })
   })
 
-  it('does not attach one session click to another session or application operation', () => {
+  it('does not attach a click in one project to another project or application operation', () => {
     const stop = startUserIntentCapture()
     const button = document.createElement('button')
     button.setAttribute('aria-label', 'Retry run')
     document.body.append(button)
     button.click()
 
-    const otherSession = observeOperationContext({
+    const otherProject = observeOperationContext({
       traceId: 'q-other',
       phase: 'started',
       ts: Date.now(),
-      origin: { kind: 'session', sessionId: 'LOCALIX-19', projectId: 'project-1' },
+      origin: { kind: 'project', projectId: 'project-2' },
     })
     const application = observeOperationContext({
       traceId: 'h-application',
@@ -139,7 +137,7 @@ describe('automatic operation context', () => {
       origin: { kind: 'application' },
     })
 
-    expect(otherSession.intent).toBeNull()
+    expect(otherProject.intent).toBeNull()
     expect(application.intent).toBeNull()
     stop()
   })

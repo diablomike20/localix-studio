@@ -34,7 +34,7 @@ beforeEach(() => {
   resetEventTrace()
   resetUnreportedFailuresForTests()
   transientFeedback.clear()
-  setActiveEventRoute('/project/PRJ-1/LOCALIX-18')
+  setActiveEventRoute('/project/PRJ-1')
 })
 afterEach(() => transientFeedback.clear())
 
@@ -82,16 +82,16 @@ describe('a failure shown inline', () => {
       traceId,
       phase: 'failed',
       kind: 'http.patch',
-      summary: 'PATCH mcp failed',
-      origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: 'PRJ-1' },
+      summary: 'PATCH user failed',
+      origin: { kind: 'project', projectId: 'PRJ-1' },
       ts,
     })
     scheduleUnreportedFailure(
       {
         traceId,
-        summary: 'PATCH mcp failed',
-        title: httpOperationTitle('PATCH mcp'),
-        origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: 'PRJ-1' },
+        summary: 'PATCH user failed',
+        title: httpOperationTitle('PATCH user'),
+        origin: { kind: 'project', projectId: 'PRJ-1' },
         ts,
       },
       0,
@@ -114,7 +114,7 @@ describe('a failure shown inline', () => {
     startUnreportedFailurePublisher((failure) => published.push(failure.title))
     failedRequest('h2')
     await flush()
-    expect(published).toEqual(['Could not save the MCP settings'])
+    expect(published).toEqual(['Could not save your settings'])
   })
 
   it('a transient answer given for a refused request also reports it', async () => {
@@ -141,12 +141,12 @@ describe('a failure shown inline', () => {
 
 describe('the fallback headline', () => {
   it('is a sentence for every operation, known or not, and never the operation itself', () => {
-    expect(httpOperationTitle('PATCH mcp')).toBe('Could not save the MCP settings')
-    expect(httpOperationTitle('POST sessions')).toBe('Could not update the conversation')
+    expect(httpOperationTitle('PATCH user')).toBe('Could not save your settings')
+    expect(httpOperationTitle('POST terminal')).toBe('Could not update the terminal')
     expect(httpOperationTitle('DELETE secrets')).toBe('Could not delete the Vault item')
     expect(httpOperationTitle('POST db')).toBe('Could not complete the action')
     expect(httpOperationTitle('GET kube')).toBe('Could not load the data')
-    expect(socketOperationTitle('send')).toBe('Could not send the message')
+    expect(socketOperationTitle('input')).toBe('Could not reach the terminal')
     expect(socketOperationTitle('lsp.hover')).toBe('The language server did not answer')
     expect(socketOperationTitle('frobnicate')).toBe('Could not complete the action')
     for (const title of [httpOperationTitle('PUT whatever'), socketOperationTitle('x.y')]) {

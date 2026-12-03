@@ -7,14 +7,12 @@ import { subscribeRenderWhitespace } from '../renderWhitespace'
 import { subscribeInlayHintsEnabled } from '../inlayHintsPref'
 import { restoredPosition, revealSelection } from '../revealRange'
 import { createPendingWrite } from '@/shared/lib/quitFlush'
-import { recordInlineAssistMetric } from '@/shared/lib/inlineAssistMetrics'
 import { disposeExtensionResult } from './extensions'
 import type { MonacoApi } from './runtime'
 import { watchLocalixMonacoTheme } from './theme'
 import { createDecorationSurface } from './decorations'
 import { registerMonacoProviders } from './providers'
 import { createDefinitionModelStore } from './definitionModels'
-import { registerEditPredictionAdapter } from './editPrediction'
 import { createEditorWidgets } from './editorWidgets'
 import { stabilizeFindWidgetCloseButton } from './findWidget'
 import { adoptStickyScrollMaterial } from './stickyMaterial'
@@ -34,7 +32,6 @@ export interface MountedEditor {
   widgets: ReturnType<typeof createEditorWidgets>
   definitionModels: ReturnType<typeof createDefinitionModelStore>
   provider?: Monaco.IDisposable
-  prediction?: ReturnType<typeof registerEditPredictionAdapter>
   syncActionContexts?: () => void
   language: string
   /** (Re)register the language providers + edit prediction for `language` — mount and switch. */
@@ -127,7 +124,6 @@ export function mountCodeEditor(
     language: monacoLanguageId(initial.language ?? 'text'),
     registerLanguage: () => {
       mounted.provider?.dispose()
-      mounted.prediction?.dispose()
       mounted.provider = registerMonacoProviders({
         monaco,
         editor,
@@ -136,31 +132,11 @@ export function mountCodeEditor(
         getSources: getProps,
         resolveDefinitionUri: (file, source) => definitionModels.resolve(file, source),
       })
-      mounted.prediction = registerEditPredictionAdapter({
-        monaco,
-        editor,
-        model,
-        language: mounted.language,
-        getController: () => {
-          const current = getProps()
-          if (!current.nextEditSource || !current.onNextEdit) return undefined
-          return {
-            source: current.nextEditSource,
-            current: current.nextEdit ?? null,
-            onChange: current.onNextEdit,
-            onOutcome: (outcome) =>
-              recordInlineAssistMetric('editor', outcome.accepted ? 'accepted' : 'dismissed'),
-          }
-        },
-        isReadOnly: () => getProps().readOnly ?? false,
-        isExternalChange: () => refs.externalChange.current,
-      })
     },
     dispose() {
       // Before `editor.dispose()`: the write reads the caret from the live editor.
       viewStateWrite.dispose()
       mounted.provider?.dispose()
-      mounted.prediction?.dispose()
       definitionModels.dispose()
       for (const disposable of actions) disposable.dispose()
       for (const disposable of otherDisposables) disposable.dispose()
@@ -245,8 +221,6 @@ export function revealInEditor(
 export function announceEditorHandle(mounted: MountedEditor, getProps: () => CodeEditorProps) {
   const { monaco, editor, model, decorations } = mounted
   getProps().onEditorReady?.(
-    createEditorHandle(monaco, editor, model, getProps, (lineNumber) =>
-      decorations.flashLine(lineNumber),
-    ),
+    createEditorHandle(monaco, editor, model, (lineNumber) => decorations.flashLine(lineNumber)),
   )
 }

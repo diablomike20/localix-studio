@@ -121,12 +121,7 @@ export function EventDetail({
               size="sm"
               disabled={!action.available || runningActionId !== null}
               onClick={() => onAction(action)}
-              className={cn(
-                'border-control-border text-2xs hover:border-control-border-hover hover:bg-surface-active',
-                action.target?.focus === 'interaction' && action.available
-                  ? 'border-status-warning/40 text-status-warning'
-                  : 'text-text-soft',
-              )}
+              className="border-control-border text-2xs text-text-soft hover:border-control-border-hover hover:bg-surface-active"
             >
               {runningActionId === action.id && (
                 <LoaderCircle className="size-3 animate-spin" aria-hidden="true" />

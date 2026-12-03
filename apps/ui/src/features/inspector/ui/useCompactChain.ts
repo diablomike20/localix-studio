@@ -6,7 +6,7 @@ import type { DirectoryReadToken, FileTreeGuards } from './useDirectoryLoader'
 /* oxlint-disable react-hooks/exhaustive-deps -- refs/setters are stable; preserve the pre-split dependency lists exactly */
 
 type UseCompactChainOptions = {
-  sessionId: string | null
+  projectId: string | null
   expanded: Set<string>
   guards: FileTreeGuards
   childrenRef: RefObject<Record<string, DirEntry[]>>
@@ -21,7 +21,7 @@ type UseCompactChainOptions = {
 }
 
 export function useCompactChain({
-  sessionId,
+  projectId,
   expanded,
   guards,
   childrenRef,
@@ -50,7 +50,7 @@ export function useCompactChain({
   // so `computeCompactChain` folds the whole run into one open breadcrumb row.
   const openCompactChain = useCallback(
     async (start: string) => {
-      if (!sessionId || !ownsSession()) return
+      if (!projectId || !ownsSession()) return
       const intent = ++compactIntentRef.current
       const cache: Record<string, DirEntry[]> = { ...childrenRef.current }
       const fetched: Record<
@@ -63,7 +63,7 @@ export function useCompactChain({
         if (!entries) {
           const token = beginDirectoryRead(current)
           try {
-            const res = await backendClient.listDirectory(sessionId, current)
+            const res = await backendClient.listDirectory(projectId, current)
             if (
               !ownsSession() ||
               compactIntentRef.current !== intent ||
@@ -101,7 +101,7 @@ export function useCompactChain({
       }
       setExpanded((s) => (s.has(current) ? s : new Set(s).add(current)))
     },
-    [sessionId, ownsSession, beginDirectoryRead, directoryReadIsCurrent, setTruncated],
+    [projectId, ownsSession, beginDirectoryRead, directoryReadIsCurrent, setTruncated],
   )
 
   // Toggle a compact row (its tail = the real folder): collapse if open, else

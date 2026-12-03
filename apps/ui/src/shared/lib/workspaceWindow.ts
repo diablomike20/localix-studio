@@ -1,5 +1,5 @@
 // Synchronous context injected before any store imports. Workspace layout and navigation
-// are private to each native window; settings, server data and composer history stay shared.
+// are private to each native window; settings and server data stay shared.
 import { tauriInvoke } from './tauri'
 import { saveString } from '@localixai/mini-app-sdk/ui/storage'
 

@@ -4,7 +4,7 @@ import {
   isVisibleInScope,
   resolveOpenScope,
   scopeOf,
-  sessionOfScope,
+  projectOfScope,
   tabIdInScope,
 } from './scope'
 
@@ -46,7 +46,6 @@ describe('resolveOpenScope', () => {
     'terminal',
     'preview',
     'problems',
-    'message-replay',
     'global-search',
     'mini-app-view',
   ] as const
@@ -65,17 +64,17 @@ describe('resolveOpenScope', () => {
   })
 
   test('only the app-level kinds live in GLOBAL_SCOPE, whatever the opener names', () => {
-    for (const k of ['stats', 'settings'] as const) {
+    for (const k of ['settings'] as const) {
       expect(resolveOpenScope(k, undefined)).toBe(GLOBAL_SCOPE)
       expect(resolveOpenScope(k, SESSION)).toBe(GLOBAL_SCOPE)
     }
   })
 })
 
-describe('sessionOfScope', () => {
+describe('projectOfScope', () => {
   test('a session tab names its session; an app-level tab names none', () => {
-    expect(sessionOfScope('session-1')).toBe('session-1')
-    expect(sessionOfScope(GLOBAL_SCOPE)).toBeNull()
+    expect(projectOfScope('session-1')).toBe('session-1')
+    expect(projectOfScope(GLOBAL_SCOPE)).toBeNull()
   })
 })
 

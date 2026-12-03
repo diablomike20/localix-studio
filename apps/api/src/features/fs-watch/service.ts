@@ -1,15 +1,15 @@
-import type { SessionStreamRegistry } from '../chat/runtime/session-stream-registry'
-import { backoffMs } from '@localixai/agent/backoff'
+import type { WorkspaceStream } from '../realtime/workspace-stream'
+import { backoffMs } from '@localixai/mini-app-sdk/backoff'
 import { createDirWatcher, type DirWatcherHandle, type FsChange } from './watcher'
 
 /**
- * Resolve a session's watch root. Returns `null` when the cwd can't be
- * resolved — in that case the session simply has no live watcher and the UI keeps its
- * manual Refresh. Kept agnostic so the chat service owns the session→cwd knowledge.
+ * Resolve a project's watch root. Returns `null` when the cwd can't be
+ * resolved — in that case the project simply has no live watcher and the UI keeps its
+ * manual Refresh. Kept agnostic so the projects service owns the project→folder knowledge.
  */
 export type ResolveWatchRoot = (
   userId: string,
-  sessionId: string,
+  projectId: string,
 ) => Promise<{ root: string; local: boolean } | null>
 
 /** The recursive-watcher factory; matches {@link createDirWatcher}. Injectable so the
@@ -22,14 +22,14 @@ export type WatcherFactory = (
 ) => DirWatcherHandle
 
 export interface FileWatchDeps {
-  streamRegistry: SessionStreamRegistry
+  stream: Pick<WorkspaceStream, 'publish'>
   resolveRoot: ResolveWatchRoot
   /** Max concurrently-watched roots; the least-recently-armed is evicted past this. */
   maxRoots?: number
   /** Defaults to the real recursive fs watcher; overridden in tests. */
   createWatcher?: WatcherFactory
   /**
-   * Called with a watched ROOT whenever its tree changed, before the per-session
+   * Called with a watched ROOT whenever its tree changed, before the per-project
    * events go out. Lets a caller drop anything it memoized about that tree (the
    * quick-open file list) on the precise signal rather than a timeout. Kept as a
    * dep so this feature stays agnostic about who caches what.
@@ -45,11 +45,11 @@ export interface FileWatchDeps {
   now?: () => number
 }
 
-/** One live recursive watcher + the sessions sharing its root. */
+/** One live recursive watcher + the projects sharing its root. */
 interface RootEntry {
   root: string
   handle: DirWatcherHandle
-  sessions: Map<string, { userId: string; sessionId: string }>
+  projects: Map<string, { userId: string; projectId: string }>
   /** Monotonic recency stamp; the smallest is evicted first under cap pressure. */
   lastTouch: number
 }
@@ -61,27 +61,27 @@ const RETRY_MAX_MS = 60_000
 
 /**
  * Lazily armed filesystem-change broadcaster for the workspace file tree. ONE
- * recursive watcher per canonical cwd, reference-counted by the sessions that share
+ * recursive watcher per canonical cwd, reference-counted by the projects that share
  * it (so an owner and a reviewer/worker in the same directory cost a single
  * inotify handle). On a debounced change it publishes a `fs.changed` event per
- * sharing session; the UI invalidates exactly the listed directories.
+ * sharing project; the UI invalidates exactly the listed directories.
  *
  * Bounded by an LRU cap on watched roots (a long-lived server never accumulates
- * watchers without limit) and by per-session `release()` on delete. Local-only — see
+ * watchers without limit) and by per-project `release()` on delete. Local-only — see
  * {@link ResolveWatchRoot}.
  */
 export function createFileWatchService(deps: FileWatchDeps) {
   const maxRoots = deps.maxRoots ?? DEFAULT_MAX_ROOTS
   const makeWatcher = deps.createWatcher ?? createDirWatcher
   const byRoot = new Map<string, RootEntry>()
-  // sessionId -> the root it is registered under (for release()).
-  const sessionRoot = new Map<string, string>()
+  // projectId -> the root it is registered under (for release()).
+  const projectRoot = new Map<string, string>()
   // root -> consecutive failures and when the next attempt is allowed (see `arm`).
   const failures = new Map<string, { count: number; retryAt: number }>()
   const now = deps.now ?? Date.now
   let clock = 0
   const tick = () => ++clock
-  const keyOf = (userId: string, sessionId: string) => `${userId}:${sessionId}`
+  const keyOf = (userId: string, projectId: string) => `${userId}:${projectId}`
 
   const publishChange = (
     entry: RootEntry,
@@ -90,10 +90,10 @@ export function createFileWatchService(deps: FileWatchDeps) {
     live?: boolean,
   ) => {
     deps.onRootChanged?.(entry.root, changes)
-    for (const { userId, sessionId } of entry.sessions.values()) {
-      deps.streamRegistry.publish(userId, sessionId, {
+    for (const { userId, projectId } of entry.projects.values()) {
+      deps.stream.publish(userId, projectId, {
         type: 'fs.changed',
-        sessionId,
+        projectId,
         // Empty array IS the wire form of a coarse "reload everything visible" signal.
         paths: dirs ?? [],
         ...(changes ? { changedPaths: changes.map((change) => change.path) } : {}),
@@ -103,24 +103,24 @@ export function createFileWatchService(deps: FileWatchDeps) {
   }
 
   /**
-   * Remove a session from one root's set, closing that root's watcher when it was the
-   * last one. Shared by `release` and by `arm`'s re-bind below — a session that MOVES
+   * Remove a project from one root's set, closing that root's watcher when it was the
+   * last one. Shared by `release` and by `arm`'s re-bind below — a project that MOVES
    * must leave the root it came from, which is the whole reason this is a function and
    * not inline in `release`.
    */
-  const detach = (root: string, sessionId: string) => {
+  const detach = (root: string, projectId: string) => {
     const entry = byRoot.get(root)
     if (!entry) return
-    for (const [key, s] of entry.sessions) if (s.sessionId === sessionId) entry.sessions.delete(key)
-    if (entry.sessions.size === 0) dropRoot(root)
+    for (const [key, s] of entry.projects) if (s.projectId === projectId) entry.projects.delete(key)
+    if (entry.projects.size === 0) dropRoot(root)
   }
 
   const dropRoot = (root: string) => {
     const entry = byRoot.get(root)
     if (!entry) return
     entry.handle.close()
-    for (const { sessionId } of entry.sessions.values()) {
-      if (sessionRoot.get(sessionId) === root) sessionRoot.delete(sessionId)
+    for (const { projectId } of entry.projects.values()) {
+      if (projectRoot.get(projectId) === root) projectRoot.delete(projectId)
     }
     byRoot.delete(root)
   }
@@ -137,8 +137,8 @@ export function createFileWatchService(deps: FileWatchDeps) {
 
   /**
    * A watcher that failed after it was live (the backend's runtime error, a root that went away)
-   * may have missed changes, and the sessions on it would otherwise keep showing that stale tree
-   * with nothing left to correct it. So the sessions get ONE coarse "reload what you have open"
+   * may have missed changes, and the projects on it would otherwise keep showing that stale tree
+   * with nothing left to correct it. So the projects get ONE coarse "reload what you have open"
    * signal — the client re-lists, and a listing re-arms (`arm`, subject to the backoff below).
    */
   const failRoot = (root: string) => {
@@ -153,43 +153,43 @@ export function createFileWatchService(deps: FileWatchDeps) {
 
   return {
     /**
-     * Arm a live recursive watcher for a session's cwd (idempotent) and answer whether the
-     * session's tree is LIVE — the UI offers a manual Refresh only when it is not. Called on
-     * every listing: re-arming bumps recency, attaches the session to a shared root, and is how
+     * Arm a live recursive watcher for a project's folder (idempotent) and answer whether the
+     * project's tree is LIVE — the UI offers a manual Refresh only when it is not. Called on
+     * every listing: re-arming bumps recency, attaches the project to a shared root, and is how
      * a watcher lost to a server restart, LRU eviction or a failure comes back without anyone
-     * pressing Refresh. `false` for a non-local session, and while a failed root waits out its
+     * pressing Refresh. `false` for a project that cannot be watched, and while a failed root waits out its
      * backoff (a persistent failure such as inotify ENOSPC must not turn every listing into a
      * new failing watcher).
      */
-    async arm(userId: string, sessionId: string): Promise<boolean> {
+    async arm(userId: string, projectId: string): Promise<boolean> {
       let resolved: { root: string; local: boolean } | null
       try {
-        resolved = await deps.resolveRoot(userId, sessionId)
+        resolved = await deps.resolveRoot(userId, projectId)
       } catch {
         return false
       }
       if (!resolved || !resolved.local) return false
       const { root } = resolved
 
-      // A session's root is NOT fixed — it moves when the session's project does, and
+      // A project's root is NOT fixed — it moves when the project does, and
       // `arm` re-runs on every tree listing.
-      // Re-binding used to add the session to the NEW root and overwrite `sessionRoot`
+      // Re-binding used to add the project to the NEW root and overwrite `projectRoot`
       // while leaving it in the OLD root's set, which nothing could then remove:
       // `release` only ever looks at the CURRENT binding. Two consequences, and the
-      // second is the one users feel: the abandoned root never reached zero sessions,
+      // second is the one users feel: the abandoned root never reached zero projects,
       // so its watcher lived on until LRU eviction — and it kept publishing
-      // `fs.changed` to this session, so edits in the directory the session had LEFT
-      // reloaded its tree. (`dropRoot` already guards `sessionRoot.get(id) === root`
+      // `fs.changed` to this project, so edits in the directory the project had LEFT
+      // reloaded its tree. (`dropRoot` already guards `projectRoot.get(id) === root`
       // for exactly this reason; the move itself just never detached.)
 
-      const previous = sessionRoot.get(sessionId)
-      if (previous && previous !== root) detach(previous, sessionId)
+      const previous = projectRoot.get(projectId)
+      if (previous && previous !== root) detach(previous, projectId)
 
       const existing = byRoot.get(root)
       if (existing) {
-        existing.sessions.set(keyOf(userId, sessionId), { userId, sessionId })
+        existing.projects.set(keyOf(userId, projectId), { userId, projectId })
         existing.lastTouch = tick()
-        sessionRoot.set(sessionId, root)
+        projectRoot.set(projectId, root)
         return true
       }
 
@@ -228,23 +228,23 @@ export function createFileWatchService(deps: FileWatchDeps) {
       byRoot.set(root, {
         root,
         handle,
-        sessions: new Map([[keyOf(userId, sessionId), { userId, sessionId }]]),
+        projects: new Map([[keyOf(userId, projectId), { userId, projectId }]]),
         lastTouch: tick(),
       })
-      sessionRoot.set(sessionId, root)
+      projectRoot.set(projectId, root)
       evictIfNeeded()
       return true
     },
 
     /**
-     * Detach a session (e.g. it was deleted); closes the watcher when its last
-     * session leaves. Safe to call for an unwatched session.
+     * Detach a project (e.g. it was deleted); closes the watcher when its last
+     * project leaves. Safe to call for an unwatched project.
      */
-    release(sessionId: string): void {
-      const root = sessionRoot.get(sessionId)
+    release(projectId: string): void {
+      const root = projectRoot.get(projectId)
       if (!root) return
-      sessionRoot.delete(sessionId)
-      detach(root, sessionId)
+      projectRoot.delete(projectId)
+      detach(root, projectId)
     },
 
     /** Close every watcher (server shutdown / test teardown). */

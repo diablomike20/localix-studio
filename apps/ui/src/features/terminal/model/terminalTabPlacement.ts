@@ -1,7 +1,7 @@
 import { useGridStore, groupOfTab, type WorkItem } from '@/entities/workspace-grid/model'
 
 export function makeTerminalItem(args: {
-  sessionId: string
+  projectId: string
   terminalId: string
   owned: boolean
   title: string
@@ -12,9 +12,9 @@ export function makeTerminalItem(args: {
     kind: 'terminal',
     id: `terminal:${args.terminalId}`,
     title: args.title,
-    scope: args.sessionId,
+    scope: args.projectId,
     payload: {
-      sessionId: args.sessionId,
+      projectId: args.projectId,
       terminalId: args.terminalId,
       owned: args.owned,
       command: args.command,

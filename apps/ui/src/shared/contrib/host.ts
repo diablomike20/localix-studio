@@ -11,15 +11,13 @@ import {
   registerDedicatedViewerTypes,
   removeDedicatedViewerTypesOf,
 } from '@/shared/lib/contentTypeRouting'
-import { registerSessionEventHandler, removeSessionEventHandlersOf } from './sessionEvents'
 import { registerUiAnchor, removeUiAnchorsOf } from './uiAnchors'
 import { registerUiLocation, removeUiLocationsOf } from './uiLocations'
+import { registerProjectSurface, removeProjectSurfacesOf } from './projectSurfaces'
 import { registerWorkItemSlot, removeWorkItemSlotsOf } from './workItemSlots'
-import { registerSessionSurface, removeSessionSurfacesOf } from './sessionSurfaces'
 import { registerFileEditorEnhancer, removeFileEditorEnhancersOf } from './fileEditorEnhancers'
 import { registerFileTreeDecoration, removeFileTreeDecorationOf } from './fileTreeDecorations'
 import { registerStatusItem, removeStatusItemsOf } from './statusItems'
-import { registerToolCard, removeToolCardsOf } from './toolCards'
 import { registerCommentAction, removeCommentActionsOf } from './commentActions'
 import { registerAction, removeActionsOf } from './actions'
 import { announcing, noteRegistryChange } from './registryChanges'
@@ -43,7 +41,6 @@ function registerRailSection(contribution: RailSectionContribution): void {
     uri: `localix://ui/sidebar/section/${encodeURIComponent(contribution.id)}`,
     title: contribution.paletteLabel ?? contribution.title,
     description: `Open the ${contribution.title} sidebar`,
-    agent: { description: `Open the ${contribution.title} sidebar` },
     keywords: contribution.keywords ?? [],
     group: 'View',
     Icon: contribution.Icon,
@@ -63,7 +60,6 @@ function registerRailViewlet(contribution: RailViewletContribution): void {
     uri: `localix://ui/work-item/viewlet/${encodeURIComponent(contribution.kind)}`,
     title: contribution.label,
     description: `Open ${contribution.title}`,
-    agent: { description: `Open ${contribution.title}` },
     keywords: contribution.keywords ?? [],
     group: 'View',
     Icon: contribution.Icon,
@@ -108,16 +104,12 @@ export const miniAppUiHost: MiniAppUiHost = announcing({
   // The same four seams `miniAppUiHostFor` exposes — core contributions register through this
   // singleton, so leaving them off here would make the façade narrower than the interface.
   workItemSlots: { register: (c) => registerWorkItemSlot(c) },
-  sessionSurfaces: { register: (c) => registerSessionSurface(c) },
+  projectSurfaces: { register: (c) => registerProjectSurface(c) },
   fileEditorEnhancers: { register: (c) => registerFileEditorEnhancer(c) },
   fileTreeDecorations: { register: (c) => registerFileTreeDecoration(c) },
   statusItems: { register: (c) => registerStatusItem(c) },
-  toolCards: { register: (c) => registerToolCard(c) },
   commentActions: { register: (c) => registerCommentAction(c) },
   actions: { register: (c) => registerAction(c) },
-  sessionEvents: {
-    register: (type, handler) => registerSessionEventHandler(type, handler),
-  },
 })
 
 function assertMiniAppOwnedIdentity(miniAppName: string, surface: string, identity: string): void {
@@ -188,28 +180,22 @@ export function miniAppUiHostFor(miniAppName: string): MiniAppUiHost {
     fileFormats: {
       register: (entries) => registerDedicatedViewerTypes(entries, miniAppName),
     },
-    sessionEvents: {
-      register: (type, handler) => {
-        assertMiniAppOwnedIdentity(miniAppName, 'session event', type)
-        registerSessionEventHandler(type, handler, miniAppName)
-      },
-    },
-    // The four seams below fill named holes in surfaces the HOST composes, rather than
+    // The seams below fill named holes in surfaces the HOST composes, rather than
     // contributing a surface of their own. Their registries already existed in this folder and
     // their contribution types already shipped in the SDK — only the façade was missing, so a
     // mini app reaching for `host.workItemSlots` got `undefined.register(…)` and lost its whole
     // registration pass. A mini app was written against all four and could never load.
     //
     // A SLOT and a SURFACE are host vocabulary, not mini app identity: the host defines
-    // `diff.interactive` and `chat.background`, and an unknown one simply renders nothing. So
+    // `diff.interactive`, and an unknown one simply renders nothing. So
     // they are not namespace-asserted — there is nothing to collide over, and an owner-prefixed
     // slot name would address a hole that does not exist. The two that DO carry mini-app-chosen ids
     // are asserted like every other registration.
     workItemSlots: {
       register: (contribution) => registerWorkItemSlot({ ...contribution, miniAppName }),
     },
-    sessionSurfaces: {
-      register: (contribution) => registerSessionSurface({ ...contribution, miniAppName }),
+    projectSurfaces: {
+      register: (contribution) => registerProjectSurface({ ...contribution, miniAppName }),
     },
     fileEditorEnhancers: {
       register: (contribution) => {
@@ -230,13 +216,6 @@ export function miniAppUiHostFor(miniAppName: string): MiniAppUiHost {
         assertMiniAppOwnedIdentity(miniAppName, 'status item', contribution.id)
         registerStatusItem({ ...contribution, miniAppName })
       },
-    },
-    // A tool card is keyed by the tool's name as the MODEL calls it, which the mini app's backend
-    // chose and the agent's vocabulary fixes — it is not a namespaced UI identity, so it is not
-    // asserted. A core tool's name never reaches the contributed card: the transcript consults
-    // its own table first (`tool-parts/cards/meta.ts`).
-    toolCards: {
-      register: (contribution) => registerToolCard({ ...contribution, miniAppName }),
     },
     commentActions: {
       register: (contribution) => {
@@ -274,13 +253,11 @@ export function removeMiniAppUiContributions(miniAppName: string): void {
   removeIconsOf(miniAppName)
   removeFileEditorsOf(miniAppName)
   removeDedicatedViewerTypesOf(miniAppName)
-  removeSessionEventHandlersOf(miniAppName)
   removeWorkItemSlotsOf(miniAppName)
-  removeSessionSurfacesOf(miniAppName)
+  removeProjectSurfacesOf(miniAppName)
   removeFileEditorEnhancersOf(miniAppName)
   removeFileTreeDecorationOf(miniAppName)
   removeStatusItemsOf(miniAppName)
-  removeToolCardsOf(miniAppName)
   removeCommentActionsOf(miniAppName)
   removeActionsOf(miniAppName)
   noteRegistryChange()

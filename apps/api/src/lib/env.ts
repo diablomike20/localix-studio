@@ -122,10 +122,9 @@ const FALSE_VALUES = new Set(['0', 'false', 'no', 'off'])
  * (case-insensitive, trimmed); anything else — including an empty string or a
  * typo — falls back to `fallback` rather than guessing.
  *
- * ONE spelling rule for every flag. Before this, `LOCALIX_WIRE_DUMP=true` worked
- * while `LOCALIX_CACHE_DIAGNOSTICS=true` silently did nothing (it compared to the
- * literal `'1'`), which is exactly the kind of thing nobody debugs — they just
- * conclude the flag is broken.
+ * ONE spelling rule for every flag: two flags that read `true` differently (one comparing to the
+ * literal `'1'`) leave one of them silently off, which nobody debugs — they just conclude the flag
+ * is broken.
  */
 export function envFlag(
   name: string,
@@ -177,10 +176,8 @@ const envSchema = z.object({
   /** Absolute path to the bundled `localix` CLI shim (bin/localix.mjs) the desktop
    *  shell stages — backs the "install localix in PATH" launcher. */
   LOCALIX_CLI_ENTRY: z.string().optional(),
-  /** Where local models and their runtime live; default `~/.localix/models`. Captures isolate it. */
-  LOCALIX_MODELS_DIR: z.string().optional(),
-  /** A Hugging Face token for the local-model catalog: higher rate limits, gated repositories. */
-  HF_TOKEN: z.string().optional(),
+  /** The `localixd` binary to run; unset, it is looked for on the login `PATH`. */
+  LOCALIXD_PATH: z.string().optional(),
 })
 
 export interface AppEnv {
@@ -192,8 +189,7 @@ export interface AppEnv {
   LOCALIX_UI_DIR?: string
   LOCALIX_UI_ORIGINS?: string
   LOCALIX_CLI_ENTRY?: string
-  LOCALIX_MODELS_DIR?: string
-  HF_TOKEN?: string
+  LOCALIXD_PATH?: string
 }
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): AppEnv {

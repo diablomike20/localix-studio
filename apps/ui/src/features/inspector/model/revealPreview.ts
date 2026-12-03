@@ -1,6 +1,5 @@
 import { autoReveal } from '@/shared/lib/inspectorBus'
-import { useChatStore } from '@/entities/chat/model/store'
-import { openPolicy, workspaceOf } from '@/shared/lib/workspaceOf'
+import { useProjectStore } from '@/entities/project'
 import { usePreviewStore } from './previewStore'
 import type { PreviewEntry } from './preview'
 import { previewHostKey, usePreviewHosts } from './previewHosts'
@@ -16,31 +15,31 @@ import { navigateReopenedNativePage } from './nativePageNavigation'
  * opens record a live host without stealing the user's active tab.
  */
 
-// Last version applied per `${sessionId}:${previewId}`. Makes the frame and the response
+// Last version applied per `${projectId}:${previewId}`. Makes the frame and the response
 // idempotent against each other, and SSE replay on reconnect idempotent against both.
 const appliedVersions = new Map<string, number>()
 
-export function revealPreview(sessionId: string, entry: PreviewEntry): void {
-  const key = `${sessionId}:${entry.previewId}`
+export function revealPreview(projectId: string, entry: PreviewEntry): void {
+  const key = `${projectId}:${entry.previewId}`
   // Cap the map so a long-lived tab cannot accumulate entries for every preview ever opened.
   if (appliedVersions.size > 500) appliedVersions.clear()
   if (appliedVersions.get(key) === entry.version) return
   appliedVersions.set(key, entry.version)
   const previous = usePreviewStore
     .getState()
-    .previewTabsBySession[workspaceOf(sessionId)]?.find((tab) => tab.previewId === entry.previewId)
+    .previewTabsByProject[projectId]?.find((tab) => tab.previewId === entry.previewId)
   // Record the preview CONTENT (active entry + mini-browser tab + history) so the Preview
   // work item's body has something to show; the grid only owns the TAB.
-  usePreviewStore.getState().recordPreview(sessionId, entry)
+  usePreviewStore.getState().recordPreview(projectId, entry)
   navigateReopenedNativePage(previous, entry)
-  usePreviewHosts.getState().opened(previewHostKey(sessionId, entry.previewId))
+  usePreviewHosts.getState().opened(previewHostKey(projectId, entry.previewId))
   if (entry.background) return
   // An on-screen gate, not an owner lookup: the Browser tab is this chat's own (the request below
   // names it), but revealing it while another chat is open would pull the person out of the chat
   // they are reading. A background chat's preview is recorded above and waits for its chat; one a
   // sibling conversation of this workspace opened is in the shared Browser strip already, and does
   // not take focus either (`openPolicy`).
-  if (openPolicy(useChatStore.getState().activeSessionId, sessionId) !== 'focus') return
+  if (useProjectStore.getState().activeProjectId !== projectId) return
   // A live preview coming up is an `important` reveal — it may open a closed panel (unlike a
   // file reveal, which only lands when already open). Routed through the shared policy
   // so the focus-stealing rule stays defined in one place.
@@ -50,7 +49,7 @@ export function revealPreview(sessionId: string, entry: PreviewEntry): void {
       url: entry.url,
       title: entry.title,
       version: entry.version,
-      sessionId,
+      projectId,
       previewId: entry.previewId,
       servedFile: entry.servedFile,
       rootDir: entry.rootDir,

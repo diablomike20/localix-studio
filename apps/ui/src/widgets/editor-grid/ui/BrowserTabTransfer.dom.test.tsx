@@ -37,7 +37,7 @@ test('an inner page drag publishes an edge destination and forwards dragend thro
     return (
       <>
         <BrowserTabStrip
-          sessionId="session"
+          projectId="session"
           tabs={[{ previewId: 'page', url: 'https://example.com', version: 1 }]}
           activeId="page"
           newTabOpen
@@ -68,7 +68,7 @@ test('an inner page drag publishes an edge destination and forwards dragend thro
     await act(async () => root.render(<Harness />))
     const tabs = host.querySelectorAll('[role="tab"]')
     await dispatch(tabs[0]!, 'dragstart')
-    expect(browserTabTransferBus.get().drag).toEqual({ sessionId: 'session', pageId: 'page' })
+    expect(browserTabTransferBus.get().drag).toEqual({ projectId: 'session', pageId: 'page' })
     await dispatch(tabs[0]!, 'dragend')
     expect(ended).toEqual([{ pageId: 'page', cancelled: false }])
     expect(browserTabTransferBus.get().drag).toBeNull()

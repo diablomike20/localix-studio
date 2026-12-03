@@ -1,5 +1,3 @@
-export * from './message-bindings'
-import type { MessageContextBindingDraft } from './message-bindings'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { MiniAppCategory } from '../manifest'
 
@@ -28,19 +26,6 @@ export interface WorkItemLike {
   /** Host-assigned workspace scope; opaque to the mini app. */
   scope?: string
   payload?: Record<string, unknown>
-}
-
-/**
- * What the host knows about a tab that its item does not say plainly.
- *
- * A session-scoped tab's resource usually names its chat (one chat's board, one chat's game), and
- * the binding seam hands the mini app the item alone — so mini apps decoded the host's `scope`
- * field, which is opaque by contract (a global tab's scope is a reserved marker, not a session).
- * The host states the session here instead: the chat a session-scoped tab belongs to, or null for a
- * global tab.
- */
-export interface WorkItemBindingContext {
-  session: string | null
 }
 
 /**
@@ -73,12 +58,12 @@ export interface WorkItemKindContribution extends MiniAppOwnedContribution {
   /** Whether the work item is restored across reloads. */
   restorable?: boolean
   /**
-   * Placement scope. Omitted = 'session': the tab belongs to the chat its opener names. 'global'
-   * is only for an APP-LEVEL surface that reads no session at all — it is visible in every chat
-   * and `useWorkItemSessionId()` is null inside it, so a kind that acts for a chat (inserts into
-   * a composer, opens files, calls a backend for a session) must be 'session'.
+   * Placement scope. Omitted = 'project': the tab belongs to the project it was opened in.
+   * 'global' is only for an APP-LEVEL surface that reads no project at all — it is the same tab in
+   * every project and `useWorkItemProjectId()` is null inside it, so a kind that acts for a
+   * project (opens its files, calls a backend for it) must be 'project'.
    */
-  scope?: 'global' | 'session'
+  scope?: 'global' | 'project'
   /**
    * Optional text-color class for this kind's tab-strip icon, derived from the item
    * (e.g. a database connection's color tag).
@@ -89,23 +74,6 @@ export interface WorkItemKindContribution extends MiniAppOwnedContribution {
    * A function may specialize the guidance from the work item's opaque payload.
    */
   agentContext?: WorkItemAgentContext | ((item: WorkItemLike) => WorkItemAgentContext)
-  /**
-   * Optional map from this tab to the architecture-neutral binding draft linked
-   * into a message when the tab is dragged or auto-linked.
-   */
-  toMessageBinding?: (
-    item: WorkItemLike,
-    context: WorkItemBindingContext,
-  ) => MessageContextBindingDraft | null
-  /**
-   * Optional multi-facet static form. Used by auto-context when one tab naturally
-   * exposes several independently resolvable resources. The first binding remains
-   * the tab-drag binding; `toMessageBinding` is the single-binding form.
-   */
-  toMessageBindings?: (
-    item: WorkItemLike,
-    context: WorkItemBindingContext,
-  ) => readonly MessageContextBindingDraft[]
   /**
    * Optional "sibling group" key: when a NEW tab of this kind opens and other tabs share
    * the returned key (by id === key or id starts with `key:`), the grid numbers it
@@ -196,41 +164,26 @@ export interface WorkItemSlotContribution extends MiniAppOwnedContribution {
 }
 
 /**
- * A component mounted for the CURRENT SESSION at a named place in the shell — a background poller,
- * a composer context strip, a breadcrumb action.
+ * A component mounted for the OPEN PROJECT at a named place in the workbench: a background poller,
+ * a breadcrumb action.
  *
  * Unlike a slot, EVERY contribution to a surface renders: these are additive (two mini apps may
  * both want a breadcrumb action), and the host keys them by owning mini app so ordering stays
- * stable across reloads.
+ * stable across reloads. A surface mounts only while a project is open, so it always has one.
  */
-/**
- * What the host hands a session surface: the session that surface belongs to — the chat whose
- * composer, transcript or breadcrumb it sits in — plus whatever that surface's own host code passes
- * along (`chat.background` sends `{ focused }`, others send their own shape). A surface acts for
- * THIS session; there is no other one to ask for.
- *
- * Named here because a contribution that types its component as `ComponentType<any>` still owes
- * its AUTHOR a real signature — without this every surface re-declared the props inline and drifted
- * from `SessionSurface`, which is the single place that decides them.
- */
-export interface SessionSurfaceProps {
-  /** The session the surface belongs to, or null where it sits outside any chat. */
-  sessionId: string | null
-  /** Surface-specific payload; narrow it with a type guard at the use site. */
-  context?: unknown
+export interface ProjectSurfaceProps {
+  /** The project the workbench is scoped to; a surface acts for this one, there is no other. */
+  projectId: string
 }
 
-export interface SessionSurfaceContribution extends MiniAppOwnedContribution {
-  /**
-   * The shell surface, `<area>.<name>` by convention (`chat.background`, `composer.context`,
-   * `composer.header` — a strip above the composer, passed `{ isFocused }` —
-   * `composer.footer` — status rows under the composer, passed `{ isFocused, hasInteraction }`
-   * (`hasInteraction`: a question is open, so rows hide while the surface stays mounted) — and
-   * `breadcrumb.trailing`).
-   */
-  surface: string
-  /** Rendered with the session it belongs to and whatever context that surface passes along.
-   *  `any` for the same contravariance reason WorkItemKindContribution documents above. */
-  // oxlint-disable-next-line typescript/no-explicit-any
-  Component: ComponentType<any>
+/**
+ * Where a project surface mounts: `workspace.background` renders nothing visible (a poller, a
+ * watcher), `breadcrumb.trailing` sits after the workbench breadcrumb.
+ */
+export type ProjectSurface = 'workspace.background' | 'breadcrumb.trailing'
+
+export interface ProjectSurfaceContribution extends MiniAppOwnedContribution {
+  surface: ProjectSurface
+  /** Mounted for as long as the project stays open, keyed by the owning mini app. */
+  Component: ComponentType<ProjectSurfaceProps>
 }

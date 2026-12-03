@@ -8,7 +8,7 @@ import {
   __resetThirdPartyViews,
 } from './runtimeViews'
 import type { MiniAppViewSpec } from '@/shared/api/contracts'
-import { listUiLocations, resolveUiLocation } from './uiLocations'
+import { resolveUiLocation } from './uiLocations'
 import { setEnabledMiniAppNames } from './miniAppActivation'
 
 /**
@@ -86,27 +86,5 @@ describe('syncThirdPartyViews', () => {
       { ...view('a', 'v'), title: 'New title', icon: 'ChartLine' },
     ])
     unsub()
-  })
-
-  test('requires explicit manifest copy before publishing a third-party view to the agent', () => {
-    setEnabledMiniAppNames(new Set(['mon']))
-    syncThirdPartyViews([view('mon', 'dash')])
-    expect(
-      listUiLocations({ exposure: 'agent' }).some(
-        (location) => location.uri === 'localix://ui/mini-app/view/mon%3Adash',
-      ),
-    ).toBe(false)
-
-    syncThirdPartyViews([
-      {
-        ...view('mon', 'dash'),
-        agentDescription: 'Open monitoring metrics when a dashboard would help.',
-      },
-    ])
-    expect(
-      listUiLocations({ exposure: 'agent' }).find(
-        (location) => location.uri === 'localix://ui/mini-app/view/mon%3Adash',
-      )?.agent?.description,
-    ).toBe('Open monitoring metrics when a dashboard would help.')
   })
 })

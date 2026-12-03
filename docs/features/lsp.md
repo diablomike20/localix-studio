@@ -1,8 +1,8 @@
 # Use language server features
 
-Localix routes editor intelligence and agent refactors through an API-managed Language Server
-Protocol (LSP) layer. Use it for diagnostics, semantic navigation, rename, code actions, and
-formatting without leaving the workspace.
+Localix routes editor intelligence through an API-managed Language Server Protocol (LSP) layer. Use
+it for diagnostics, semantic navigation, rename, code actions, and formatting without leaving the
+workspace.
 
 **Availability:** Each result depends on a matching server and the response it returns. Localix does
 not ship its language servers: the first time you open a file of a language it supports, it installs
@@ -11,18 +11,18 @@ without one.
 
 ## What you can do
 
-| Capability                                                     | Product surface                                                        | Boundary                                                                     |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Diagnostics                                                    | Editor markers, Problems, and feedback appended after agent file edits | Agent feedback contains errors only; the editor receives every severity      |
-| Completion, hover, signature help, and inlay hints             | Editor                                                                 | An unsupported or failed request returns an empty or neutral result          |
-| Definitions, references, implementations, and type definitions | Editor                                                                 | The server must return a resolvable file URI                                 |
-| Document and workspace symbols                                 | Editor breadcrumbs, workspace symbol search, and `Read` outline mode   | Workspace search queries servers already running for the project             |
-| Rename                                                         | Editor                                                                 | Files outside the requesting session's open buffers use separate disk writes |
-| Quick fixes and source actions                                 | Editor and the Problems panel                                          | Command-only actions are not executed                                        |
-| Document formatting                                            | Editor format and save flows                                           | The server must advertise document formatting                                |
+| Capability                                                     | Product surface                                | Boundary                                                                     |
+| -------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| Diagnostics                                                    | Editor markers and Problems                    | The editor receives every severity                                           |
+| Completion, hover, signature help, and inlay hints             | Editor                                         | An unsupported or failed request returns an empty or neutral result          |
+| Definitions, references, implementations, and type definitions | Editor                                         | The server must return a resolvable file URI                                 |
+| Document and workspace symbols                                 | Editor breadcrumbs and workspace symbol search | Workspace search queries servers already running for the project             |
+| Rename                                                         | Editor                                         | Files outside the requesting session's open buffers use separate disk writes |
+| Quick fixes and source actions                                 | Editor and the Problems panel                  | Command-only actions are not executed                                        |
+| Document formatting                                            | Editor format and save flows                   | The server must advertise document formatting                                |
 
 The [Workspace](workspace.md) guide owns the editor-grid and file-tab behavior. This page covers the
-language-server mechanism and how it reaches the agent.
+language-server mechanism.
 
 The editor breadcrumb always shows the file name. Open it to browse document symbols, with a filter
 for long lists. The cursor adds enclosing classes, functions, or keys to the trail; their menus
@@ -71,26 +71,6 @@ requesting session use the buffer path:
 Each request (completion, hover, a quick fix) first sends any unsynced buffer edits, so the answer
 matches the text on screen. Diagnostics tagged unnecessary are drawn faded (unused variables,
 imports, parameters, unreachable code). Diagnostics tagged deprecated are struck through.
-
-### How the agent sees it
-
-The agent has no language-server tools. Their schemas cost more tokens on every request than `Read`,
-`Write`, `Edit`, and `Search` combined, and `Search` + `Read` already navigate. The language server
-reaches the agent by annotating the file tools' results:
-
-| Annotation          | Where                           | What it says                                                                           |
-| ------------------- | ------------------------------- | -------------------------------------------------------------------------------------- |
-| `<lsp_diagnostics>` | `Write`, `Edit` results         | Current reported errors; no report is not proof that a build or test passes            |
-| `<editor_buffer>`   | `Read`, `Write`, `Edit` results | The file is open in the editor with unsaved edits the disk text lacks, shown as a diff |
-| Outline             | `Read` with `mode:'outline'`    | The file's document symbols                                                            |
-
-The diagnostics block is a current snapshot, not a comparison with the file before the edit.
-Pre-existing errors can appear. Identical message/code pairs are grouped, with at most 15 distinct
-error lines per file and three positions per group. Errors from at most five other files are shown;
-counts report additional omitted errors. A missing severity is treated as an error.
-
-The editor-buffer check uses the text on disk _before_ the write. Afterwards, a clean tab still
-showing the old text looks the same as a tab with unsaved edits.
 
 ### Language mapping
 
@@ -166,82 +146,7 @@ Opening a file whose server is not available starts its install in the backgroun
 
 There is no general LSP settings page or per-language enable switch. Built-in servers install
 themselves on first use; an executable of your own on `PATH` (or, for Vue, in the project) is used
-instead where the table above says so. For other languages, enable a plugin that contributes an
-`lspServers` map.
-
-```json
-{
-  "lspServers": {
-    "clangd": {
-      "command": "clangd",
-      "args": ["--background-index"],
-      "extensionToLanguage": { ".c": "c", ".cpp": "cpp" },
-      "initializationOptions": {},
-      "env": { "CLANGD_FLAGS": "--log=error" }
-    }
-  }
-}
-```
-
-| Plugin field            | Runtime effect                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| `command`               | Resolves the executable on `PATH`, else installs a known server on first use          |
-| `args`                  | Adds command arguments                                                                |
-| `extensionToLanguage`   | Selects the server by extension and opens each file with the mapped `languageId`      |
-| `initializationOptions` | Sends the object in the server initialize request                                     |
-| `settings`              | Sent as the server's configuration and answered to its `workspace/configuration` asks |
-| `env`                   | Adds environment variables to the stdio process                                       |
-| `workspaceFolder`       | The server's root instead of the project root                                         |
-| `startupTimeout`        | How long the initialize request may take (30 seconds when unset)                      |
-| `requestTimeout`        | How long any other request may take; 60 seconds when unset                            |
-| `shutdownTimeout`       | How long a graceful shutdown may take before the process is ended                     |
-| `restartOnCrash`        | `false` leaves a server that exited on its own stopped                                |
-| `maxRestarts`           | How many times a server that exited on its own starts again                           |
-| `diagnostics`           | `false` keeps the server's diagnostics out of `Edit` and `Write` results              |
-| `transport`             | `stdio` or `socket`; both run over stdio, as in Claude Code                           |
-
-`${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`, `${CLAUDE_PROJECT_DIR}` and `${user_config.KEY}`
-resolve in `command`, `args`, `env` and `workspaceFolder`; `initializationOptions` and `settings`
-are sent as written. An option with no saved value stays as written and the plugin's log says where.
-The server process also receives `CLAUDE_PLUGIN_ROOT`, `CLAUDE_PLUGIN_DATA` and
-`CLAUDE_PROJECT_DIR`. A file opens with the language its extension maps to, spelled as the map
-writes it (`.C` and `.c` can name two languages). A server config is a strict object: an unknown key
-keeps the servers of that map from loading, and the plugin's validation names the key.
-
-For each enabled plugin server, Localix reports two things in the plugin's validation notes (the
-Store (Plugins) and `/plugin details`) and in the agent's `# Plugins` prompt section:
-
-- Extensions a built-in server already handles. The built-in server is kept for those files, and the
-  plugin server registers only the remaining extensions.
-- A `command` that is not on `PATH`. When Localix knows the command, the note says it installs on
-  first use instead (see below). Otherwise it names what the server needs, for example
-  `csharp-ls not found on PATH — needs the .NET SDK (dotnet tool install -g csharp-ls)`.
-
-### Plugin servers without Node or npm
-
-Claude Code's LSP plugins name a server and assume it is installed, often with `npm i -g`. Localix
-assumes neither Node nor npm. A plugin server whose `command` is not on `PATH` is installed the
-first time a matching file opens, with the same installer and status-bar states as the built-in
-servers, when the command is one of these:
-
-| `command`                                                                                                                                        | Installed                                              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `typescript-language-server`                                                                                                                     | typescript-language-server 6.0.2 with TypeScript 5.9.3 |
-| `pyright-langserver`                                                                                                                             | Pyright 1.1.414                                        |
-| `intelephense`                                                                                                                                   | Intelephense 1.18.5                                    |
-| `vtsls`, `vscode-json-language-server`, `vscode-css-language-server`, `vscode-html-language-server`, `yaml-language-server`, `docker-langserver` | The package the built-in server of that name uses      |
-| `rust-analyzer`                                                                                                                                  | The pinned rust-analyzer release                       |
-| `gopls`                                                                                                                                          | gopls v0.24.0, built with your Go toolchain            |
-
-The plugin's `args`, `env`, `initializationOptions` and other fields apply as written. A server that
-is an npm package always runs with Localix's own Bun, also when it is found on `PATH`, so its
-`#!/usr/bin/env node` line never needs a Node install. A `command` given as a path is the plugin's
-own and is never replaced. Other servers name the toolchain they need: clangd (LLVM), jdtls (Java),
-kotlin-language-server (a JDK), lua-language-server, sourcekit-lsp (Xcode or the Swift toolchain),
-csharp-ls (the .NET SDK) and ruby-lsp (Ruby).
-
-There is no LSP tool. The agent receives diagnostics inside `Edit` and `Write` results, and the
-prompt line for a plugin server says so.
+instead where the table above says so. A language with no built-in definition has no server.
 
 Executable lookup uses the API host's login-shell environment. The npm servers Localix installs
 (TypeScript, JSON, CSS, HTML, YAML, Dockerfile) run from their install first and use the project's
@@ -253,7 +158,7 @@ restarts; restart after moving an executable or changing the launch environment.
 
 ## Changes made outside Localix
 
-A file created, changed, or deleted in the session's folder by something other than the agent — a
+A file created, changed, or deleted in the project's folder by something other than the editor — a
 terminal edit, a build, a branch switch — reaches the project's running language servers as
 `workspace/didChangeWatchedFiles`, from the same local watcher that refreshes the file tree. Each
 server receives only the changes under its own root. A file open in the editor is left out: its
@@ -270,8 +175,6 @@ buffer is what the server checks, and the editor reloads it from disk itself.
   have recognized language IDs but no built-in server definition.
 - Language-server processes and executable discovery run on the API host; the server needs a usable
   local root and dependencies there.
-- Built-in definitions win over plugin definitions. A plugin server never registers an extension a
-  built-in definition handles, even when the built-in executable is missing or still installing.
 - The first file of a language needs a network connection (and Go, for Go files without `gopls`).
   Vue and Deno are not installed: they need `vue-language-server` in the project and `deno` on
   `PATH`.
@@ -307,8 +210,6 @@ through the existing conflict policy, preserving unsaved edits.
 ## Related guides
 
 - [Workspace](workspace.md)
-- [Install Claude Code plugins](../extending/claude-code-plugins.md)
-- [Capabilities](capabilities.md)
 - [Visual Feedback](visual-feedback.md)
 
 ## Source of truth
@@ -322,7 +223,6 @@ through the existing conflict policy, preserving unsaved edits.
 - [Workspace edit normalization](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/lsp/lsp-normalize-edits.ts)
 - [Document synchronization and edits](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/lsp/service.ts)
 - [Editor request behavior](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/lsp/lsp-editor-features.ts)
-- [Plugin server subset](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/lsp/lsp-plugin-servers.ts)
 - [Automatic diagnostics report](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/lsp/diagnostics-report.ts)
 - [Read retry policy](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/shared/api/readRecovery.ts)
 - [Visible-document lifecycle](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/inspector/ui/useFileEditorLsp.ts)

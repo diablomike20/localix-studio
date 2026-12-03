@@ -105,7 +105,7 @@ describe('SettingsSearch combobox', () => {
       await act(async () => {
         // A query with at least two hits is what the pointer assertions below need;
         // they act on the SECOND option.
-        setInputValue(input, 'model')
+        setInputValue(input, 'font')
         await settle()
       })
 
@@ -132,7 +132,7 @@ describe('SettingsSearch combobox', () => {
       expect(document.activeElement).toBe(input)
 
       await act(async () => {
-        setInputValue(input, 'provider')
+        setInputValue(input, 'terminal')
         await settle()
       })
       await act(async () => {

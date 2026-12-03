@@ -18,9 +18,7 @@
 //                                   UI's shared/lib/deepLink.ts).
 //   ✓ Window-title-follows-session → `set_title` command (UI's useDocumentTitle).
 //   ✓ System tray / menu-bar item → setup_tray (Show / New Chat / Quit; left-click
-//                                   reveals window; "New Chat" reuses localix://new).
-//   ✓ Dock/taskbar badge          → `set_badge` command (background HITL count;
-//                                   UI useDockBadge from the hitlInbox size).
+//                                   reveals window; "New Chat" goes through the menu bridge).
 //   ✓ Native theme sync           → `set_theme` command (UI useTheme; traffic
 //                                   lights + native menus follow the app theme).
 //   ✓ External links → system browser → on_navigation + on_new_window guards
@@ -42,9 +40,7 @@
 //                                   scripts/build-release-config.mjs generates.
 //   ✓ Zoom persistence            → save_zoom/load_zoom (app_config_dir/zoom).
 //   ✓ Settings… (Cmd+,)           → menu item → window.__localixOpenSettings.
-//   ✓ File ▸ New Chat (Cmd+N)     → menu item → dispatch_deep_link(localix://new).
-//   ✓ File ▸ Open Recent          → set_recent_sessions cmd (UI pushes recents) →
-//                                   rebuild menu; item → localix://session/<id>.
+//   ✓ File ▸ New Chat (Cmd+N)     → menu item → forward_menu_command(new_chat).
 //   ✓ File ▸ New File / Open File… (Cmd+O) / Save (Cmd+S) + View ▸ Command Palette
 //                                   / Toggle Sidebar / Terminal / panel openers →
 //                                   forward_menu_command → window.__localixMenu(id)
@@ -119,20 +115,6 @@ mod frontend_flush;
 mod help_menu;
 #[cfg(target_os = "macos")]
 mod instance;
-#[cfg_attr(not(target_os = "macos"), path = "island_unsupported.rs")]
-mod island;
-#[cfg(target_os = "macos")]
-mod island_commands;
-#[cfg(target_os = "macos")]
-mod island_destination;
-#[cfg(target_os = "macos")]
-mod island_lifecycle;
-#[cfg(target_os = "macos")]
-mod island_macos;
-#[cfg(target_os = "macos")]
-mod island_material;
-#[cfg(target_os = "macos")]
-mod island_pointer;
 mod log;
 #[cfg(target_os = "macos")]
 mod macos_tabs;
@@ -198,8 +180,8 @@ mod workspace_visibility;
 mod workspace_windows;
 
 use crate::commands::{
-    dragged_paths, focus_app, frontend_log, notify, open_external, pick_directory, pick_files,
-    restart_app, save_file, set_badge, set_theme, set_title,
+    dragged_paths, frontend_log, notify, open_external, pick_directory, pick_files, restart_app,
+    save_file, set_theme, set_title,
 };
 #[cfg(target_os = "macos")]
 use crate::deeplink::open_path_deep_link;
@@ -209,13 +191,10 @@ use crate::deeplink::{
 };
 use crate::frontend_flush::quit_ready;
 use crate::log::logln;
-use crate::menu::{
-    build_app_menu, set_projects, set_recent_sessions, MenuData, MenuState, QUIT_MENU_ID,
-};
+use crate::menu::{build_app_menu, set_projects, MenuData, MenuState, QUIT_MENU_ID};
 use crate::native_browser::{
-    browser_bounds, browser_close_many, browser_eval, browser_go, browser_inject, browser_navigate,
-    browser_navigation_state, browser_open, browser_placeholder, browser_reload, browser_snapshot,
-    browser_tab_menu, handle_browser_menu_event, workbench_snapshot,
+    browser_bounds, browser_close_many, browser_go, browser_navigate, browser_navigation_state,
+    browser_open, browser_placeholder, browser_reload, browser_tab_menu, handle_browser_menu_event,
 };
 use crate::prefs::{apply_zoom_menu, is_zoom_menu_id, restore_zoom, ZoomState};
 use crate::quit::{on_exit_requested, window_state_flags, QuitState};
@@ -291,8 +270,6 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init());
-    #[cfg(target_os = "macos")]
-    let builder = builder.plugin(tauri_nspanel::init());
     let builder = with_updater(builder);
     #[cfg(target_os = "macos")]
     let builder = builder.manage(crate::workspace_drag_state::WorkspaceDrags::default());
@@ -329,18 +306,6 @@ pub fn run() {
                     #[cfg(not(target_os = "macos"))]
                     let _ = w.close();
                 }
-                return;
-            }
-            // File ▸ New Chat → reuse the deep-link path for minting a fresh chat.
-            if event.id().as_ref() == "new_chat" {
-                show_main_window(app);
-                dispatch_deep_link(app, "localix://new".into());
-                return;
-            }
-            // File ▸ Open Recent ▸ <session> → focus + open that session by id.
-            if let Some(session_id) = event.id().as_ref().strip_prefix("recent:") {
-                show_main_window(app);
-                dispatch_deep_link(app, format!("localix://session/{session_id}"));
                 return;
             }
             // Project ▸ <project> → focus + switch to that project by id (same
@@ -383,26 +348,15 @@ pub fn run() {
             forward_menu_command(app, id);
         })
         .invoke_handler(tauri::generate_handler![
-            island::island_ready,
-            island::island_workspace_focus,
-            island::island_open_session,
-            island::island_set_layout,
-            island::island_geometry,
-            island::island_set_grab,
-            island::island_enabled,
-            island::set_island_enabled,
             notify,
             frontend_log,
-            focus_app,
             deep_link_ready,
             set_title,
-            set_badge,
             set_theme,
             save_file,
             dragged_paths,
             open_external,
             restart_app,
-            set_recent_sessions,
             set_projects,
             resync_runtime_status,
             pick_directory,
@@ -417,11 +371,7 @@ pub fn run() {
             browser_reload,
             browser_close_many,
             crate::native_browser::browser_release,
-            browser_snapshot,
             browser_placeholder,
-            workbench_snapshot,
-            browser_eval,
-            browser_inject,
             browser_tab_menu,
             quit_ready,
             crate::workspace_windows::workspace_open,
@@ -449,7 +399,6 @@ pub fn run() {
         ])
         .manage(PendingUpdate::default())
         .manage(DeepLinks::default())
-        .manage(island::IslandState::default())
         .manage(ZoomState::default())
         .manage(MenuState::default())
         .manage(ApiSidecar::default())

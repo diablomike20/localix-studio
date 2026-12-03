@@ -8,14 +8,11 @@ import {
 
 /**
  * A Store section, derived from listings (`docs/internals/store.md`, "Hierarchy"): Discover, a
- * shelf for each package kind that is only ever a package (mini apps, plugins), one per browsable
- * component kind, and the person's library. A skill, an agent and an MCP server are also package
- * kinds, but each has ONE shelf, its capability: it lists the standalone ones and those inside
- * plugins together, so no word names two shelves.
- * A shelf no listing is on is hidden, so a new kind needs no screen of its own.
+ * shelf for each package kind (mini apps, plugins), one per browsable component kind, and the
+ * person's library. A shelf no listing is on is hidden, so a new kind needs no screen of its own.
  */
 /** The package kinds that have a shelf of packages of their own. */
-export const PACKAGE_SHELF_KINDS = ['mini-app', 'plugin'] as const satisfies readonly PackageKind[]
+export const PACKAGE_SHELF_KINDS = PACKAGE_KINDS
 
 /**
  * The component kinds a person browses by, each a capability shelf. The rest — a mini app's
@@ -34,16 +31,10 @@ export const BROWSABLE_COMPONENT_KINDS = [
 ] as const satisfies readonly ComponentKind[]
 export type BrowsableComponentKind = (typeof BROWSABLE_COMPONENT_KINDS)[number]
 
-/**
- * What a package of each kind can give that a person browses by: a plugin any of it, a mini app its
- * commands, a standalone skill, agent or MCP server itself.
- */
+/** What a package of each kind can give that a person browses by: a plugin any of it, a mini app its commands. */
 const GIVES: Record<PackageKind, readonly BrowsableComponentKind[]> = {
   plugin: BROWSABLE_COMPONENT_KINDS,
   'mini-app': ['command'],
-  skill: ['skill'],
-  agent: ['agent'],
-  'mcp-server': ['mcp-server'],
 }
 
 export type ShelfId =
@@ -51,7 +42,6 @@ export type ShelfId =
   | 'installed'
   | 'updates'
   | 'yours'
-  | 'project'
   | `package:${PackageKind}`
   | `capability:${BrowsableComponentKind}`
 
@@ -66,11 +56,9 @@ export const SHELVES: readonly ShelfId[] = [
   'installed',
   'updates',
   'yours',
-  'project',
 ]
 
-// `package:<kind>` also narrows a list for any kind (a source's page, the library's kind filter).
-const KNOWN = new Set<string>([...SHELVES, ...PACKAGE_KINDS.map(packageShelf)])
+const KNOWN = new Set<string>(SHELVES)
 
 /** A shelf id from a query or a tab payload, or null when it names no shelf. */
 export function parseShelf(raw: unknown): ShelfId | null {

@@ -9,7 +9,6 @@
         "*.mjs",
         "*.ts",
         "lib/wait.mjs",
-        "cc-parity/run.mjs",
         "screenshots/{audit,fixture-service,mcp-prompts-server,publish,run,runtime,scripted-provider,seed}.mjs",
         "screenshots/landing.mjs",
         "screenshots/playwright.config.mjs",
@@ -19,14 +18,11 @@
       "project": ["**/*.{mjs,ts}"]
     },
     "apps/api": {
-      "ignoreBinaries": ["plutil"],
       "entry": [
         "migrations/*.ts",
         "scripts/**/*.ts",
         "src/**/*.test.ts",
-        "src/**/testing/fake-*.ts",
-        "src/features/plugins/kit/index.ts",
-        "src/features/plugins/kit/testing.ts"
+        "src/**/testing/fake-*.ts"
       ],
       "ignoreDependencies": [
         "@parcel/watcher-darwin-arm64",
@@ -54,17 +50,14 @@
       "ignoreDependencies": ["@localixai/mini-app-sdk"]
     },
     "packages/*": {
-      "entry": ["src/index.ts", "src/**/*.test.{ts,tsx,mjs}"]
-    },
-    "packages/engine-scripts": {
-      "entry": ["src/index.ts", "src/worker.ts", "src/**/*.test.ts"]
+      "entry": ["src/**/*.test.{ts,tsx,mjs}"]
     },
     "packages/kit": {
       "entry": ["src/entries/*.ts", "src/testing/*.ts", "**/*.test.{ts,tsx}"],
       "ignoreDependencies": ["mediabunny"]
     },
     "packages/cli": {
-      "entry": ["bin/localix.mjs", "src/main.ts", "src/**/*.test.ts", "scripts/**/*.mjs"],
+      "entry": ["src/main.ts", "src/**/*.test.ts", "scripts/**/*.mjs"],
       "ignoreUnresolved": ["scripts/build.mjs"]
     },
     "packages/mini-app-kit-compiler": {
@@ -72,6 +65,6 @@
     }
   },
   "ignore": ["docs/assets/screenshots/fixtures/**"],
-  "ignoreDependencies": ["@types/shell-quote", "tailwindcss", "hono"],
+  "ignoreDependencies": ["hono"],
   "ignoreBinaries": ["rustc", "tauri"]
 }

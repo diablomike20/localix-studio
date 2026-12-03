@@ -4,4 +4,4 @@
  * The digest of the mini app contract this Localix implements; a kit staged from the same sources
  * names the same one in its `kit.json`.
  */
-export const MINI_APP_CONTRACT = '507a64ecd5735c681f72b43108a0fa5077d2c95b0c0ae71d11a851bc7978bdd4'
+export const MINI_APP_CONTRACT = '932f5124a83d8177b5e16b2a73393ede34ac74b5ba3659bd8a71656e8902da2b'

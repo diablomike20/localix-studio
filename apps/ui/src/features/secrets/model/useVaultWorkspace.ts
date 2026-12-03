@@ -4,7 +4,6 @@ import type { SecretMeta } from '@localixai/api/client'
 import type { Problem } from '@localixai/mini-app-sdk/ui/problems'
 import { secretsApi } from '@/shared/api/secretsApi'
 import { useResourceRevision } from '@/shared/api/useResourceRevision'
-import { createMessageBindingDraft } from '@localixai/mini-app-sdk/ui/message-binding-drag'
 import { platformCapabilities } from '@/shared/lib/platformCapabilities'
 import { registerUiTarget } from '@/shared/lib/uiTargetRegistry'
 import { useProblemReport } from '@/shared/ui/problem-report'
@@ -177,8 +176,6 @@ export function useVaultWorkspace(requestedKey?: string) {
     setSelectedKey(saved.key)
   }
 
-  const bindingFor = (item: SecretMeta) =>
-    createMessageBindingDraft('resource', vaultItemResourceUri(item.key), item.label)
   const loadFailed = !loading && items.length === 0 && error !== null
   const problem = useProblemReport(
     error
@@ -207,7 +204,6 @@ export function useVaultWorkspace(requestedKey?: string) {
     activity,
     beginDelete,
     bindTarget,
-    bindingFor,
     bindingsByKey,
     confirmDelete,
     copied,

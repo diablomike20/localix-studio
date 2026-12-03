@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { miniAppCommandBus, type MiniAppCommandFrame } from './commands'
 
 const frame = (over: Partial<MiniAppCommandFrame> = {}): MiniAppCommandFrame => ({
-  sessionId: 's-1',
+  projectId: 's-1',
   miniApp: 'sample-mini-app',
   channel: 'chart',
   payload: { action: 'open' },
@@ -14,17 +14,17 @@ const frame = (over: Partial<MiniAppCommandFrame> = {}): MiniAppCommandFrame => 
 afterEach(() => miniAppCommandBus._clearApplied())
 
 describe('miniAppCommandBus — the typed mini-app.command dispatcher', () => {
-  test('routes by (mini app, channel) and carries sessionId + active through', () => {
-    const seen: Array<{ sessionId: string; active: boolean; payload: unknown }> = []
+  test('routes by (mini app, channel) and carries projectId + active through', () => {
+    const seen: Array<{ projectId: string; active: boolean; payload: unknown }> = []
     const unsub = miniAppCommandBus.register('sample-mini-app', 'chart', (e) =>
-      seen.push({ sessionId: e.sessionId, active: e.active, payload: e.payload }),
+      seen.push({ projectId: e.projectId, active: e.active, payload: e.payload }),
     )
     try {
       miniAppCommandBus.publish(frame({ payload: { x: 1 } }), true)
       miniAppCommandBus.publish(frame({ payload: { x: 2 } }), false)
       expect(seen).toEqual([
-        { sessionId: 's-1', active: true, payload: { x: 1 } },
-        { sessionId: 's-1', active: false, payload: { x: 2 } },
+        { projectId: 's-1', active: true, payload: { x: 1 } },
+        { projectId: 's-1', active: false, payload: { x: 2 } },
       ])
     } finally {
       unsub()

@@ -25,7 +25,7 @@ test('applying, editing and resetting a preset keep persisted identity and runti
         keymapPreset: 'windsurf',
         keybindings: presetOverrides('windsurf', 'windows'),
       },
-      agentSettings: {},
+      editorSettings: {},
     },
   })
   function Harness() {

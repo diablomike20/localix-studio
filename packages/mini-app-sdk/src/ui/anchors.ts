@@ -20,15 +20,6 @@ export interface UiAnchorWorkItem {
   id: string
   title: string
   payload?: Record<string, unknown>
-  /**
-   * The chat session a session-scoped tab belongs to. A tool knows its session
-   * (`context.session.id`) and puts it in the URI; the anchor that resolves the URI returns it
-   * here. Without it the tab opens in the chat the navigation was started FROM (the transcript or
-   * tab the link was followed in) — never in whichever chat happens to be on screen, which once
-   * put a board a tool opened for chat A into chat B. With neither, a session kind does not open.
-   * Ignored for a global kind.
-   */
-  session?: string
 }
 
 /**
@@ -43,21 +34,9 @@ export interface UiAnchorWorkItemFocus {
   id: string
 }
 
-/** Navigate to an existing chat session through the host router. */
-export interface UiAnchorSession {
-  kind: 'session'
-  sessionId: string
-}
-
 export interface UiAnchorProject {
   kind: 'project'
   projectId: string
-}
-
-export interface UiAnchorMessage {
-  kind: 'message'
-  sessionId: string
-  messageId?: string
 }
 
 /**
@@ -67,8 +46,8 @@ export interface UiAnchorMessage {
  */
 export interface UiAnchorFile {
   kind: 'file'
-  /** The chat whose workspace the file opens in; else the chat the navigation started from. */
-  session?: string
+  /** The project whose folder the file opens in; else the project the navigation started from. */
+  project?: string
   path: string
   line?: number
   column?: number
@@ -88,7 +67,7 @@ export interface UiAnchorSettings {
   anchor?: string
   /** Optional stable entry id for nested settings surfaces. */
   entryId?: string
-  /** Exact capability scope: empty means sessions without a project. */
+  /** Exact capability scope: empty means the global scope. */
   scope?: string
 }
 
@@ -102,7 +81,8 @@ export type UiAnchorInspector =
   | {
       kind: 'inspector'
       target: 'terminal'
-      sessionId?: string
+      /** The project whose terminals the pane joins; else the project on screen. */
+      projectId?: string
       terminalMode?: 'reuse' | 'new'
       /**
        * Program to run in the pane instead of an interactive shell — a terminal PROFILE.
@@ -120,16 +100,6 @@ export type UiAnchorInspector =
       /** Tab title for a command pane; without it the tab would be named after a shell it is not. */
       title?: string
     }
-  | {
-      kind: 'inspector'
-      target: 'message-replay'
-      sessionId: string
-      messageId: string
-    }
-  | {
-      kind: 'inspector'
-      target: 'stats'
-    }
 
 export interface UiAnchorCommand {
   kind: 'command'
@@ -139,13 +109,6 @@ export interface UiAnchorCommand {
    * Commands never parse a URI themselves and must not accept unvalidated URL data.
    */
   params?: Readonly<Record<string, UiAnchorOverlayParam>>
-}
-
-export interface UiAnchorModelPicker {
-  kind: 'model-picker'
-  sessionId?: string
-  query?: string
-  providerId?: string
 }
 
 export type UiAnchorOverlayParam = string | number | boolean | readonly string[]
@@ -241,15 +204,12 @@ export function isUiNavigationOutput(value: unknown): value is UiNavigationOutpu
 export type UiAnchorOpenResult =
   | UiAnchorWorkItem
   | UiAnchorWorkItemFocus
-  | UiAnchorSession
   | UiAnchorProject
-  | UiAnchorMessage
   | UiAnchorFile
   | UiAnchorRailSection
   | UiAnchorSettings
   | UiAnchorInspector
   | UiAnchorCommand
-  | UiAnchorModelPicker
   | UiAnchorOverlay
 
 /**

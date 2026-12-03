@@ -62,7 +62,7 @@ function toRow(userId: string, entry: EntryBody, seq: number) {
     title: entry.title,
     body: entry.body ?? null,
     origin_json: JSON.stringify(origin),
-    session_id: origin.kind === 'application' ? null : origin.sessionId,
+    project_id: origin.kind === 'application' ? null : origin.projectId,
     actions_json: entry.actions?.length ? JSON.stringify(entry.actions) : null,
     trace_json: entry.trace?.length ? JSON.stringify(entry.trace) : null,
     is_condition: entry.condition ? 1 : 0,
@@ -122,23 +122,12 @@ export function createNotificationRepository(db: Kysely<AppDatabase>) {
       return rows.map(toEntry)
     },
 
-    /** Every chat the inbox holds rows about (the session-residue reconcile). */
-    async sessionsWithRows(): Promise<Array<{ userId: string; sessionId: string }>> {
-      const rows = await db
-        .selectFrom('notification_inbox')
-        .select(['user_id', 'session_id'])
-        .distinct()
-        .where('session_id', 'is not', null)
-        .execute()
-      return rows.map((row) => ({ userId: row.user_id, sessionId: row.session_id! }))
-    },
-
-    async keysOfSession(trx: Db, userId: string, sessionId: string): Promise<string[]> {
+    async keysOfProject(trx: Db, userId: string, projectId: string): Promise<string[]> {
       const rows = await trx
         .selectFrom('notification_inbox')
         .select('subject_key')
         .where('user_id', '=', userId)
-        .where('session_id', '=', sessionId)
+        .where('project_id', '=', projectId)
         .execute()
       return rows.map((row) => row.subject_key)
     },

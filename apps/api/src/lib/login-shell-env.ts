@@ -5,7 +5,6 @@ import { join } from 'node:path'
 
 import { withoutAppImageEnv } from './appimage-env'
 import { probeShellEnv, probeShellEnvSync } from './login-shell-probe'
-import { appendToPath } from './path-append'
 import { CACHE_VERSION, readSnapshot, setSnapshotFile, writeSnapshot } from './login-shell-snapshot'
 
 /**
@@ -229,43 +228,30 @@ export function __resetLoginShellEnvCache(file?: string): void {
  * PORT/HOST/LOCALIX_*) → login env (authoritative for PATH + every stack's vars,
  * so it WINS over the bare GUI values) → caller `overrides`.
  *
- * `extraPath` (applied LAST) is APPENDED to the resolved PATH — the seam for an
- * enabled plugin's `bin/`. Appended, as Claude Code does, so a plugin adds commands
- * but never shadows the user's own (`git`, `node`). It composes with the login PATH
- * rather than replacing it (an `overrides.PATH` would clobber).
- *
  * Under an AppImage the result is stripped of what the AppImage runtime injected for the
  * BUNDLED libraries (`lib/appimage-env.ts`) — last, so no source can put it back.
  */
-export function childEnv(overrides?: NodeJS.ProcessEnv, extraPath?: string[]): NodeJS.ProcessEnv {
+export function childEnv(overrides?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const login = resolveLoginEnv()
   const merged: NodeJS.ProcessEnv = login
     ? { ...process.env, ...login, ...overrides }
     : { ...process.env, ...overrides }
-  if (extraPath?.length) merged.PATH = appendToPath(merged.PATH, extraPath)
   return withoutAppImageEnv(merged)
 }
 
 /**
  * `childEnv` plus the non-interactive overlay for UNATTENDED command execution
- * (the agent's bash tool has no TTY): make scaffolders/git fail fast instead of
- * blocking forever on a prompt no human will answer. `overrides` still win and
- * `extraPath` is appended to the final PATH.
+ * (a git call or a file listing has no TTY): make git and package managers fail fast
+ * instead of blocking forever on a prompt no human will answer. `overrides` still win.
  */
-export function childEnvNonInteractive(
-  overrides?: NodeJS.ProcessEnv,
-  extraPath?: string[],
-): NodeJS.ProcessEnv {
-  return childEnv(
-    {
-      CI: '1',
-      npm_config_yes: 'true',
-      GIT_TERMINAL_PROMPT: '0',
-      GIT_ASKPASS: '',
-      ...overrides,
-    },
-    extraPath,
-  )
+export function childEnvNonInteractive(overrides?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return childEnv({
+    CI: '1',
+    npm_config_yes: 'true',
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_ASKPASS: '',
+    ...overrides,
+  })
 }
 
 /**

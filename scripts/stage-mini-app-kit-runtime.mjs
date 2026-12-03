@@ -34,9 +34,6 @@ export const KIT_TESTING_MODULES = {
   '@localixai/kit/testing/lent-components': 'apps/ui/src/app/kit/testing/lent-components.ts',
   '@localixai/kit/testing/host-runtime': 'apps/ui/src/app/kit/testing/host-runtime.ts',
   '@localixai/kit/testing/dom': 'packages/kit/src/testing/dom.ts',
-  // The host's checks of a context provider's contributions (latency, size, shape).
-  '@localixai/kit/testing/context-contract':
-    'apps/api/src/features/context-fabric/testing/mini-app-contract-kit.ts',
 }
 
 /**

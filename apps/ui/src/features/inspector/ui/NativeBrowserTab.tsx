@@ -8,7 +8,6 @@ import { useNativeBrowserPage } from './useNativeBrowserPage'
 import { useNativePageEvents } from './useNativePageEvents'
 import { usePreviewViewport } from './usePreviewViewport'
 import { addressDestination } from '../model/browserUrl'
-import { usePersonActions } from '../model/personActions'
 import { usePreviewStore } from '../model/previewStore'
 import type { PreviewEntry } from '../model/preview'
 
@@ -31,13 +30,13 @@ function reportTo(title: string) {
 
 /** A platform WebKit/WebView2 page. Websites never receive the main app's Tauri capability. */
 export function NativeBrowserTab({
-  sessionId,
+  projectId,
   tab,
   active,
   onOpenElsewhere,
 }: {
   /** The chat whose Browser holds this tab — its navigations and popups stay in that strip. */
-  sessionId: string
+  projectId: string
   tab: PreviewEntry
   active: boolean
   /** Open an address this tab's engine does not serve, where a fresh tab for it would go. */
@@ -66,7 +65,7 @@ export function NativeBrowserTab({
   })
   // The frame size is remembered on this tab of this chat's strip, like a framed preview's.
   const { viewport, changeViewport } = usePreviewViewport({
-    sessionId,
+    projectId,
     previewId: tab.previewId,
     initialViewport: tab.viewport,
     backgroundHost: false,
@@ -89,8 +88,7 @@ export function NativeBrowserTab({
       onOpenElsewhere(url)
       return
     }
-    usePersonActions.getState().navigated(sessionId, tab, url)
-    updateTab(sessionId, tab.previewId, { url, title: undefined })
+    updateTab(projectId, tab.previewId, { url, title: undefined })
     void invoke?.('browser_navigate', { tabId: tab.previewId, url }).catch(
       reportTo('Could not open the address'),
     )

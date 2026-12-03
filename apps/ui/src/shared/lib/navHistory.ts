@@ -15,7 +15,7 @@
 export interface NavLocation {
   /** The chat the file was opened in. Without it, stepping back reopened the file in whichever
    *  chat was on screen — another workspace, possibly another directory. */
-  sessionId: string
+  projectId: string
   path: string
   /** 1-indexed line, or undefined when the file was opened without a target line. */
   line?: number
@@ -37,7 +37,7 @@ export function emptyNav(): NavState {
 }
 
 export function sameLocation(a: NavLocation, b: NavLocation): boolean {
-  return a.sessionId === b.sessionId && a.path === b.path && a.line === b.line
+  return a.projectId === b.projectId && a.path === b.path && a.line === b.line
 }
 
 /**

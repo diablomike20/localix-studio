@@ -8,15 +8,13 @@ import type { MiniAppProblem } from '@localixai/mini-app-sdk/backend'
 const TEST_HOME = join(tmpdir(), 'localix-mini-app-problem-home')
 
 /**
- * The hook-only problem channel. Two facts are worth pinning because both were the
- * point of the design: the mini app NAME is bound by the host (a mini app can only ever
- * speak as itself), and the session is NOT bound — the context is cached per scope and
- * shared by a parent run and its children, so the caller states which chat it means.
+ * The problem channel. The fact worth pinning is the point of the design: the mini app NAME is
+ * bound by the host, so a mini app can only ever speak as itself.
  */
 describe('ctx.reportProblem', () => {
-  const problem: MiniAppProblem = { sessionId: 's1', message: 'It broke', detail: 'raw' }
+  const problem: MiniAppProblem = { source: 'webhook', message: 'It broke', detail: 'raw' }
 
-  it('binds the mini app name and passes the session through untouched', () => {
+  it('binds the mini app name and passes the problem through untouched', () => {
     const seen: Array<[string, MiniAppProblem]> = []
     const ctx = makeContext(
       'acme-notifier',

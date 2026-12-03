@@ -22,7 +22,7 @@ import type { PendingDelete, SelectMods } from './useFileTree'
 type Selection = Map<string, 'file' | 'dir'>
 
 type UseTreeSelectionOptions = {
-  sessionId: string | null
+  projectId: string | null
   pendingDelete: PendingDelete[] | null
   deletePermanent: boolean
   selected: Selection
@@ -38,7 +38,7 @@ type UseTreeSelectionOptions = {
 }
 
 export function useTreeSelection({
-  sessionId,
+  projectId,
   pendingDelete,
   deletePermanent,
   selected,
@@ -113,7 +113,7 @@ export function useTreeSelection({
   )
 
   const confirmDelete = useCallback(async () => {
-    if (!sessionId || !pendingDelete || !ownsSession() || deleteInFlightRef.current) return
+    if (!projectId || !pendingDelete || !ownsSession() || deleteInFlightRef.current) return
     deleteInFlightRef.current = true
     const targets = pendingDelete
     const permanent = deletePermanent
@@ -124,7 +124,7 @@ export function useTreeSelection({
       const results = await Promise.allSettled(
         targets.map(async (target) => ({
           target,
-          response: await backendClient.deleteFileEntry(sessionId, target.path, { permanent }),
+          response: await backendClient.deleteFileEntry(projectId, target.path, { permanent }),
         })),
       )
       if (!ownsSession()) return
@@ -175,18 +175,18 @@ export function useTreeSelection({
     } finally {
       deleteInFlightRef.current = false
     }
-  }, [sessionId, pendingDelete, deletePermanent, ownsSession, reloadDir, toastUndo])
+  }, [projectId, pendingDelete, deletePermanent, ownsSession, reloadDir, toastUndo])
 
   // Duplicate a tree entry in place (server copies it into its own folder with an
   // auto-incremented name) and refresh that folder.
   const duplicate = useCallback(
     async (row: VisibleRow) => {
-      if (!sessionId || !ownsSession()) return
+      if (!projectId || !ownsSession()) return
       try {
-        const res = await backendClient.duplicateFileEntry(sessionId, row.path)
+        const res = await backendClient.duplicateFileEntry(projectId, row.path)
         if (!ownsSession()) return
         await reloadDir(dirname(row.path))
-        if (res.type === 'file' && ownsSession()) openFileInGrid({ sessionId, path: res.path })
+        if (res.type === 'file' && ownsSession()) openFileInGrid({ projectId, path: res.path })
       } catch (e) {
         if (ownsSession())
           toast.error(`Could not duplicate “${row.name}”`, {
@@ -194,7 +194,7 @@ export function useTreeSelection({
           })
       }
     },
-    [sessionId, ownsSession, reloadDir],
+    [projectId, ownsSession, reloadDir],
   )
 
   return { clearSelection, selectRow, requestDelete, confirmDelete, duplicate }

@@ -7,8 +7,8 @@ export interface TerminalSessionInfo {
   createdAt: number
   /** The one-shot command this pane runs, when agent-launched (vs an interactive shell). */
   command?: string
-  /** The chat session this pane is bound to, so it can be reaped when that session is deleted. */
-  chatSessionId?: string | null
+  /** The project this pane is bound to, so it can be reaped when that project is deleted. */
+  projectId?: string | null
   /** The dev-server URL this job advertised in its output, once detected (content-
    *  based, never from the command). Lets the UI offer "Open preview" on the job and
    *  the agent lazily auto-open it. Undefined until/unless a localhost URL is seen. */
@@ -33,7 +33,7 @@ export interface TerminalSessionOptions {
   /** One-shot command to run instead of an interactive shell (agent task panes). */
   command?: string
   /** Chat session this pane belongs to (reaped on that session's deletion). */
-  chatSessionId?: string | null
+  projectId?: string | null
   /** Shell to run (interactive panes) — resolved with shell integration. */
   shell?: string
   /** Extra shell argv (e.g. `--rcfile`) from shell integration. */
@@ -47,4 +47,19 @@ export interface TerminalSessionOptions {
    * learn a takeover or a served URL was the client's registry poll, seconds late.
    */
   onStateChange?: (id: string) => void
+}
+
+/**
+ * A rendered view of the terminal's VISIBLE screen: the grid as a person sees it, produced by a
+ * headless VT emulator, so a full-screen program (vim, htop, an arrow menu) can be read as text.
+ */
+export interface ScreenSnapshot {
+  /** Visible rows joined with '\n' (trailing blank rows trimmed). */
+  text: string
+  /** Cursor position within the viewport (0-indexed). */
+  cursor: { row: number; col: number }
+  cols: number
+  rows: number
+  /** DECCKM: arrows must use SS3 sequences while the foreground app enables this mode. */
+  applicationCursorKeys?: boolean
 }

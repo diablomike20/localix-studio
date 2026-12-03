@@ -5,12 +5,10 @@
  */
 import { useEffect, useMemo, type RefObject } from 'react'
 import { applyTextEdits, textDigest } from '@localixai/api/lsp-edits'
-import { snippetMessageBindingDraft, type PublishMessageContext } from '@localixai/mini-app-sdk/ui'
-import { useChatStore } from '@/entities/chat/model/store'
+import { useProjectDiagnostics } from '@/entities/project'
 import { useGridStore } from '@/entities/workspace-grid/model'
 import type { EditorDiagnostic, EditorTextSelection } from '@/shared/ui/code-editor/CodeEditor'
-import { editorStateMessageBinding } from '../model/editorStateContext'
-import { fileSelectionMessageBinding } from '../model/selectionContext'
+import { publishActiveEditor, releaseActiveEditor } from '@/shared/lib/chatEditorContext'
 import { toEditorDiagnostic } from './fileTabHelpers'
 import type { FormatOnSaveRunner } from './useFileEditor'
 import type { useFileLsp } from './useFileLsp'
@@ -27,17 +25,14 @@ export function useTabDirtyMark(itemId: string | undefined, dirty: boolean): voi
   }, [itemId, dirty])
 }
 
-/** Live LSP diagnostics for the open file, delivered via the `lsp.diagnostics` firehose event
- *  into the session store (keyed by the resolved absolute path). */
+/** Live LSP diagnostics for the open file, as the workspace stream delivers them (keyed by the
+ *  resolved absolute path). */
 export function useFileDiagnostics(
-  sessionId: string,
+  projectId: string,
   editPath: string | null | undefined,
 ): EditorDiagnostic[] {
-  const rawDiagnostics = useChatStore((s) => {
-    if (!editPath) return undefined
-    const sess = s.allSessions.find((x) => x.id === sessionId)
-    return sess?.lspDiagnostics[editPath]
-  })
+  const byFile = useProjectDiagnostics(projectId)
+  const rawDiagnostics = editPath ? byFile?.[editPath] : undefined
   return useMemo<EditorDiagnostic[]>(
     () => (rawDiagnostics ? rawDiagnostics.map(toEditorDiagnostic) : []),
     [rawDiagnostics],
@@ -72,77 +67,37 @@ export function useFormatOnSaveRunner(
   }, [enabled, formatSource, runnerRef])
 }
 
-interface EditorMessageContextInput {
-  publishMessageContext?: PublishMessageContext
+interface ActiveEditorInput {
+  /** The tab is the one on screen in its group. */
+  visible: boolean
   editPath: string | null | undefined
-  path: string
-  buffer: string
-  dirty: boolean
   language: string
-  caretLine: number | null
-  diagnostics: EditorDiagnostic[]
   selection: EditorTextSelection | null
 }
 
 /**
- * A non-empty selection is the strongest live meaning of an editable tab: publish exactly those
- * bytes plus coordinates. Clearing it restores the dirty buffer snapshot (when needed) or the
- * tab's static saved-file binding.
- *
- * Beside whichever of those applies rides the editor state — the caret line and what the
- * language server reports (`editorStateContext.ts`) — so "fix this" names a line and the errors
- * on screen reach the agent without it re-deriving them. Keyed on the caret LINE: column moves
- * would republish on every arrow key for no change in meaning.
+ * The visible file tab is the chat's active editor: the shared chat's composer offers it, and the
+ * selected lines, as context (`activeEditorBus`). Released when the tab hides or closes.
  */
-export function useEditorMessageContext({
-  publishMessageContext,
+export function useActiveEditorContext({
+  visible,
   editPath,
-  path,
-  buffer,
-  dirty,
   language,
-  caretLine,
-  diagnostics,
   selection,
-}: EditorMessageContextInput): void {
-  const editorState = useMemo(
-    () =>
-      editPath
-        ? editorStateMessageBinding({ path: editPath, cursorLine: caretLine, diagnostics })
-        : null,
-    [editPath, caretLine, diagnostics],
-  )
+}: ActiveEditorInput): void {
+  const start = selection?.startLine ?? null
+  const end = selection?.endLine ?? null
   useEffect(() => {
-    if (!publishMessageContext) return
-    const state = editorState ? [editorState] : []
-    if (selection && editPath) {
-      publishMessageContext({
-        strategy: 'replace',
-        bindings: [
-          fileSelectionMessageBinding({
-            ...selection,
-            path: editPath,
-            language,
-          }),
-          ...state,
-        ],
-      })
-      return
-    }
-    if (dirty) {
-      publishMessageContext({
-        strategy: 'replace',
-        bindings: [
-          snippetMessageBindingDraft({
-            label: `Unsaved buffer · ${path}`,
-            content: buffer,
-            language,
-          }),
-          ...state,
-        ],
-      })
-      return
-    }
-    publishMessageContext(state.length > 0 ? { strategy: 'append', bindings: state } : null)
-  }, [buffer, dirty, editPath, editorState, language, path, publishMessageContext, selection])
+    if (!visible || !editPath) return
+    publishActiveEditor({
+      path: editPath,
+      label: editPath.split('/').pop() || editPath,
+      language,
+      selection: start !== null && end !== null ? { start, end } : null,
+    })
+  }, [visible, editPath, language, start, end])
+  useEffect(() => {
+    if (!visible || !editPath) return
+    return () => releaseActiveEditor(editPath)
+  }, [visible, editPath])
 }

@@ -39,6 +39,9 @@ async function loadAppSurfaces(): Promise<
   )
 }
 
+/** Locations whose target is live state (an open tab's id), so no sample argument can build them. */
+const LIVE_TARGET_ONLY = new Set(['work-item.focus'])
+
 function sampleValue(definition: UiLocationParamDefinition): string | string[] | boolean | number {
   if (definition.type === 'boolean') return true
   if (definition.type === 'integer') return definition.minimum ?? 1
@@ -104,11 +107,8 @@ describe('UI surface discovery architecture', () => {
 
     for (const { path, surface } of locations) {
       const uri = registry.build(surface.id, buildableArgs(surface.params))
-      if (surface.agent?.availability === 'runtime') {
+      if (LIVE_TARGET_ONLY.has(surface.id)) {
         expect(uri, `${path} must fail closed without its live runtime target`).toBeNull()
-        expect(registry.list().find((entry) => entry.id === surface.id)?.agent?.availability).toBe(
-          'runtime',
-        )
         continue
       }
       expect(uri, `${path} must build with representative arguments`).not.toBeNull()
@@ -116,25 +116,17 @@ describe('UI surface discovery architecture', () => {
       expect(resolved, `${path} must resolve its own canonical URI`).not.toBeNull()
       expect(resolved?.descriptor.id).toBe(surface.id)
       expect(resolved?.descriptor.effect).toBe('read')
-      expect(resolved?.descriptor.agent?.description).toBeTruthy()
       expect(resolved?.target.kind).toBeTruthy()
       expect(resolved?.presentation.label.trim()).toBeTruthy()
     }
-    expect(registry.list({ exposure: 'agent' }).every((entry) => entry.effect === 'read')).toBe(
-      true,
+    expect(registry.list().find((entry) => entry.uri === 'localix://ui/settings/root')?.title).toBe(
+      'Settings',
     )
     expect(
-      registry
-        .list({ exposure: 'agent' })
-        .find((entry) => entry.uri === 'localix://ui/settings/root')?.title,
-    ).toBe('Settings')
-    expect(
-      registry
-        .list({ exposure: 'agent' })
-        .find((entry) => entry.uri === 'localix://ui/settings/permissions'),
+      registry.list().find((entry) => entry.uri === 'localix://ui/settings/system'),
     ).toMatchObject({
-      id: 'settings.permissions.open',
-      title: 'Permissions',
+      id: 'settings.system.open',
+      title: 'System settings',
     })
   })
 

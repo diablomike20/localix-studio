@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { makeListing } from '@localixai/store/testing'
 
-import { listingSignals, staticScore } from './ranking'
+import { staticScore } from './ranking'
 
 const NOW = Date.parse('2026-10-25T00:00:00Z')
 const day = 24 * 60 * 60 * 1000
@@ -56,17 +56,5 @@ describe('a listing’s static score', () => {
   test('an empty entry sinks, but is never hidden', () => {
     const named = makeListing({ id: 'n', summary: '', tags: [], category: 'Other' })
     expect(staticScore(named, { now: NOW })).toBeCloseTo(0.35 * 0.6)
-  })
-})
-
-describe('what a listing is about, for the open project to match', () => {
-  test('its name, tags, category and components, as whole lowercase words', () => {
-    const lsp = makeListing({
-      id: 'ts-lsp',
-      name: 'typescript-lsp',
-      tags: ['TypeScript', 'Language server'],
-      components: [{ kind: 'lsp-server', name: 'vtsls' }],
-    })
-    expect(listingSignals(lsp)).toBe(' typescript lsp language server vtsls ')
   })
 })

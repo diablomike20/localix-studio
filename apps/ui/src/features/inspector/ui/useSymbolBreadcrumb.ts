@@ -23,7 +23,7 @@ export interface SymbolBreadcrumb {
  * the enclosing-symbol chain.
  */
 export function useSymbolBreadcrumb(
-  sessionId: string | null | undefined,
+  projectId: string | null | undefined,
   editPath: string,
   reloadKey: string,
   buffer: string,
@@ -38,11 +38,11 @@ export function useSymbolBreadcrumb(
   // useFileEditor sends didChange after 150ms. Let that sync enter the backend queue first so
   // unsaved edits cannot leave breadcrumb destinations on old lines. reloadKey changes on each
   // successful save → re-derive symbols against the saved file. A hidden tab keeps its outline.
-  const hasFile = !!sessionId && !!editPath
-  useDebouncedQuery([workItemVisible, sessionId, editPath, reloadKey, buffer], debounceMs, {
+  const hasFile = !!projectId && !!editPath
+  useDebouncedQuery([workItemVisible, projectId, editPath, reloadKey, buffer], debounceMs, {
     run:
       hasFile && workItemVisible
-        ? () => backendClient.lspDocumentSymbols(sessionId, editPath)
+        ? () => backendClient.lspDocumentSymbols(projectId, editPath)
         : null,
     onIdle: hasFile ? undefined : () => setDocSymbols([]),
     onResult: setDocSymbols,

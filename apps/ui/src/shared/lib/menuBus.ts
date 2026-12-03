@@ -9,7 +9,7 @@ import { createEventChannel } from './eventChannel'
  * which forwards the menu id here. The page that owns the workspace actions
  * (`ChatPage`) subscribes and dispatches each id to the matching action.
  *
- * Mirrors {@link chatChromeBus}/{@link explorerBus}: coordination through `shared`
+ * Mirrors {@link projectSwitcherBus}/{@link explorerBus}: coordination through `shared`
  * keeps the dependency arrow one-directional (shell hook → shared ← page) instead
  * of threading callbacks through the router. The command ids are a small string
  * contract shared with the Rust menu builder (see `desktop-tauri/src/lib.rs`).
@@ -17,6 +17,7 @@ import { createEventChannel } from './eventChannel'
 
 /** Native-menu command ids the shell forwards. Keep in sync with `lib.rs`. */
 export type MenuCommand =
+  | 'new_chat'
   | 'open_project'
   | 'open_file'
   | 'new_file'
@@ -26,7 +27,6 @@ export type MenuCommand =
   | 'toggle_sidebar'
   | 'toggle_terminal'
   | 'new_terminal'
-  | 'view_stats'
   | 'help_shortcuts'
   | 'help_diagnostics'
 

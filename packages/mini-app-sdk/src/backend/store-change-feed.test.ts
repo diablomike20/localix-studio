@@ -22,7 +22,7 @@ test('one store feed proves native coverage, batches writes and disk edits, and 
   }
   const feed = createStoreChangeFeed({
     miniApp: 'game',
-    resolveDir: async (user, session) => (user === 'owner' && session === 's' ? '/scope' : null),
+    resolveDir: async (user, project) => (user === 'owner' && project === 's' ? '/scope' : null),
     subscribeWrites: (listener) => {
       write = listener
       return () => {
@@ -34,11 +34,11 @@ test('one store feed proves native coverage, batches writes and disk edits, and 
   })
   const frames: StoreFrame[] = []
   const contribution = feed.wsFrames[0]!
-  const handle = contribution.start({ sessionId: 's' }, (json) => frames.push(JSON.parse(json)), {
+  const handle = contribution.start({ projectId: 's' }, (json) => frames.push(JSON.parse(json)), {
     userId: 'owner',
   })
   await tick()
-  expect(frames).toContainEqual({ miniApp: 'game', sessionId: 's', live: true })
+  expect(frames).toContainEqual({ miniApp: 'game', projectId: 's', live: true })
   expect(frames.filter((frame) => frame.live === undefined)).toHaveLength(1)
   write('/other/a.json')
   await tick()
@@ -50,7 +50,7 @@ test('one store feed proves native coverage, batches writes and disk edits, and 
   expect(frames.filter((frame) => frame.live === undefined)).toHaveLength(2)
   fail()
   await tick()
-  expect(frames).toContainEqual({ miniApp: 'game', sessionId: 's', live: false })
+  expect(frames).toContainEqual({ miniApp: 'game', projectId: 's', live: false })
   contribution.stop(handle)
   expect(releases).toBe(2)
   const count = frames.length
@@ -73,11 +73,11 @@ test('an unauthorized scope or absent native watcher never claims full live cove
     windowMs: 0,
   })
   const source = feed.wsFrames[0]!
-  source.start({ sessionId: 's' }, (json) => frames.push(JSON.parse(json)), { userId: 'other' })
+  source.start({ projectId: 's' }, (json) => frames.push(JSON.parse(json)), { userId: 'other' })
   await tick()
   expect(subscriptions).toBe(0)
-  expect(frames).toEqual([{ miniApp: 'game', sessionId: 's', live: false }])
-  source.start({ sessionId: 's' }, (json) => frames.push(JSON.parse(json)), { userId: 'owner' })
+  expect(frames).toEqual([{ miniApp: 'game', projectId: 's', live: false }])
+  source.start({ projectId: 's' }, (json) => frames.push(JSON.parse(json)), { userId: 'owner' })
   await tick()
   expect(subscriptions).toBe(1)
   expect(frames.some((frame) => frame.live === true)).toBe(false)

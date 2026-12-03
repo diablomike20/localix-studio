@@ -4,27 +4,19 @@
 // scenarios seeded into it, the window captured with the desktop around it, as Localix Terminal's
 // are); the WebP are the window's inside alone, for a page that wants that.
 //
-// On a FRESH capture root (LOCALIX_CAPTURE_ROOT), before `bun run screenshots:seed`:
-//   bun scripts/screenshots/landing.mjs --pick-model
-// picks the isolated placeholder connection once, so every chat the seed makes is born on a model
-// (a composer that shows a model, not "Connect a provider", and no "now on" rows in a transcript).
-// A session's route is decided at its birth, so this has to come first. Then:
+// On a fresh capture root, run `bun run screenshots:seed` first. Then:
 //   bun scripts/screenshots/landing.mjs            capture, then write the WebP files
 //   bun scripts/screenshots/landing.mjs --grep x   only the keys matching x
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
-import { seedAgentCommand } from './agent-command.mjs'
-import { api, captureRoot, repoRoot, verifyDemoRuntime } from './runtime.mjs'
+import { captureRoot, fixtureFile, repoRoot, verifyDemoRuntime } from './runtime.mjs'
 import { ensureFixtureService } from './fixture-service.mjs'
-import { fixtureFile } from './runtime.mjs'
 
 /** Each homepage card's capture: a key of `plan.mjs`, and the file name the landing serves. */
 export const LANDING_SHOTS = {
-  'providers/model-browser': 'models',
   'browser/agent-preview': 'workspace',
   'editor/completion': 'editor',
-  'chat/agent-card-live': 'subagents',
   'store/search-wide': 'store',
 }
 
@@ -39,14 +31,6 @@ const grep = process.argv.includes('--grep')
   ? process.argv[process.argv.indexOf('--grep') + 1]
   : null
 const keys = Object.keys(LANDING_SHOTS).filter((key) => !grep || key.includes(grep))
-
-if (process.argv.includes('--pick-model')) {
-  // A chat of its own whose pick becomes the agent's most recent one: what new chats start on.
-  const session = await api('/sessions', { title: 'Model pick' })
-  await seedAgentCommand({ sessionId: session.id })
-  console.log('Picked the placeholder model; now run bun run screenshots:seed.')
-  process.exit(0)
-}
 
 const runRoot = path.join(captureRoot, 'landing', new Date().toISOString().replace(/[:.]/g, '-'))
 const fixture = JSON.parse(await fs.readFile(fixtureFile, 'utf8'))

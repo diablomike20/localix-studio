@@ -47,7 +47,7 @@ describe('optimistic ops', () => {
     seedNotificationsForTests([
       {
         id: 'a',
-        topic: 'run.completed',
+        topic: 'terminal.finished',
         category: 'agent',
         severity: 'success',
         title: 'Done',
@@ -72,7 +72,7 @@ describe('optimistic ops', () => {
     seedNotificationsForTests([
       {
         id: 'done',
-        topic: 'run.completed',
+        topic: 'terminal.finished',
         category: 'agent',
         severity: 'success',
         title: 'Done',

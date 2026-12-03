@@ -13,10 +13,10 @@ export function createStatusPublisher(publish: LspServiceDeps['publishStatus']) 
     if (!publish) return
     const payload = JSON.stringify(states)
     for (const doc of docs) {
-      const session = `${doc.userId}\n${doc.sessionId}`
+      const session = `${doc.userId}\n${doc.projectId}`
       if (last.get(session) === payload) continue
       last.set(session, payload)
-      publish(doc.userId, doc.sessionId, states)
+      publish(doc.userId, doc.projectId, states)
     }
   }
 }

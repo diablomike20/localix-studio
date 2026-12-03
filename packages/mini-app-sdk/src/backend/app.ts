@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono'
 import type { z } from 'zod'
-import type { AgentTool } from '@localixai/agent/agents'
+import type { AgentTool } from './agent-tool'
 import { changeSchema, openCollection, type Collection, type CollectionSpec } from './collection'
 import type { MiniAppContext } from './context'
 import { jsonBody, jsonError, type MiniAppRouteContext } from './http'
@@ -31,7 +31,7 @@ export interface MiniApp {
   /**
    * What `register(ctx)` returns. `routes` adds the app's own routes beside the collections'
    * (mounted at the same path); `backend` adds fields of the backend subsystem, such as
-   * `resourceProvider` or `contextProviders`.
+   * `searchProvider` or `wsFrames`.
    */
   registration(parts?: {
     tools?: AgentTool[]
@@ -53,17 +53,17 @@ export function createMiniApp(ctx: MiniAppContext): MiniApp {
       return collection
     },
     registration(parts = {}) {
-      const scoped = (scope: 'app' | 'chat') =>
+      const scoped = (scope: 'app' | 'project') =>
         collections.some((c) => (c.spec.scope ?? 'app') === scope)
-      // One feed for every collection: a write under the app's folder, or a chat's, nudges the
+      // One feed for every collection: a write under the app's folder, or a project's, nudges the
       // views open on that scope. The views re-read; a frame never carries the state (P11).
       const feed = createJsonStoreFeed({
         miniApp: ctx.miniAppName,
         watchPath: ctx.watchPath ?? ctx.host?.watchPath,
-        resolveDir: async (userId, sessionId) => {
-          if (sessionId === null) return scoped('app') ? ctx.dataDir : null
-          if (!scoped('chat') || !ctx.sessionStorage) return null
-          return ctx.sessionStorage.resolveDataDir(userId, sessionId)
+        resolveDir: async (userId, projectId) => {
+          if (projectId === null) return scoped('app') ? ctx.dataDir : null
+          if (!scoped('project') || !ctx.projectStorage) return null
+          return ctx.projectStorage.resolveDataDir(userId, projectId)
         },
       })
       const app = new Hono<MiniAppRouteContext>()
@@ -90,38 +90,38 @@ export function createMiniApp(ctx: MiniAppContext): MiniApp {
  */
 function mountCollection(app: Hono<MiniAppRouteContext>, collection: AnyCollection): void {
   const { name, input } = collection.spec
-  const chat = collection.spec.scope === 'chat'
+  const perProject = collection.spec.scope === 'project'
   const where = (c: Context<MiniAppRouteContext>) => ({
     userId: c.env.userId,
-    sessionId: c.env.sessionId ?? null,
+    projectId: c.env.projectId || null,
   })
   const listed = async (c: Context<MiniAppRouteContext>) => {
     c.header('Cache-Control', 'no-store')
     return c.json({ items: await collection.list(where(c)) })
   }
-  const needsChat = (c: Context<MiniAppRouteContext>) =>
-    chat && !c.env.sessionId
-      ? jsonError(c, 400, 'chat_required', 'Open this in a chat.')
+  const needsProject = (c: Context<MiniAppRouteContext>) =>
+    perProject && !c.env.projectId
+      ? jsonError(c, 400, 'project_required', 'Open this in a project.')
       : undefined
   const gone = (c: Context<MiniAppRouteContext>) =>
     jsonError(c, 404, 'not_found', 'That item is gone.')
 
   app
-    .get(`/${name}`, async (c) => needsChat(c) ?? listed(c))
+    .get(`/${name}`, async (c) => needsProject(c) ?? listed(c))
     .post(`/${name}`, jsonBody(input), async (c) => {
-      const refused = needsChat(c)
+      const refused = needsProject(c)
       if (refused) return refused
       await collection.add(c.req.valid('json'), where(c))
       return listed(c)
     })
     .patch(`/${name}/:id`, jsonBody(changeSchema(input)), async (c) => {
-      const refused = needsChat(c)
+      const refused = needsProject(c)
       if (refused) return refused
       const changed = await collection.update(c.req.param('id'), c.req.valid('json'), where(c))
       return changed ? listed(c) : gone(c)
     })
     .delete(`/${name}/:id`, async (c) => {
-      const refused = needsChat(c)
+      const refused = needsProject(c)
       if (refused) return refused
       return (await collection.remove(c.req.param('id'), where(c))) ? listed(c) : gone(c)
     })

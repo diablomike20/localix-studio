@@ -1,7 +1,7 @@
 import { isAbsolute, resolve } from 'node:path'
 
 /**
- * Resolve a tool target path against its requested or session-default cwd.
+ * Resolve a tool target path against its requested or the project's default cwd.
  * Kept in the SDK so mini app tools and host tools agree on relative-path semantics.
  */
 export function resolveTargetPath(filePath: string, cwd?: string, defaultCwd?: string): string {

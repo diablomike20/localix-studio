@@ -14,12 +14,11 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 const packet: WindowDragPacket = {
-  route: '/project/project/session',
+  route: '/project/project',
   payload: {
     version: 1,
     projectId: 'project',
-    sessionId: 'session',
-    item: { id: 'chat:session', kind: 'chat', title: 'Chat', scope: 'session' },
+    item: { id: 'chat:project', kind: 'chat', title: 'Chat', scope: 'project' },
   },
 }
 function box(element: HTMLElement, x = 100, y = 50, width = 400, height = 300) {
@@ -39,7 +38,7 @@ test('captures the dragged visible pane, clipped to the app viewport', () => {
   expect(workspaceDragSnapshot(packet)).toEqual({ rect: [0, 0, 380, 290] })
 })
 
-test('inactive sessions and hidden grid groups never borrow another panel picture', () => {
+test('inactive projects and hidden grid groups never borrow another panel picture', () => {
   const element = panel()
   element.hidden = true
   expect(workspaceDragSnapshot(packet)).toBeUndefined()
@@ -47,7 +46,7 @@ test('inactive sessions and hidden grid groups never borrow another panel pictur
   element.setAttribute('data-grid-hidden', '')
   expect(workspaceDragSnapshot(packet)).toBeUndefined()
   element.removeAttribute('data-grid-hidden')
-  element.setAttribute('data-work-item-id', 'chat:other-session')
+  element.setAttribute('data-work-item-id', 'chat:other-project')
   expect(workspaceDragSnapshot(packet)).toBeUndefined()
 })
 
@@ -59,7 +58,7 @@ test('composites only the displayed native Browser and refuses an inactive inner
   host.setAttribute('data-native-page-id', 'page')
   page.append(host)
   element.append(page)
-  const browser = { sessionId: 'session', activeId: 'page', tabs: [] }
+  const browser = { projectId: 'project', activeId: 'page', tabs: [] }
   expect(workspaceDragSnapshot({ ...packet, payload: { ...packet.payload, browser } })).toEqual({
     rect: [100, 50, 400, 300],
     browser: { pageId: 'page', rect: [100, 110, 400, 240] },
@@ -81,7 +80,7 @@ test('Browser composition uses the same ancestor clipping as the native page', (
   host.setAttribute('data-native-page-id', 'page')
   page.append(host)
   element.append(page)
-  const browser = { sessionId: 'session', activeId: 'page', tabs: [] }
+  const browser = { projectId: 'project', activeId: 'page', tabs: [] }
   expect(
     workspaceDragSnapshot({ ...packet, payload: { ...packet.payload, browser } })?.browser,
   ).toEqual({

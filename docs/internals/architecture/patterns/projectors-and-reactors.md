@@ -55,10 +55,10 @@ persisted status.
   consumer and refuses a second subscription under the same name.
 - `packages/change-feed/src/consumer.ts` gives each consumer its own reading loop and cursor row in
   `change_cursors`, so a slow or failing consumer does not hold back the others.
-- The semantic index is a projector (`apps/api/src/bootstrap/semantic-changes.ts`). New consumers
-  start at `now` by default and rely on their own reconcile for the past; `from: 'start'` replays
-  what retention still holds.
-- Poison handling: five attempts with backoff, then `changes.consumer_skipped` is logged and the gap
+- The relay is a projector (`apps/api/src/features/realtime/relay.ts`), subscribed with
+  `kind: 'projector'` in `apps/api/src/bootstrap.ts`. New consumers start at `now` by default and
+  rely on their own reconcile for the past; `from: 'start'` replays what retention still holds.
+- Poison handling: five attempts with backoff, then the notice is kept as a dead letter and the gap
   is left to reconcile. A malformed row is skipped.
 - Mini app backends subscribe through `apps/api/src/features/changes/mini-app-host.ts`.
 

@@ -13,10 +13,10 @@ afterAll(async () => teardown())
 const mine = listing({
   id: 'files',
   displayName: 'Files',
-  ref: { kind: 'mcp-server', id: 'files' },
+  ref: { kind: 'plugin', id: 'files' },
   authored: 'user',
   publisher: { name: 'You', verified: false },
-  source: { id: 'mcp:yours', label: 'Your servers' },
+  source: { id: 'plugin:yours', label: 'Your plugins' },
 })
 const fromCommunity = listing({
   id: 'radio',
@@ -66,7 +66,7 @@ describe('trust is said only for what a source lists', () => {
           `[data-store-scroller] section [data-listing="${id}"]`,
         )!
       const meta = (id: string) => tile(id).querySelector('[data-slot="tile-meta"]')?.textContent
-      expect(meta('files')).toBe('You · MCP server')
+      expect(meta('files')).toBe('You · Plugin')
       expect(meta('radio')).toBe('Ada · Mini app')
       expect(meta('puzzle')).toBe('Localix · Mini app')
       expect(tile('files').textContent).not.toContain('Community')

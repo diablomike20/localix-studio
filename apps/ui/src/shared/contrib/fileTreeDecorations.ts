@@ -38,7 +38,7 @@ export function fileTreeDecorationProviderId(): string | null {
 const providerId = fileTreeDecorationProviderId
 
 /**
- * The `key` a file-tree consumer mounts under: its session, and the provider its decorations came
+ * The `key` a file-tree consumer mounts under: its project, and the provider its decorations came
  * from.
  *
  * The second half is a REMOUNT KEY, not a label. `useIndex` below is a hook chosen at runtime, and
@@ -49,19 +49,19 @@ const providerId = fileTreeDecorationProviderId
  * with a minified React error and nothing naming the file tree. A runtime-chosen hook may only
  * change with a new component INSTANCE, and this is what gives it one.
  */
-export function useFileTreeScopeKey(sessionId: string | null): string {
+export function useFileTreeScopeKey(projectId: string | null): string {
   const provider = useSyncExternalStore(subscribe, providerId, providerId)
-  return `${sessionId ?? 'no-session'}:${provider ?? 'no-decorations'}`
+  return `${projectId ?? 'no-project'}:${provider ?? 'no-decorations'}`
 }
 
 /**
- * The decorations for one session.
+ * The decorations for one project.
  *
  * MUST be called from a component keyed on {@link useFileTreeScopeKey} — see there for why the
  * hook target may only change with a new component instance.
  */
-export function useFileTreeDecorations(sessionId: string | null): FileTreeDecorationIndex {
-  return contribution?.useIndex(sessionId) ?? EMPTY
+export function useFileTreeDecorations(projectId: string | null): FileTreeDecorationIndex {
+  return contribution?.useIndex(projectId) ?? EMPTY
 }
 
 /** Test seam: forget the registered provider. One bun process is shared across test files. */

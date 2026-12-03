@@ -3,7 +3,7 @@ import { useWorkItemSlot } from '@/shared/contrib/workItemSlots'
 import { useCallback, useMemo } from 'react'
 import { FileText, TriangleAlert } from 'lucide-react'
 import type { WorkItem } from '@/shared/lib/workItem'
-import { groupOfTab, sessionOfScope, useGridStore } from '@/entities/workspace-grid/model'
+import { groupOfTab, projectOfScope, useGridStore } from '@/entities/workspace-grid/model'
 import { openFileInGrid } from '@/shared/lib/recentFiles'
 import { ConflictCompareBar } from '@/features/inspector/ui/ConflictCompareBar'
 import type { DiffConflictActions, DiffProvenanceRequest } from '@/shared/lib/inspectorBus'
@@ -28,18 +28,18 @@ function closeWorkItem(itemId: string): void {
   if (leaf) state.closeTab(leaf.id, itemId)
 }
 
-/** Opens the file in the diff tab's OWN chat (`sessionId`, from its scope); a diff tab that
+/** Opens the file in the diff tab's OWN chat (`projectId`, from its scope); a diff tab that
  *  belongs to no chat has nowhere to open it, so the action is not rendered. */
 function OpenFileAction({
-  sessionId,
+  projectId,
   path,
   line,
 }: {
-  sessionId: string | null
+  projectId: string | null
   path: string
   line?: number
 }) {
-  if (!sessionId) return null
+  if (!projectId) return null
   const label = line == null ? `Open ${path}` : `Open ${path} at line ${line}`
   return (
     <ActionTooltip label={label}>
@@ -47,7 +47,7 @@ function OpenFileAction({
         variant="ghost"
         size="xs"
         aria-label={label}
-        onClick={() => openFileInGrid({ sessionId, path, line })}
+        onClick={() => openFileInGrid({ projectId, path, line })}
         className="shrink-0 text-text-soft hover:text-foreground"
       >
         <FileText className="size-3.5" aria-hidden="true" />
@@ -90,7 +90,7 @@ function DiffLead({ doc, multiFile }: { doc: DiffDocument; multiFile: boolean })
  */
 export function DiffWorkItemBody({ item }: { item: WorkItem }) {
   const interactive = useWorkItemSlot('diff.interactive')
-  const sessionId = sessionOfScope(item.scope)
+  const projectId = projectOfScope(item.scope)
   const provenance = payload<DiffProvenanceRequest>(item, 'provenance')
   const conflict = payload<DiffConflictActions>(item, 'conflict')
   const diff = payload<string>(item, 'diff') ?? ''
@@ -115,10 +115,10 @@ export function DiffWorkItemBody({ item }: { item: WorkItem }) {
     (file: DocFile) => {
       const target = file.deleted ? undefined : toAbsolute(file)
       return target ? (
-        <OpenFileAction sessionId={sessionId} path={target} line={file.firstLine} />
+        <OpenFileAction projectId={projectId} path={target} line={file.firstLine} />
       ) : null
     },
-    [sessionId, toAbsolute],
+    [projectId, toAbsolute],
   )
 
   // OPAQUE. What a line can be staged into, and what the two sides are called, belongs to whoever
@@ -151,7 +151,7 @@ export function DiffWorkItemBody({ item }: { item: WorkItem }) {
         actions={
           openablePath && (
             <OpenFileAction
-              sessionId={sessionId}
+              projectId={projectId}
               path={openablePath}
               line={doc.files[0]?.firstLine}
             />

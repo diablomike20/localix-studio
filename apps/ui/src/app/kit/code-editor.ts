@@ -5,13 +5,7 @@ export type {
   EditorPosition,
 } from '@/shared/ui/code-editor/types'
 export { CodeEditor } from '@/shared/ui/code-editor/CodeEditor'
-export type {
-  EditorHandle,
-  EditorHunk,
-  EditorSuggestion,
-  NextEditRequest,
-  NextEditSource,
-} from '@/shared/ui/code-editor/CodeEditor'
+export type { EditorHandle, EditorHunk, EditorSuggestion } from '@/shared/ui/code-editor/CodeEditor'
 export { mergeDirtyChanges, parseUnifiedDiff } from '@/shared/ui/code-editor/dirtyDiffGutter'
 export type { DirtyChange, DirtyDiffFeed } from '@/shared/ui/code-editor/dirtyDiffGutter'
 export type { InlineBlameLine, InlineBlameSource } from '@/shared/ui/code-editor/inlineBlame'

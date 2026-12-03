@@ -72,6 +72,10 @@ export async function api(route, body, method = body === undefined ? 'GET' : 'PO
 export async function prepare() {
   const projectRoot = path.join(captureRoot, 'release-studio')
   await fs.mkdir(homeDir, { recursive: true })
+  // A terminal in a capture starts the shell in this home, whose default prompt names the person
+  // and the machine: the pictures show the folder alone.
+  await fs.writeFile(path.join(homeDir, '.zshrc'), "PROMPT='%1~ %# '\n")
+  await fs.writeFile(path.join(homeDir, '.bashrc'), "PS1='\\W \\$ '\n")
   await fs.cp(path.join(repoRoot, 'docs/assets/screenshots/fixtures/release-studio'), projectRoot, {
     recursive: true,
     // Leave a composed board and other persisted fixture work intact on reruns.

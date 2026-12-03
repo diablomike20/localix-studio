@@ -1,9 +1,8 @@
-import { useGridStore, sessionOfScope } from '@/entities/workspace-grid/model'
+import { useGridStore, projectOfScope } from '@/entities/workspace-grid/model'
 import { usePreviewStore } from '@/features/inspector/model/previewStore'
 import { closeTab as closePreviewPage } from '@/features/inspector/model/preview'
 import { closeNativePages } from '@/features/inspector/model/nativePages'
 import { platformCapabilities } from '@/shared/lib/platformCapabilities'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 import { workItemTransferState } from '@/shared/lib/workItemTransferState'
 import { toast } from '@/shared/lib/notify'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
@@ -21,9 +20,9 @@ export async function moveBrowserPageToWindow(
   page: BrowserTabDrag,
   destination: BrowserTabTransferDestination,
 ): Promise<boolean> {
-  const scope = workspaceOf(page.sessionId)
+  const scope = page.projectId
   const browser = Object.values(useGridStore.getState().items).find(
-    (item) => item.kind === 'preview' && sessionOfScope(item.scope) === scope,
+    (item) => item.kind === 'preview' && projectOfScope(item.scope) === scope,
   )
   if (!browser || !workItemTransferState.begin(browser.id)) return false
   browserTabTransferBus.setPending(page.pageId, true)

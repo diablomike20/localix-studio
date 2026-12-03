@@ -8,13 +8,13 @@ windows are outside this workflow.
 
 ## What you can do
 
-| Outcome                | Mechanism                                                                      | Boundary                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Describe one element   | Pick it and save a note with its capture and optional JPEG.                    | Source resolution and screenshot rasterization are best-effort.            |
-| Reproduce a breakpoint | Pin the preview iframe to a named CSS viewport and rotate it.                  | This does not emulate a device, browser, or touch input.                   |
-| Mark empty space       | Drag a region and record its viewport coordinates.                             | A region has no element selector or source line.                           |
-| Add selected text      | Select text while Visual Feedback is on; it attaches to the draft immediately. | No note card or screenshot is created; the selected words are the comment. |
-| Batch related defects  | Save several comments; each lands in the composer's attached context.          | Attaching to the composer does not send the message.                       |
+| Outcome                | Mechanism                                                                         | Boundary                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Describe one element   | Pick it and save a note with its capture and optional JPEG.                       | Source resolution and screenshot rasterization are best-effort.            |
+| Reproduce a breakpoint | Pin the preview iframe to a named CSS viewport and rotate it.                     | This does not emulate a device, browser, or touch input.                   |
+| Mark empty space       | Drag a region and record its viewport coordinates.                                | A region has no element selector or source line.                           |
+| Add selected text      | Select text while Visual Feedback is on; it goes into the chat's message at once. | No note card or screenshot is created; the selected words are the comment. |
+| Batch related defects  | Save several comments; each is written into the chat's message box.               | Writing into the box does not send the message.                            |
 
 The [Visual Feedback guide](../features/visual-feedback.md) owns probe injection, source resolution,
 redaction, and screenshot behavior. This recipe covers the shortest fix-and-verify path.
@@ -42,19 +42,19 @@ You should see the iframe adopt the displayed CSS dimensions. For example, **iPh
 Turn on **Visual Feedback**, then click the element. Enter a short observation such as “extra space
 below this label,” keep or remove the staged screenshot, and choose **Attach feedback**.
 
-You should see a quiet tint on the commented element and one attached-context entry in the session
-composer. Expand that entry to review the note and any screenshot. There are no numbered pins. The
-capture can include a selector, DOM path, text, role, compact computed styles, rectangle, component
-ancestry, and best-effort source location. The note is optional: an empty note attaches a short
-observation about the selected element, even if screenshot capture failed.
+You should see a quiet tint on the commented element, and the note, its capture text and any
+screenshot written into the chat's message box. There are no numbered pins. The capture can include
+a selector, DOM path, text, role, compact computed styles, rectangle, component ancestry, and
+best-effort source location. The note is optional: an empty note attaches a short observation about
+the selected element, even if screenshot capture failed.
 
-### 4. Review the attached context, then send
+### 4. Review the message, then send
 
-Pick more elements, or drag a region for empty space. Each observation attaches directly to the
-session's draft as a context binding.
+Pick more elements, or drag a region for empty space. Each observation is written into the message
+box of the chat, after what is already there.
 
-Review the context entries and image attachments in the session composer, add your instructions,
-then send. Attaching feedback does not start an agent turn or change your message text.
+Read the text and the images in the box, edit them, add your instructions, then send. Adding
+feedback does not start an agent turn or change the words you typed.
 
 ### 5. Apply and verify the change
 
@@ -66,12 +66,12 @@ you compare its current DOM and style context with the original note.
 
 ## Configuration
 
-| Control             | Effect                                                      | Availability                                                   |
-| ------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
-| **Visual Feedback** | Enables element, text, multi-element, and region selection. | Requires a connected or injectable preview probe.              |
-| **Page frame size** | Selects responsive fill or a fixed CSS viewport.            | Available in the browser toolbar.                              |
-| **Rotate frame**    | Swaps a fixed preset's width and height.                    | Hidden for responsive fill.                                    |
-| **Attach feedback** | Attaches an observation and its images to draft context.    | Requires a selected capture and session; the note is optional. |
+| Control             | Effect                                                        | Availability                                                     |
+| ------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Visual Feedback** | Enables element, text, multi-element, and region selection.   | Requires a connected or injectable preview probe.                |
+| **Page frame size** | Selects responsive fill or a fixed CSS viewport.              | Available in the browser toolbar.                                |
+| **Rotate frame**    | Swaps a fixed preset's width and height.                      | Hidden for responsive fill.                                      |
+| **Attach feedback** | Writes an observation and its images into the chat's message. | Requires a selected capture and a project; the note is optional. |
 
 ## Limits
 
@@ -99,5 +99,5 @@ you compare its current DOM and style context with the original note.
 - [Probe capture](https://github.com/localixai/localix-studio/blob/main/packages/visual-feedback/src/probe/capture.ts)
 - [Source resolution](https://github.com/localixai/localix-studio/blob/main/packages/visual-feedback/src/source/index.ts)
 - [Host bridge](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/inspector/ui/useVisualFeedback.ts)
-- [Comment batching](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/inspector/ui/VisualFeedbackLayer.tsx)
+- [Review comments in the preview](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/inspector/ui/VisualFeedbackLayer.tsx)
 - [Viewport presets](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/inspector/model/previewViewportPresets.ts)

@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { STORE_CATEGORIES } from './categories'
 import { collectionSchema } from './collections'
-import { configValueSchema, itemActionSchema } from './config'
+import { configValueSchema } from './config'
 import {
   jobSchema,
   listingRefSchema,
@@ -47,13 +47,12 @@ export const listingsQuerySchema = z.object({
   /** A source's id. */
   source: z.string().min(1).max(2048).optional(),
   trust: trustSchema.optional(),
-  /** The open project: what it is written in lifts what suits it. */
+  /** The open project: its own installs show beside the person's. */
   projectId: z.string().min(1).max(256).optional(),
   /** Where the previous page ended (`nextCursor`); absent for the first page. */
   cursor: z.string().max(512).optional(),
   limit: z.coerce.number().int().min(1).max(LISTINGS_PAGE_MAX).default(LISTINGS_PAGE),
 })
-export type ListingsQuery = z.infer<typeof listingsQuerySchema>
 
 /** A file the person opened: which packages would open it (`StoreProvider.openers`). */
 export const openersQuerySchema = z.object({ path: z.string().min(1).max(4096) })
@@ -74,13 +73,6 @@ export const listingsResponseSchema = z.object({
   problems: z.array(storeProblemSchema),
   /** Where the next page starts; absent on the last page. */
   nextCursor: z.string().optional(),
-  /**
-   * How a search was answered: by words and meaning, or by words only while the meaning model is
-   * not ready (`reason`). Absent when nothing was searched.
-   */
-  strategy: z
-    .object({ mode: z.enum(['lexical', 'hybrid']), reason: z.string().optional() })
-    .optional(),
 })
 export type ListingsResponse = z.infer<typeof listingsResponseSchema>
 
@@ -110,25 +102,6 @@ export const enableRequestSchema = scopedSchema.extend({ enabled: z.boolean() })
 /** `POST /:kind/:id/auto-update`: whether an install that can update on its own does. */
 export const autoUpdateRequestSchema = z.object({ autoUpdate: z.boolean() })
 
-/** `POST /:kind/:id/action`: one of the install's actions, by id. */
-export const actionRequestSchema = scopedSchema.extend({ action: z.string().min(1).max(64) })
-
-/** `GET /create`: the kinds whose provider can make a new item. */
-export const creatableResponseSchema = z.object({ kinds: z.array(packageKindSchema) })
-
-/** `GET /shelf-actions`: what each kind's provider can do to a shelf (`scope` as in the query). */
-export const shelfActionsResponseSchema = z.object({
-  actions: z.array(itemActionSchema.extend({ kind: packageKindSchema })),
-})
-export type ShelfActionsResponse = z.infer<typeof shelfActionsResponseSchema>
-
-/** `POST /shelf/:kind/run`: the action, and the ids of the items the person confirmed. */
-export const shelfRunRequestSchema = actionRequestSchema.extend({
-  ids: z.array(z.string().min(1)).max(LISTINGS_PAGE_MAX),
-})
-
-export const createParamsSchema = z.object({ kind: packageKindSchema })
-
 export const sourceInputSchema = z.object({
   kind: packageKindSchema,
   input: z.string().min(1).max(2048),
@@ -137,8 +110,6 @@ export const sourceInputSchema = z.object({
 /** One source, by kind and id: read again or removed. */
 export const sourceRefSchema = z.object({ kind: packageKindSchema, id: z.string().min(1) })
 
-export const sourceAutoUpdateSchema = sourceRefSchema.extend({ autoUpdate: z.boolean() })
-
 /** `GET /sources`: every source, and the kinds a source can be added for. */
 export const sourcesResponseSchema = z.object({
   sources: z.array(sourceViewSchema),
@@ -146,7 +117,6 @@ export const sourcesResponseSchema = z.object({
 })
 export type SourcesResponse = z.infer<typeof sourcesResponseSchema>
 
-/** `GET /:kind/:id`: whose project's install the page shows beside the person's. */
 /** The open project, for what a page or Discover shows on top of the person's. */
 export const projectQuerySchema = z.object({ projectId: projectIdSchema })
 
@@ -176,8 +146,7 @@ export const updatesApplyResponseSchema = z.object({ queued: z.array(listingRefS
 
 /**
  * `GET /rpc/store/discover`: what Discover shows. The editorial collections come from editorial
- * sources; the rows the Store computes (Start here, For this project, New & updated, one
- * per kind). Every listing an item names is in `listings`, so the page needs no other read.
+ * sources; the rows the Store computes (Start here, New & updated, one per kind). Every listing an item names is in `listings`, so the page needs no other read.
  */
 export const discoverResponseSchema = z.object({
   updates: z.object({ count: z.number().int().nonnegative() }),

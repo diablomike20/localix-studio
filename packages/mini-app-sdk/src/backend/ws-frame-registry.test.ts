@@ -9,7 +9,7 @@ function makeContribution(counters: { starts: number; stops: number }): WsFrameC
   return {
     subscribeCommand: 'x.watch.subscribe',
     unsubscribeCommand: 'x.watch.unsubscribe',
-    frameTag: 'x',
+    frameTag: 'm',
     key: (params) => (typeof params.ns === 'string' ? params.ns : ''),
     start: (params, send) => {
       counters.starts++
@@ -38,7 +38,7 @@ describe('createWsFrameRegistry register collisions', () => {
   const contribution = (over: Partial<WsFrameContribution>): WsFrameContribution => ({
     subscribeCommand: 'x.watch.subscribe',
     unsubscribeCommand: 'x.watch.unsubscribe',
-    frameTag: 'x',
+    frameTag: 'm',
     start: () => ({}),
     stop: () => {},
     ...over,
@@ -52,7 +52,7 @@ describe('createWsFrameRegistry register collisions', () => {
 
   it('rejects a frame tag core sends itself', () => {
     // A contributed stream tagged `n` would be demuxed as Event Center journal changes.
-    for (const tag of ['s', 'r', 'n']) {
+    for (const tag of ['r', 'n', 'w', 'c', 'x']) {
       expect(createWsFrameRegistry().register(contribution({ frameTag: tag }))).toMatchObject({
         status: 'rejected',
         reason: 'reserved_tag',
@@ -249,7 +249,7 @@ describe('createWsFrameConnection', () => {
   it('starts a stream on subscribe and frames pushes with the frame tag', () => {
     const { conn, frames, counters } = setup()
     expect(conn.subscribe('x.watch.subscribe', { ns: 'a' })).toBe(true)
-    expect(frames).toEqual(['x\n{"ns":"a"}'])
+    expect(frames).toEqual(['m\n{"ns":"a"}'])
     expect(counters.starts).toBe(1)
   })
 
@@ -309,7 +309,7 @@ describe('createWsFrameConnection', () => {
     registry.register({
       subscribeCommand: 'bad-key.subscribe',
       unsubscribeCommand: 'bad-key.unsubscribe',
-      frameTag: 'x',
+      frameTag: 'm',
       key: () => {
         throw new Error('key failed')
       },
@@ -357,7 +357,7 @@ describe('createWsFrameConnection', () => {
     registry.register({
       subscribeCommand: 'x.subscribe',
       unsubscribeCommand: 'x.unsubscribe',
-      frameTag: 'x',
+      frameTag: 'm',
       key: (params) => String(params.id),
       start: (params) => String(params.id),
       stop: (handle) => {

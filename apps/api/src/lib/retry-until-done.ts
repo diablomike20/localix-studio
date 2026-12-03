@@ -1,4 +1,4 @@
-import { backoffMs } from '@localixai/agent/backoff'
+import { backoffMs } from '@localixai/mini-app-sdk/backoff'
 
 /** After five minutes, then twice as long each time, at most every six hours. */
 const RETRY = { baseMs: 5 * 60_000, maxMs: 6 * 60 * 60 * 1000 }

@@ -82,7 +82,6 @@ beforeAll(async () => {
           surface: 'rail',
           file: './views/dash.html',
           icon: 'gauge',
-          agentDescription: 'Open the monitoring dashboard when live metrics would help.',
         },
         { id: 'panel', title: 'Panel', file: './views/panel.html' },
         { id: 'empty', title: 'Empty', file: './views/empty.html' },
@@ -140,7 +139,6 @@ describe('mini app views', () => {
         fullName: 'mon:dash',
         title: 'Dashboard',
         icon: 'gauge',
-        agentDescription: 'Open the monitoring dashboard when live metrics would help.',
       },
       { app: 'mon', projectId: 'p1', id: 'panel', fullName: 'mon:panel', title: 'Panel' },
     ])

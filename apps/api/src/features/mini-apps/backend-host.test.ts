@@ -5,9 +5,7 @@ import { createSubsystemRegistry, type BackendSubsystem } from '../ext/subsystem
 import { createCapabilityRegistry } from '../ext/capability-registry'
 import { CAP_DOCUMENT_EXTRACT } from '@localixai/mini-app-sdk/backend'
 import { createWsFrameRegistry } from '../ext/ws-frame-registry'
-import { createResourceProviderRegistry } from '@localixai/mini-app-sdk/backend'
 import { createSearchProviderRegistry } from '@localixai/mini-app-sdk/backend'
-import { createContextProviderRegistry } from '../context-fabric/registry'
 
 /** A minimal sample-shaped subsystem: route + resource + search + WS + shutdown. */
 function makeBackend(id: string, counters: { registered: number; shutdown: number }) {
@@ -20,12 +18,6 @@ function makeBackend(id: string, counters: { registered: number; shutdown: numbe
     routeMount: { path: `/rpc/${id}`, app: app as never },
     uiActions: {
       dashboard: (payload, context) => ({ payload, context }),
-    },
-    resourceProvider: {
-      provider: id,
-      title: id,
-      listChildren: async () => [],
-      expand: async () => ({ ok: true, content: id }),
     },
     searchProvider: {
       id: `${id}:search`,
@@ -60,8 +52,6 @@ function setup() {
     subsystemRegistry: createSubsystemRegistry(),
     capabilityRegistry: createCapabilityRegistry(),
     wsFrameRegistry: createWsFrameRegistry(),
-    resourceRefsRegistry: createResourceProviderRegistry(),
-    contextProviderRegistry: createContextProviderRegistry(),
   }
   let settled = 0
   const settledWaiters: (() => void)[] = []
@@ -98,7 +88,6 @@ describe('createMiniAppBackendHost', () => {
     await host.reconcile()
     expect(host.wired()).toEqual(['sample'])
     expect((await app.request('/rpc/sample/ping')).status).toBe(200)
-    expect(registries.resourceRefsRegistry.get('sample')).toBeDefined()
     expect(registries.wsFrameRegistry.findBySubscribe('sample:watch.subscribe')).toBeDefined()
     expect(registries.subsystemRegistry.list().map((s) => s.id)).toEqual(['sample:backend'])
 
@@ -108,7 +97,6 @@ describe('createMiniAppBackendHost', () => {
     expect(counters.shutdown).toBe(1)
     // The route falls through to the outer app's 404 — not a half-dead handler.
     expect((await app.request('/rpc/sample/ping')).status).toBe(404)
-    expect(registries.resourceRefsRegistry.get('sample')).toBeUndefined()
     expect(registries.wsFrameRegistry.findBySubscribe('sample:watch.subscribe')).toBeUndefined()
     expect(registries.subsystemRegistry.list()).toEqual([])
     // Core routes are untouched by the dispatcher.
@@ -125,8 +113,6 @@ describe('createMiniAppBackendHost', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       loadBackends: async () => {
         counters.registered++
         const app = new Hono()
@@ -177,7 +163,6 @@ describe('createMiniAppBackendHost', () => {
       userId: 'user-1',
       projectId: '',
       cwd: '/repo',
-      sessionId: 'session-1',
       viewId: 'dashboard',
     }
     expect(
@@ -219,8 +204,6 @@ describe('createMiniAppBackendHost', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
     }
     const host = createMiniAppBackendHost({
       ...registries,
@@ -297,8 +280,6 @@ describe('createMiniAppBackendHost', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       refreshDebounceMs: 5,
       onSettled: () => {
         settled++
@@ -356,8 +337,6 @@ describe('createMiniAppBackendHost', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       logger: { warn: (m: string) => warnings.push(m) } as never,
       loadBackends: async () => [...enabled].map((name) => ({ app: name, backend: mk(name) })),
     })
@@ -383,8 +362,6 @@ describe('createMiniAppBackendHost', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry,
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       logger: { warn: (message, meta) => warnings.push({ message, meta }) },
       loadBackends: async () => [
         {
@@ -397,7 +374,6 @@ describe('createMiniAppBackendHost', () => {
               tier: 'eager',
               search: async () => [],
             },
-            contextProviders: [{ provider: { id: 'beta:context' } } as never],
             wsFrames: [
               {
                 subscribeCommand: 'beta:watch.subscribe',
@@ -421,7 +397,6 @@ describe('createMiniAppBackendHost', () => {
       problems: [
         expect.stringContaining('backend subsystem'),
         expect.stringContaining('search provider'),
-        expect.stringContaining('context provider'),
         expect.stringContaining('websocket subscribe command'),
         expect.stringContaining('websocket unsubscribe command'),
       ],
@@ -446,8 +421,6 @@ describe('createMiniAppBackendHost', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       logger: { warn: (m: string) => warnings.push(m) } as never,
       loadBackends: async () => [
         { app: 'alpha', backend: backend('first') },
@@ -473,8 +446,6 @@ describe('createMiniAppBackendHost', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       loadBackends: async () => [...enabled].map((name) => ({ app: name, backend: mk(name) })),
     })
     const app = new Hono()
@@ -542,8 +513,6 @@ describe('per-request scope', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       loadBackends: async () => [{ app: 'scoped', backend: scopeEchoBackend() }],
       ...(resolveScope ? { resolveScope } : {}),
     })
@@ -606,8 +575,6 @@ describe('what the backend host tells a person', () => {
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       loadBackends: async () => {
         if (explode) throw new Error('catalog unreadable')
         return backends
@@ -672,8 +639,6 @@ describe('releasing host registrations of a mini app that is no longer wired', (
       subsystemRegistry: createSubsystemRegistry(),
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       loadBackends: async () =>
         [...enabled].map((name) => ({ app: name, revision, backend: makeBackend(name, counters) })),
       releaseHostServices: async (app) => {

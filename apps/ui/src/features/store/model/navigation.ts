@@ -30,20 +30,10 @@ export type StoreView =
       tab?: string
     }
   | { type: 'list'; title: string; subtitle?: string; query?: StorePageQuery; refs?: ListingRef[] }
-  /** Every recommendation for the work, ranked (`RecommendedView`). */
-  | { type: 'recommended' }
 
-/**
- * A section from a link or a restored tab. A skill, an agent or an MCP server no longer has a shelf
- * of packages; an old link to it lands on the one shelf that lists them.
- */
+/** A section from a link or a restored tab. */
 export function parseSection(raw: unknown): StoreSection | null {
-  if (raw === 'sources') return 'sources'
-  const shelf = parseShelf(raw)
-  const kind = shelf?.startsWith('package:') ? shelf.slice(8) : ''
-  return kind && !(PACKAGE_SHELF_KINDS as readonly string[]).includes(kind)
-    ? (`capability:${kind}` as StoreSection)
-    : shelf
+  return raw === 'sources' ? 'sources' : parseShelf(raw)
 }
 
 /** The kinds of what packages give that are tabs of their own; the rest wait under More. */
@@ -55,7 +45,7 @@ export interface StoreNavSections {
   catalog: TabItem[]
   /** The other kinds packages give (commands, hooks, mods…), in a More menu. */
   more: TabItem[]
-  /** The person's library beside the search: Installed, Updates, Yours, Project, Sources. */
+  /** The person's library beside the search: Installed, Updates, Yours, Sources. */
   library: TabItem[]
 }
 
@@ -64,37 +54,27 @@ export interface StoreNavSections {
  * shelf for each package kind that is only a package (mini apps, plugins) and per component kind
  * some listing has, the library and Sources. A skill, an agent and an MCP server have ONE shelf,
  * under what packages give, listing the ones a person has and those inside plugins. A shelf no
- * listing is on is left out, unless its kind can make a new item: that shelf is where Add is.
+ * listing is on is left out, except a package kind's.
  * Only Updates carries a count: it is the one that asks for something.
  */
-export function storeNav(
-  facets: StoreFacets | undefined,
-  creatable: readonly PackageKind[] = [],
-): StoreNavSections {
+export function storeNav(facets: StoreFacets | undefined): StoreNavSections {
   const count = (id: string) => facets?.shelves[id]
-  const shelf = (id: string, label: string, icon: LucideIcon, always = false): TabItem[] =>
-    count(id) || always ? [{ id, label, icon }] : []
+  const shelf = (id: string, label: string, icon: LucideIcon): TabItem[] =>
+    count(id) ? [{ id, label, icon }] : []
   const given = BROWSABLE_COMPONENT_KINDS.flatMap((kind) =>
-    shelf(
-      capabilityShelf(kind),
-      capabilityLabel(kind),
-      COMPONENT_LABELS[kind].icon,
-      creatable.includes(kind as PackageKind),
-    ),
+    shelf(capabilityShelf(kind), capabilityLabel(kind), COMPONENT_LABELS[kind].icon),
   )
   const leads = (tab: TabItem) => LEADING_KINDS.includes(tab.id.slice('capability:'.length))
   const updates = count('updates')
   return {
     catalog: [
       { id: 'discover', label: LIBRARY_LABELS.discover.label, icon: LIBRARY_LABELS.discover.icon },
-      ...PACKAGE_SHELF_KINDS.flatMap((kind) =>
-        shelf(
-          packageShelf(kind),
-          KIND_LABELS[kind].many,
-          KIND_LABELS[kind].icon,
-          creatable.includes(kind),
-        ),
-      ),
+      // A package kind's shelf stays even when empty: it is where its sources are found.
+      ...PACKAGE_SHELF_KINDS.map((kind) => ({
+        id: packageShelf(kind),
+        label: KIND_LABELS[kind].many,
+        icon: KIND_LABELS[kind].icon,
+      })),
       ...given.filter(leads),
     ],
     more: given.filter((tab) => !leads(tab)),
@@ -115,7 +95,6 @@ export function storeNav(
           ]
         : []),
       ...shelf('yours', LIBRARY_LABELS.yours.label, LIBRARY_LABELS.yours.icon),
-      ...shelf('project', LIBRARY_LABELS.project.label, LIBRARY_LABELS.project.icon),
       { id: 'sources', label: LIBRARY_LABELS.sources.label, icon: LIBRARY_LABELS.sources.icon },
     ],
   }

@@ -9,14 +9,12 @@
  */
 
 import { recordNavigation, setNavRevealer } from './navHistory'
-import type { MessageFocusSection } from './messageFocusBus'
 
 import type {
   OpenFileRequest,
   OpenDiffRequest,
   OpenPreviewRequest,
   OpenWorkItemRequest,
-  LiveFileChangeRequest,
   InspectorRequest,
 } from './inspectorBusContracts'
 
@@ -27,7 +25,6 @@ export type {
   OpenDiffRequest,
   OpenPreviewRequest,
   OpenWorkItemRequest,
-  LiveFileChangeRequest,
   InspectorRequest,
 } from './inspectorBusContracts'
 
@@ -100,7 +97,7 @@ export const inspector = {
     // the single chokepoint every file reveal funnels through; a back/forward
     // reveal suppresses its own re-record inside navHistory.
     recordNavigation({
-      sessionId: request.sessionId,
+      projectId: request.projectId,
       path: request.path,
       line: request.line,
       column: request.column,
@@ -113,30 +110,25 @@ export const inspector = {
    * re-extracted). `name` drives the tab title + extension→viewer routing. Not
    * recorded in the file-nav history (there's no path to navigate back to).
    */
-  openMediaFile: (request: { sessionId: string; mediaId: string; name: string }) =>
+  openMediaFile: (request: { projectId: string; mediaId: string; name: string }) =>
     handler?.({ kind: 'media-file', ...request }),
   openDiff: (request: OpenDiffRequest) => handler?.({ kind: 'diff', ...request }),
   openPreview: (request: OpenPreviewRequest) => handler?.({ kind: 'preview', ...request }),
-  /** Close the session's preview tab(s). Pass a previewId to close just that one;
-   *  omit it to close all of the session's preview tabs (agent action="close"). */
-  closePreview: (sessionId: string, previewId?: string) =>
-    handler?.({ kind: 'close-preview', sessionId, previewId }),
-  /** Close a deleted session's grid tab(s) so no dead tab is left behind. */
-  closeSession: (sessionId: string) => handler?.({ kind: 'close-session', sessionId }),
+  /** Close the project's preview tab(s). Pass a previewId to close just that one;
+   *  omit it to close all of the project's preview tabs. */
+  closePreview: (projectId: string, previewId?: string) =>
+    handler?.({ kind: 'close-preview', projectId, previewId }),
+  /** Close a deleted project's grid tabs so no dead tab is left behind. */
+  closeProject: (projectId: string) => handler?.({ kind: 'close-project', projectId }),
   /** Whether the registered reveal surface is open; the editor grid is always open. */
   isOpen: () => isOpenReader?.() ?? false,
   subscribeOpenChange: (listener: () => void) => {
     openListeners.add(listener)
     return () => openListeners.delete(listener)
   },
-  /** Stream an in-progress file mutation into the inspector, if it is already open. */
-  showLiveFileChange: (change: LiveFileChangeRequest) =>
-    handler?.({ kind: 'live-file-change', change }),
-  clearLiveFileChange: (toolCallId: string) =>
-    handler?.({ kind: 'clear-live-file-change', toolCallId }),
-  /** Open an interactive terminal tab for a chat session's workspace. */
+  /** Open an interactive terminal tab in a project's folder. */
   openTerminal: (
-    sessionId: string,
+    projectId: string,
     options?: {
       mode?: 'reuse' | 'new'
       /** Run a program instead of a shell — see the `command` note on the request type. */
@@ -146,13 +138,11 @@ export const inspector = {
   ) =>
     handler?.({
       kind: 'terminal',
-      sessionId,
+      projectId,
       ...(options?.mode ? { mode: options.mode } : {}),
       ...(options?.command ? { command: options.command } : {}),
       ...(options?.title ? { title: options.title } : {}),
     }),
-  /** Open the Usage & Spend panel (token/cost breakdown). */
-  openStats: () => handler?.({ kind: 'stats' }),
   /** Open the Settings tab — lands in the editor role group like the other viewlets. */
   openSettings: () => handler?.({ kind: 'settings' }),
   /** Focus an existing grid tab by exact id. Never creates or mutates a WorkItem. */
@@ -163,26 +153,20 @@ export const inspector = {
   openWorkItem: (request: OpenWorkItemRequest) => handler?.({ kind: 'work-item', ...request }),
   /** Close every subsystem-contributed tab whose id equals or is prefixed by `prefix`
    *  (the subsystem owns the prefix grammar). Used e.g. to drop all of a removed db
-   *  connection's console tabs. `session` closes only that chat's tabs; `everyChat` closes them
-   *  in every chat; with neither, only tabs whose id is exactly the prefix's family. */
-  closeWorkItems: (prefix: string, options: { session?: string; everyChat?: boolean } = {}) =>
+   *  connection's console tabs. `project` closes only that project's tabs; `everyProject` closes
+   *  them in every project; with neither, only tabs whose id is exactly the prefix's family. */
+  closeWorkItems: (prefix: string, options: { project?: string; everyProject?: boolean } = {}) =>
     handler?.({
       kind: 'close-work-items',
       prefix,
-      ...(options.session !== undefined ? { session: options.session } : {}),
-      ...(options.everyChat ? { everyChat: true } : {}),
+      ...(options.project !== undefined ? { project: options.project } : {}),
+      ...(options.everyProject ? { everyProject: true } : {}),
     }),
-  /** Open the unified Activity panel for one message, optionally focused on its sources. */
-  openMessageReplay: (
-    sessionId: string,
-    messageId: string,
-    section: MessageFocusSection = 'activity',
-  ) => handler?.({ kind: 'message-replay', sessionId, messageId, section }),
   /** Open (or focus) a chat's Search tab; pass a query to seed it. */
-  openGlobalSearch: (sessionId: string, query?: string, scope?: string) =>
+  openGlobalSearch: (projectId: string, query?: string, scope?: string) =>
     handler?.({
       kind: 'global-search',
-      sessionId,
+      projectId,
       query,
       ...(scope ? { scope } : {}),
     }),
@@ -193,7 +177,7 @@ export const inspector = {
 // suppresses the re-record so stepping doesn't grow the stack).
 setNavRevealer((loc) =>
   inspector.openFile({
-    sessionId: loc.sessionId,
+    projectId: loc.projectId,
     path: loc.path,
     line: loc.line,
     ...(loc.column !== undefined ? { column: loc.column } : {}),

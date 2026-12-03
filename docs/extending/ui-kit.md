@@ -44,7 +44,6 @@ The full catalog has about a hundred modules; these are the jobs that are most o
 | Visual template choices                  | `selection-tile` with an actual `document-thumbnail`                           |
 | A value in a form saved with others      | `select` (a few) / `combobox` (many, searchable)                               |
 | A pick in chrome (a mode, an agent)      | `menu-entries` rows with `selected` in a `dropdown-menu`                       |
-| Who plays a game's other side            | `opponent-menu`: `OpponentMenu`, the chat agent or a decision model            |
 | A game's status row and what stopped it  | `game-status`: `GameControlRow`, `GameStatus`, `GameProblem` over the board    |
 | Switching what a pane shows (2–4 views)  | `@localixai/mini-app-sdk/ui/segmented-control`                                 |
 | A status tone on a menu row's icon       | `tonedIcon` from `@localixai/mini-app-sdk/ui`                                  |
@@ -61,7 +60,7 @@ The full catalog has about a hundred modules; these are the jobs that are most o
 | A table of records                       | `TableGrid` from `@localixai/mini-app-sdk/ui/components`                       |
 | Nothing to show yet / a failure          | `empty-hint` (one line), `state-notice` (centred, with actions)                |
 | A welcome screen that stands for Localix | `empty-hint`: `LocalixBird` with the host's bird artwork as `src`              |
-| Progress, a live dot, a count badge      | `progress-bar`, `pulsing-dot`, `chip`                                          |
+| Progress, a count badge                  | `progress-bar`, `chip`                                                         |
 | "Copied", "Nothing to undo" at a control | `action-feedback` (transient, never the journal)                               |
 | A dialog, a confirmation                 | `dialog` (its `size` is the width), `confirm-dialog`                           |
 | A menu under a button and on right-click | `menu-entries` over `dropdown-menu` and `context-menu`                         |
@@ -141,9 +140,8 @@ its own container and reflows on its own width, so its parent is a block or a co
 actions it sits anywhere. The Store and Settings open every page with it.
 
 `ChipButton` is the pill of `Chip` as a native button with the focus ring: a tag that opens what
-else carries it, a category to browse. It holds no pressed state (that is `TogglePill`) and is not
-the glass pill of the composer bar (`ComposerChip`). `SectionLabel` takes `as="h2"`–`"h4"` when the
-label is the heading of the group under it.
+else carries it, a category to browse. It holds no pressed state (that is `TogglePill`).
+`SectionLabel` takes `as="h2"`–`"h4"` when the label is the heading of the group under it.
 
 ### The catalog is the answer to "which module?"
 

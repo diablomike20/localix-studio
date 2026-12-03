@@ -41,8 +41,9 @@ test('code actions use the cached diagnostics captured before server startup', a
         dispose: () => {},
       } as unknown as LspClientInfo
     },
+
+    servers: [server],
   })
-  manager.setPluginServers(project, [server])
   try {
     expect(await manager.codeAction(project, file, range, ['quickfix'], 'automatic')).toEqual([
       action,
@@ -72,8 +73,9 @@ test('failed and unavailable queries retain their neutral results and fresh fall
         dispose: () => {},
       } as unknown as LspClientInfo
     },
+
+    servers: [server],
   })
-  manager.setPluginServers(project, [server])
   try {
     expect(await manager.hover(project, file, range.start)).toBeNull()
     const first = await manager.completion(project, file, range.start)
@@ -102,37 +104,38 @@ test('plugin selection keeps definition order and falls through an unresolved ro
         dispose: () => {},
       } as unknown as LspClientInfo
     },
+
+    servers: [
+      {
+        ...server,
+        id: 'unresolved',
+        resolveRoot: () => {
+          resolved.push('unresolved')
+          return undefined
+        },
+      },
+      {
+        ...server,
+        id: 'filename',
+        extensions: [],
+        matchesFilename: (base) => {
+          filenameChecks.push(base)
+          return base === 'query.fake'
+        },
+        resolveRoot: (_file, root) => {
+          resolved.push('filename')
+          return root
+        },
+      },
+      {
+        ...server,
+        id: 'later',
+        resolveRoot: () => {
+          throw new Error('later root must not be consulted')
+        },
+      },
+    ],
   })
-  manager.setPluginServers(project, [
-    {
-      ...server,
-      id: 'unresolved',
-      resolveRoot: () => {
-        resolved.push('unresolved')
-        return undefined
-      },
-    },
-    {
-      ...server,
-      id: 'filename',
-      extensions: [],
-      matchesFilename: (base) => {
-        filenameChecks.push(base)
-        return base === 'query.fake'
-      },
-      resolveRoot: (_file, root) => {
-        resolved.push('filename')
-        return root
-      },
-    },
-    {
-      ...server,
-      id: 'later',
-      resolveRoot: () => {
-        throw new Error('later root must not be consulted')
-      },
-    },
-  ])
   try {
     expect(await manager.hover(project, file, range.start)).toEqual({ value: 'filename' })
     expect(resolved).toEqual(['unresolved', 'filename'])

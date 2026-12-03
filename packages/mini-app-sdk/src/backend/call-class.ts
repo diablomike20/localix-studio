@@ -9,7 +9,7 @@
  * not name — or a call naming none — answers `external`, the class of an unknown call.
  */
 
-import type { CallClass, CallEffect } from '@localixai/agent/agents'
+import type { CallClass, CallEffect } from './agent-tool'
 
 /** Narrowest first: an effect's index is how far past the conversation it reaches. */
 const EFFECT_ORDER: readonly CallEffect[] = ['read', 'view', 'session', 'files', 'host', 'external']

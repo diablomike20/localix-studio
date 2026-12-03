@@ -28,7 +28,7 @@ import type { TreeClipboard } from './useFileTree'
  * differ only in where the sources come from and how the clipboard is settled after.
  */
 type UseTreeTransfersOptions = {
-  sessionId: string | null
+  projectId: string | null
   selected: Map<string, 'file' | 'dir'>
   clipboard: TreeClipboard | null
   guards: FileTreeGuards
@@ -40,7 +40,7 @@ type UseTreeTransfersOptions = {
 }
 
 export function useTreeTransfers({
-  sessionId,
+  projectId,
   selected,
   clipboard,
   guards,
@@ -73,15 +73,15 @@ export function useTreeTransfers({
   // no-op/failure. A same-dir move is a no-op the caller can ignore.
   const pastePath = useCallback(
     async (sourcePath: string, destDir: string, mode: 'move' | 'copy') => {
-      if (!sessionId || !ownsSession()) return null
+      if (!projectId || !ownsSession()) return null
       if (mode === 'move' && dirname(sourcePath) === destDir) return null // same-dir move = no-op
       try {
-        const res = await backendClient.pasteFileEntry(sessionId, sourcePath, destDir, mode)
+        const res = await backendClient.pasteFileEntry(projectId, sourcePath, destDir, mode)
         if (!ownsSession()) return null
         setExpanded((s) => (s.has(destDir) ? s : new Set(s).add(destDir)))
         if (mode === 'move') {
           // Follow the moved file into the editor so the open tab points at its new path.
-          if (res.type === 'file') openFileInGrid({ sessionId, path: res.path })
+          if (res.type === 'file') openFileInGrid({ projectId, path: res.path })
           toastUndo(`Moved “${basenameOf(res.path)}”`)
         }
         return res
@@ -96,7 +96,7 @@ export function useTreeTransfers({
         return null
       }
     },
-    [sessionId, ownsSession, toastUndo],
+    [projectId, ownsSession, toastUndo],
   )
 
   // Paste every clipboard entry into `destDir`. A cut moves (then clears the

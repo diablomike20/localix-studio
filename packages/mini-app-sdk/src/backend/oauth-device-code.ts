@@ -1,5 +1,3 @@
-import { sleep } from '@localixai/agent/backoff'
-
 /**
  * RFC 8628 device-code polling loop.
  * Provider-agnostic: the caller supplies a `poll()` that hits the provider's token
@@ -105,4 +103,18 @@ export async function pollDeviceCode<T>(options: DeviceCodePollOptions<T>): Prom
     clearTimeout(deadlineTimer)
     options.signal?.removeEventListener('abort', onAbort)
   }
+}
+
+/** Waits `ms`, or less when `signal` aborts; never rejects, so the loop reads its own gates. */
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve()
+    const done = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    signal.addEventListener('abort', done, { once: true })
+  })
 }

@@ -19,10 +19,7 @@ function causeOf(entry: Record<string, unknown>): string {
   return [entry.event, entry.msg, meta?.error].map(text).join('|')
 }
 
-/** The causes already warned about by plugin loading, shared by every site that reports them. */
-export const PLUGIN_WARNINGS = new Set<string>()
-
-/** The same for mini app loading: its backends, channels and service. */
+/** The causes already warned about by mini app loading: its backends, channels and service. */
 export const MINI_APP_WARNINGS = new Set<string>()
 
 /** A logger that warns once per cause (`seen` is per process unless one is passed in). */

@@ -6,9 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { SortSpec, TableColumn, TableRow } from '@localixai/dataview'
-import type { MessageContextBindingDraft, PublishMessageContext } from './contrib'
 import type { ProblemRecovery, ProblemReport } from './problems'
-import type { MiniAppCompletionReference } from './runtime-completion-payloads'
 
 export interface MiniAppEditorPosition {
   line: number
@@ -39,21 +37,11 @@ export interface MiniAppEditorRunContext {
 
 export type EditorRunContext = MiniAppEditorRunContext
 
-export interface MiniAppNextEditRequest {
-  content: string
-  cursorLine: number
-  cursorColumn: number
-  documentVersion: number
-  documentDigest: string
-  requestId: string
-}
-
 export interface MiniAppFileTabProps {
   itemId?: string
   path: string
-  /** The chat whose workspace the file is read from and saved to — the tab's own. The host's
-   *  editor used to fall back to the chat on screen when this was absent. */
-  sessionId: string
+  /** The project the file is read from and saved to — the tab's own. */
+  projectId: string
   line?: number
   column?: number
   endLine?: number
@@ -63,15 +51,12 @@ export interface MiniAppFileTabProps {
     text: string,
     position: MiniAppEditorPosition,
   ) => MiniAppEditorCompletionItem[] | Promise<MiniAppEditorCompletionItem[]>
-  /** The editor's own anchors for edit prediction; the host adds the shared working set. */
-  nextEditContextSource?: (request: MiniAppNextEditRequest) => MiniAppCompletionReference[]
   bottomPanel?: ReactNode
   onRun?: (context: MiniAppEditorRunContext) => void
   bindRunContext?: (get: () => MiniAppEditorRunContext) => void
   /** Host-specific editor extensions are opaque and only passed through. */
   extensions?: unknown[]
   formatText?: (text: string) => string | Promise<string>
-  publishMessageContext?: PublishMessageContext
 }
 
 export interface MiniAppStagedTableChanges {
@@ -117,23 +102,6 @@ export interface MiniAppTableGridProps {
   }
 }
 
-export interface MiniAppContextBindingIconProps {
-  /** Complete canonical binding so resource- and file-aware host presentation stays available. */
-  binding: MessageContextBindingDraft
-  className?: string
-}
-
-export interface MiniAppContextBindingPreviewProps {
-  /** Complete canonical binding; the host decides whether and how it can be previewed. */
-  binding: MessageContextBindingDraft
-  /** The chat whose workspace a path binding is read from — the caller's own; `null` when it
-   *  has none, and then a path binding is not read (never from the chat on screen). */
-  sessionId: string | null
-  className?: string
-  /** Optional media geometry; consumers can preserve aspect ratio without reading owned bytes. */
-  onIntrinsicSize?: (size: { width: number; height: number }) => void
-}
-
 /** Field heights on the chrome ladder's names, as the host Input takes them: `md` 28 / `lg` 32 / `xl` 36. */
 export type MiniAppInputProps = Omit<ComponentPropsWithoutRef<'input'>, 'size'> & {
   size?: 'md' | 'lg' | 'xl'
@@ -171,8 +139,6 @@ export interface MiniAppProblemStateProps extends MiniAppProblemLineProps {
 export interface MiniAppUiComponents {
   FileTab: ComponentType<MiniAppFileTabProps>
   TableGrid: ComponentType<MiniAppTableGridProps>
-  ContextBindingIcon: ComponentType<MiniAppContextBindingIconProps>
-  ContextBindingPreview: ComponentType<MiniAppContextBindingPreviewProps>
   Input: ComponentType<MiniAppInputProps>
   Textarea: ComponentType<MiniAppTextareaProps>
   ProblemLine: ComponentType<MiniAppProblemLineProps>
@@ -211,20 +177,6 @@ export function FileTab(props: MiniAppFileTabProps) {
 /** Virtualized data-grid surface exposed without leaking its host implementation. */
 export function TableGrid(props: MiniAppTableGridProps) {
   return render(component('TableGrid'), props)
-}
-
-/** The same registry-driven glyph used by the host's context input and message links. */
-export function ContextBindingIcon(props: MiniAppContextBindingIconProps) {
-  return render(component('ContextBindingIcon'), props)
-}
-
-/**
- * Host-owned preview for a canonical binding: a file's picture or first lines, and a link into the
- * conversation — a session, a message, a tool call (the transcript's own card), a project — as the
- * chat draws it. Kinds with nothing beyond their name render nothing.
- */
-export function ContextBindingPreview(props: MiniAppContextBindingPreviewProps) {
-  return render(component('ContextBindingPreview'), props)
 }
 
 /** Host form field with the same geometry and states as native Localix surfaces. */

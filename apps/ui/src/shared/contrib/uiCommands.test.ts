@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import type { UiCommandEntry } from './uiCommands'
-import {
-  getUiCommands,
-  hasUiCommand,
-  runUiCommand,
-  setUiCommands,
-  uiCommandRevision,
-} from './uiCommands'
+import { getUiCommands, hasUiCommand, runUiCommand, setUiCommands } from './uiCommands'
 
 afterEach(() => setUiCommands([]))
 
@@ -25,9 +19,7 @@ function command(
 
 describe('UI command access classification', () => {
   test('fails registration deterministically for missing metadata and duplicate ids', () => {
-    const revision = uiCommandRevision()
     setUiCommands([command('valid.read', 'read')])
-    expect(uiCommandRevision()).toBe(revision + 1)
 
     expect(() =>
       setUiCommands([command('duplicate', 'read'), command('duplicate', 'write')]),
@@ -43,7 +35,6 @@ describe('UI command access classification', () => {
     ).toThrow('[ui-commands] invalid required metadata for "missing.effect"')
 
     expect(getUiCommands().map(({ id }) => id)).toEqual(['valid.read'])
-    expect(uiCommandRevision()).toBe(revision + 1)
   })
 
   test('keeps writes unavailable unless the caller explicitly opts into trusted access', () => {

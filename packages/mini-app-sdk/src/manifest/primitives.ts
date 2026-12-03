@@ -18,9 +18,15 @@ export const MINI_APP_QUALIFIED_NAME_RE = /^[a-z0-9][a-z0-9_-]*(?::[a-z0-9][a-z0
  * needing an update there instead of failing to load. The contract it numbers is
  * `packages/mini-app-sdk/mini-app.api.md`; `bun run check:mini-app-contract` refuses a break of it
  * without a new number. v2 adds the app layer
- * (`createMiniApp`, `defineCollection`, `decide`, `rankByMeaning`, `askAgent`, `ui/app`).
+ * (`createMiniApp`, `defineCollection`, `askAgent`, `ui/app`). v3 serves the agent tools through
+ * Localix's MCP server and drops what lived in Studio's own chat: hooks, channels, memory, context
+ * providers, resource refs, text input completion, tool cards, message bindings, the agent
+ * directory and terminal reads; `AgentTool` keeps only what MCP carries. Its scope is the project:
+ * no chat session reaches a mini app (`projectSurfaces`, `projectStorage`). Studio has no model of
+ * its own, so a mini app understands things only through the project's chat agent (`askAgent`),
+ * and a game's other side is always that agent.
  */
-export const MINI_APP_API_VERSION = 2
+export const MINI_APP_API_VERSION = 3
 
 /**
  * ── Mini app SURFACES ────────────────────────────────────────────────────────────

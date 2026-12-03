@@ -13,31 +13,9 @@ export {
   normalizeMiniAppSurfaces,
   isWorkbenchMiniApp,
 } from './features/mini-apps/contracts-base'
-export {
-  pluginCapabilityLabels,
-  pluginIssueSummary,
-  pluginOriginLabel,
-} from './features/plugins/presentation'
-export type { PluginIssueSummary } from './features/plugins/presentation'
-
-export type {
-  PluginRecord,
-  PluginProvides,
-  PluginConfigField,
-  PluginConfigOption,
-  PluginConfigType,
-  PluginCommand,
-  MiniAppCommandArg,
-  PluginCommandSpec,
-  ListPluginCommandsResponse,
-  PluginValidation,
-  MarketplaceListing,
-} from './features/plugins/contracts'
-
 export type {
   MiniAppRecord,
   MiniAppConfigField,
-  MiniAppCommandSpec,
   MiniAppContributions,
   MiniAppToolDescriptor,
   MiniAppUiDescriptor,

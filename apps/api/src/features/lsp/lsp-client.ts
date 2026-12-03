@@ -7,7 +7,6 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import { createThrottle } from '../../lib/debounce'
 import { createDocumentSync } from './lsp-document-sync'
-import { createPushWait } from './lsp-push-wait'
 import { applyDiagnosticRegistrations } from './lsp-diagnostic-registrations'
 import { createDiagnosticPullCoordinator } from './lsp-diagnostics-coordinator'
 import { CLIENT_CAPABILITIES } from './lsp-capabilities'
@@ -85,8 +84,6 @@ export async function createLspClient(input: {
   let disposed = false
   const diagnosticsDebouncer = createThrottle(DIAGNOSTICS_PUBLISH_INTERVAL_MS)
 
-  const { notifyDiagnosticsListeners, waitForPush, clearListeners } = createPushWait()
-
   const { buildDiagnosticsSnapshot, mergePullResults } = createDiagnosticsSnapshot(
     pushDiagnostics,
     pullDiagnostics,
@@ -114,7 +111,6 @@ export async function createLspClient(input: {
       if (!filePath) return
       pushDiagnostics.set(filePath, params.diagnostics)
       flushDiagnostics()
-      notifyDiagnosticsListeners(filePath)
     },
   )
 
@@ -223,19 +219,17 @@ export async function createLspClient(input: {
 
   const workspacePullInFlight = new Map<string, Promise<DiagnosticRequestResult>>()
 
-  const { touchFileAndWait, syncDocument, saveDocument, closeDocument, notifyWatchedFiles } =
-    createDocumentSync({
-      connection,
-      openedFiles,
-      pushDiagnostics,
-      pullDiagnostics,
-      syncKind,
-      saveCarriesText,
-      isDisposed: () => disposed,
-      waitForPush,
-      requestDiagnostics,
-      ...(input.languageIdFor ? { languageIdFor: input.languageIdFor } : {}),
-    })
+  const { syncDocument, saveDocument, closeDocument, notifyWatchedFiles } = createDocumentSync({
+    connection,
+    openedFiles,
+    pushDiagnostics,
+    pullDiagnostics,
+    syncKind,
+    saveCarriesText,
+    isDisposed: () => disposed,
+    requestDiagnostics,
+    ...(input.languageIdFor ? { languageIdFor: input.languageIdFor } : {}),
+  })
 
   // Editor requests share the connection and read disposal state at call time.
   const features = createEditorFeatures({
@@ -248,7 +242,6 @@ export async function createLspClient(input: {
     if (disposed) return // guard against double dispose / double kill
     disposed = true
     diagnosticsDebouncer.cancel()
-    clearListeners()
     if (input.shutdownTimeoutMs) {
       void shutDownWithin(connection, input.shutdownTimeoutMs, () =>
         killProcessTree(proc.pid, undefined, stillRunning(proc)),
@@ -277,7 +270,6 @@ export async function createLspClient(input: {
   return {
     serverId,
     rootUri: fileUri(rootDir),
-    touchFileAndWait,
     syncDocument,
     saveDocument,
     closeDocument,

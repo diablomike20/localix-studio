@@ -32,7 +32,7 @@ export const secretKeySchema = z
 
 export const vaultItemTypeSchema = z.enum(VAULT_ITEM_TYPES)
 
-export const vaultItemSourceSchema = z.enum(['user', 'provider', 'plugin', 'mini-app', 'system'])
+export const vaultItemSourceSchema = z.enum(['user', 'mini-app', 'system'])
 export type VaultItemSource = z.infer<typeof vaultItemSourceSchema>
 
 const editableMetadataSchema = z.object({
@@ -56,8 +56,8 @@ export const rotateSecretRequestSchema = z.object({
 })
 export type RotateSecretRequest = z.infer<typeof rotateSecretRequestSchema>
 
-/** The value-free metadata fields a Vault item edit may change (route and agent tool). */
-export const secretMetadataPatchShape = {
+/** The value-free metadata fields a Vault item edit may change. */
+const secretMetadataPatchShape = {
   title: z.string().trim().min(1).max(120).optional(),
   description: z.string().trim().max(500).optional(),
   type: vaultItemTypeSchema.optional(),
@@ -65,7 +65,7 @@ export const secretMetadataPatchShape = {
 }
 
 /** A metadata edit must change something. */
-export function requireMetadataField(
+function requireMetadataField(
   input: { title?: string; description?: string; type?: unknown; tags?: unknown },
   context: z.RefinementCtx,
 ): void {

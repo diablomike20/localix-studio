@@ -1,19 +1,11 @@
-import { InvalidRequestError, NotFoundError, UnavailableError } from '../../lib/domain-errors'
+import { InvalidRequestError, NotFoundError } from '../../lib/domain-errors'
 import path from 'node:path'
 import { access, stat } from 'node:fs/promises'
-import type {
-  CreateProjectRequest,
-  ExpandRefsRequest,
-  ExpandRefsResponse,
-  Project,
-  UpdateProjectRequest,
-} from './contracts'
-import { refKindSpec } from '../../contracts/context-ref-kinds'
-import { createUserRefExpander } from './user-ref-expander'
+import type { CreateProjectRequest, Project, UpdateProjectRequest } from './contracts'
 import { createProjectsRepository, type ProjectRecord } from './repository'
 import { openPath, pickDirectory, pickFiles } from './native-dialogs'
 import { createKeyedSerializer } from '../../lib/keyed-serializer'
-import { toDto, applyProjectSettingsPatch } from './project-record'
+import { toDto } from './project-record'
 import {
   assertProjectDeletable,
   normalizeProjectDir,
@@ -56,7 +48,6 @@ export function createProjectsService(deps: ProjectsServiceDeps) {
       userId,
       name: input.name.trim(),
       workingDir: input.workingDir.trim(),
-      settings: null,
       createdAt: timestamp,
       updatedAt: timestamp,
       deletedAt: null,
@@ -64,8 +55,6 @@ export function createProjectsService(deps: ProjectsServiceDeps) {
     await repo.insertProject(record)
     return toDto(record)
   }
-
-  const expandRefsWithin = createUserRefExpander(deps)
 
   return {
     /** The project a session with no explicit one belongs to. See `default-project.ts`. */
@@ -172,17 +161,10 @@ export function createProjectsService(deps: ProjectsServiceDeps) {
       return serializeUpdate(`${userId}\n${id}`, async () => {
         const existing = await requireProject(userId, id)
         const current = toDto(existing)
-        const settings =
-          patch.settings !== undefined
-            ? patch.settings
-            : patch.settingsPatch !== undefined
-              ? applyProjectSettingsPatch(current.settings, patch.settingsPatch)
-              : undefined
         const updatedAt = now()
 
         const updateData: Partial<Omit<ProjectRecord, 'id' | 'userId' | 'createdAt'>> = {
           ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
-          ...(settings !== undefined ? { settings: JSON.stringify(settings) } : {}),
           updatedAt,
         }
 
@@ -191,7 +173,6 @@ export function createProjectsService(deps: ProjectsServiceDeps) {
         return {
           ...current,
           ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
-          ...(settings !== undefined ? { settings } : {}),
           updatedAt,
         }
       })
@@ -209,49 +190,6 @@ export function createProjectsService(deps: ProjectsServiceDeps) {
       assertProjectDeletable(await requireProject(userId, id))
       await repo.deleteProject(userId, id, now())
     },
-
-    /**
-     * Expands composer context refs (every kind in the ref-kind registry) against the
-     * directory the sending session works in — or, for a composer with no session yet, the
-     * project's working dir. Read-only; per-ref errors, never throws.
-     *
-     * The session's directory is the SERVER's answer (`resolveSessionCwd`: ownership check,
-     * then the one session-cwd rule). The client used to send a `rootSessionId` that became
-     * `~/.localix/workspace/<id>` with no ownership check, so any caller could read files
-     * from another chat's sandbox by naming its root, and a client that computed the root
-     * differently from the runtime expanded refs against a directory the agent never sees.
-     */
-    async expandRefs(userId: string, input: ExpandRefsRequest): Promise<ExpandRefsResponse> {
-      let workingDir: string
-      if (input.sessionId) {
-        if (!deps.resolveSessionCwd)
-          throw new UnavailableError('session_scope_unavailable', 'Session scope is not wired')
-        workingDir = await deps.resolveSessionCwd(userId, input.sessionId)
-      } else if (input.projectId) {
-        const project = await requireProject(userId, input.projectId)
-        workingDir = project.workingDir
-      } else if (input.refs.every((r) => !refKindSpec(r.kind).needsWorkingDir)) {
-        // Workdir-free kinds (session/terminal/call/task) resolve via injected
-        // loaders, not the filesystem — such a batch needs no directory scope.
-        workingDir = ''
-      } else {
-        throw new InvalidRequestError('missing_scope', 'Either sessionId or projectId is required')
-      }
-      const expansions = await expandRefsWithin(userId, {
-        workingDir,
-        refs: input.refs,
-        sessionId: input.sessionId ?? undefined,
-        sizeOnly: input.sizeOnly ?? false,
-      })
-      return { workingDir, expansions }
-    },
-
-    /**
-     * Expand refs against a directory the CALLER already trusts — Context Fabric's host-reference
-     * resolver passes the server-minted session workspace. Scope resolution stays in `expandRefs`
-     * for the HTTP route; the expansion itself has this one owner.
-     */
-    expandRefsWithin,
 
     pickDirectory,
     pickFiles,

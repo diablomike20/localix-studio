@@ -43,7 +43,7 @@ const flush = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
 beforeEach(() => {
   resetNotificationsForTests()
   resetEventTrace()
-  setActiveEventRoute('/project/project-1/LOCALIX-18')
+  setActiveEventRoute('/project/project-1')
 })
 
 afterEach(() => {
@@ -52,17 +52,17 @@ afterEach(() => {
 })
 
 describe('automatic realtime event tracing', () => {
-  it('turns a safe transport diagnostic into a session-scoped journal event', async () => {
+  it('turns a safe transport diagnostic into a project-scoped journal event', async () => {
     const source = new FakeRealtimeSource()
     const stop = startRealtimeEventTracing({ source })
     source.diagnostic({
       id: 'realtime-1',
       ts: Date.now(),
-      kind: 'handler.session',
+      kind: 'handler.project',
       severity: 'error',
-      summary: 'Session update handler failed',
+      summary: 'Project update handler failed',
       message: 'The update was not applied; realtime state will resynchronize.',
-      sessionId: 'LOCALIX-18',
+      projectId: 'project-1',
       attributes: { eventType: 'message.delta' },
       error: new TypeError('private implementation detail'),
     })
@@ -70,10 +70,9 @@ describe('automatic realtime event tracing', () => {
 
     const entry = useNotificationsStore.getState().entries[0]
     expect(entry).toMatchObject({
-      title: 'Session update handler failed',
+      title: 'Project update handler failed',
       origin: {
-        kind: 'session',
-        sessionId: 'LOCALIX-18',
+        kind: 'project',
         projectId: 'project-1',
         label: 'Realtime',
       },

@@ -18,9 +18,9 @@ file associations.
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`src-tauri/src/main.rs`](./src-tauri/src/main.rs)             | Native executable entry; delegates application construction to the library.                                                                      |
 | [`src-tauri/src/lib.rs`](./src-tauri/src/lib.rs)               | Builds the single-instance app, main window, native plugins, menus, navigation policy, sidecar lifecycle, and UI command registry.               |
-| [`src-tauri/src/commands.rs`](./src-tauri/src/commands.rs)     | Implements notifications, external URLs, theme, title, badge, save and pick dialogs, file-drop paths, restart, and frontend logs.                |
+| [`src-tauri/src/commands.rs`](./src-tauri/src/commands.rs)     | Implements notifications, external URLs, theme, title, save and pick dialogs, file-drop paths, restart, and frontend logs.                       |
 | [`src-tauri/src/deeplink.rs`](./src-tauri/src/deeplink.rs)     | Buffers and forwards `localix://` URLs, converts opened paths to deep links, and gates webview navigation.                                       |
-| [`src-tauri/src/menu.rs`](./src-tauri/src/menu.rs)             | Builds application and tray menus and accepts recent-session, project, and active-project state from the UI.                                     |
+| [`src-tauri/src/menu.rs`](./src-tauri/src/menu.rs)             | Builds application and tray menus and accepts project and active-project state from the UI.                                                      |
 | [`src-tauri/src/sidecar.rs`](./src-tauri/src/sidecar.rs)       | Selects a loopback port, starts or attaches the packaged API child, reports readiness, and performs bounded shutdown.                            |
 | [`src-tauri/src/updater.rs`](./src-tauri/src/updater.rs)       | Checks the configured endpoint, retains the pending update handle, verifies its download on install, streams progress, and restarts.             |
 | [`src-tauri/src/supervisor.rs`](./src-tauri/src/supervisor.rs) | Decides when a crashed runtime is started again (a sliding window with a growing pause) and notices a hung one by asking `/health` on a beat.    |
@@ -49,8 +49,8 @@ file associations.
 - Configured bundle targets and file associations describe packaging inputs, not evidence that a
   signed public artifact exists for every target.
 - The command capability applies to trusted workspace webviews (`main` and generated `workspace-*`
-  labels) and the dedicated `island` webview. Browser-hosted UI sessions do not receive this native
-  bridge, and the UI must tolerate missing commands.
+  labels). Browser-hosted UI sessions do not receive this native bridge, and the UI must tolerate
+  missing commands.
 - Local builds require Bun plus the native Rust toolchain and platform prerequisites. The
   `tauri:check` script deliberately exits successfully after a visible skip when Rust or Clippy is
   unavailable.
@@ -58,22 +58,19 @@ file associations.
 ## Capabilities
 
 [`src-tauri/capabilities/default.json`](./src-tauri/capabilities/default.json) is the entire plugin
-IPC surface: trusted workspace webviews use `main` or generated `workspace-*` labels; the trusted
-`island` webview hosts the top-edge agent island outside the workspace/tab registry. Its lifecycle,
-layout and session-handoff commands validate the calling webview. Browser children use distinct
-`browser-*` labels and receive no capability. `app.security.capabilities` names only this file, and
-`build.removeUnusedCommands` strips every plugin command no permission here admits. That matters
-more than usual because `withGlobalTauri` publishes `window.__TAURI__` to the document, and the
-content-security policy lets a plugin panel iframe load libraries from four public CDNs — so a
-granted permission is a permission reachable by code the app did not write.
+IPC surface: trusted workspace webviews use `main` or generated `workspace-*` labels. Browser
+children use distinct `browser-*` labels and receive no capability. `app.security.capabilities`
+names only this file, and `build.removeUnusedCommands` strips every plugin command no permission
+here admits. That matters more than usual because `withGlobalTauri` publishes `window.__TAURI__` to
+the document, and the content-security policy lets a plugin panel iframe load libraries from four
+public CDNs — so a granted permission is a permission reachable by code the app did not write.
 
 Two rules decide what belongs here, and only the second is obvious:
 
 1. A permission is needed when the **UI calls it**. All the UI has is
    [`apps/ui/src/shared/lib/tauri.ts`](../ui/src/shared/lib/tauri.ts): `core.invoke`,
    `event.listen`, and the current window's `isFullscreen()`. Hence `core:default` plus
-   `start-dragging` (what `data-tauri-drag-region` invokes behind the custom titlebar). The dock
-   badge goes through the Rust `set_badge` command and needs no capability.
+   `start-dragging` (what `data-tauri-drag-region` invokes behind the custom titlebar).
 2. A permission is also needed when a **plugin injects a JavaScript shim**. The current capability
    grants `opener:allow-open-url` and `opener:allow-default-urls` for the opener's click handler,
    and `notification:allow-is-permission-granted` for the notification permission probe. These are
@@ -211,10 +208,6 @@ records the digests that check compares.
 - **Menu bar**: `tray-template.png` is the bird alone in black, 36 px for an 18 pt bar at 2x, set
   with `icon_as_template` so AppKit tints it for the bar. Windows and Linux trays show `64x64.png`
   in colour.
-- **Badge**: the macOS Dock badge is the system's own (`NSDockTile` badge label, via
-  `set_badge_count`), as in Localix Terminal. A count goes there; it never bounces or animates.
-  Windows has no numeric badge, so `badge-overlay.png` (a 32 px red dot) is set on every workspace
-  window.
 - **Icon Composer (`.icon`)**: the bundler (2.10) accepts a `.icon` in `bundle.icon`. It compiles
   the file with `actool` into `Assets.car` and sets `CFBundleIconName`, and the `.icns` stays as the
   fallback for macOS before 26. To adopt it: author the layered icon in Icon Composer (the format is

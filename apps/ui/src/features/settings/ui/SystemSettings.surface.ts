@@ -4,17 +4,7 @@ import { defineSettingsSurface } from '../model/defineSettingsSurface'
 export default defineSettingsSurface({
   tab: 'system',
   title: 'System settings',
-  description: 'Open updates, storage, global access, and diagnostics',
-  keywords: [
-    'updates',
-    'check for updates',
-    'version',
-    'command line',
-    'storage',
-    'disk',
-    'research',
-    'context',
-    'diagnostics',
-  ],
+  description: 'Open updates and the command line',
+  keywords: ['updates', 'check for updates', 'version', 'command line'],
   Icon: HardDrive,
 })

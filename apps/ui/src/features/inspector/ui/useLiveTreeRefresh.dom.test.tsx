@@ -16,13 +16,13 @@ afterAll(async () => {
   await teardown()
 })
 
-async function mountTree(sessionId: string) {
+async function mountTree(projectId: string) {
   const React = await import('react')
   const { createRoot } = await import('react-dom/client')
   const root = createRoot(document.createElement('div'))
   let current: ReturnType<typeof useFileTree> | null = null
   function Tree() {
-    const value = useFileTree(sessionId, { refreshDelayMs: 0 })
+    const value = useFileTree(projectId, { refreshDelayMs: 0 })
     React.useEffect(() => {
       current = value
     })
@@ -57,7 +57,7 @@ describe('the live tree', () => {
       reconnect = handler as () => void
       return () => {}
     })
-    const watch = spyOn(eventSocket, 'watchSession').mockImplementation(() => () => {})
+    const watch = spyOn(eventSocket, 'watchProject').mockImplementation(() => () => {})
     const list = spyOn(backendClient, 'listDirectory').mockImplementation(async (_s, path) =>
       listing(path ?? '/ws', path ? [] : ['src'], true),
     )

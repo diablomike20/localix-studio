@@ -125,7 +125,7 @@ describe('/rpc/store', () => {
     const plan = await post('/mini-app/atlas/plan', { scope: 'user' })
     expect(plan.status).toBe(200)
     expect((await plan.json()).warnings).toEqual(['plan for atlas'])
-    expect((await get('/skill/atlas')).status).toBe(404)
+    expect((await get('/plugin/atlas')).status).toBe(404)
     expect((await get('/gadget/atlas')).status).toBe(400)
   })
 
@@ -204,104 +204,6 @@ describe('/rpc/store', () => {
     expect((await get('/mini-app/atlas/config')).status).toBe(404)
   })
 
-  test('the Project shelf is the open project’s own files: another project never sees them', async () => {
-    const mine = makeListing({ id: 'deploy', kind: 'skill', authored: 'project' })
-    const other = makeListing({ id: 'lint', kind: 'skill', authored: 'project' })
-    const skills = fakeProvider('skill', [], { projectListings: { p1: [mine], p2: [other] } })
-    const root = new Hono<AppContext>()
-    root.use('*', async (c, next) => {
-      c.set('userId', 'u1')
-      await next()
-    })
-    root.route('/rpc/store', createStoreRoutes(makeStore([skills.provider]).store))
-    const read = async (query: string) =>
-      (await root.request(`/rpc/store/listings?${query}`)).json() as Promise<{
-        listings: Array<{ ref: { id: string } }>
-        facets: { shelves: Record<string, number> }
-      }>
-    const first = await read('shelf=project&projectId=p1')
-    expect(first.listings.map((l) => l.ref.id)).toEqual(['deploy'])
-    expect(first.facets.shelves.project).toBe(1)
-    expect((await read('shelf=project&projectId=p2')).listings.map((l) => l.ref.id)).toEqual([
-      'lint',
-    ])
-    expect((await read('shelf=project')).listings).toEqual([])
-    expect((await read('projectId=p1')).facets.shelves.project).toBe(1)
-    expect((await read('')).facets.shelves.project).toBeUndefined()
-  })
-
-  test('a kind that can make its own items offers a form and creates one from it', async () => {
-    const { apps, get, post } = app()
-    expect(await (await get('/create')).json()).toEqual({ kinds: [] })
-    expect((await get('/create/mini-app')).status).toBe(409)
-    const made: unknown[] = []
-    apps.provider.createFields = async () => ({
-      noun: 'atlas set',
-      scopes: ['user', 'project'],
-      fields: [{ key: 'name', label: 'Name', type: 'string', required: true, secret: false }],
-    })
-    apps.provider.create = async (scope, values, actor) => {
-      made.push([scope, values, actor.projectId])
-      return { kind: 'mini-app', id: values.name as string }
-    }
-    expect(await (await get('/create')).json()).toEqual({ kinds: ['mini-app'] })
-    expect((await (await get('/create/mini-app')).json()).noun).toBe('atlas set')
-    const response = await post('/create/mini-app', {
-      scope: 'project',
-      projectId: 'p1',
-      values: { name: 'blitz' },
-    })
-    expect(response.status).toBe(201)
-    expect(await response.json()).toEqual({ ref: { kind: 'mini-app', id: 'blitz' } })
-    expect(made).toEqual([['project', { name: 'blitz' }, 'p1']])
-  })
-
-  test('an install’s own actions run through its provider, and a kind without them says so', async () => {
-    const { apps, post } = app()
-    const body = { scope: 'user', action: 'test' }
-    expect((await post('/mini-app/atlas/action', body)).status).toBe(409)
-    apps.provider.runAction = async (id, scope, action) => ({
-      ok: true,
-      message: `${action} ${id} ${scope}`,
-    })
-    const response = await post('/mini-app/atlas/action', body)
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true, message: 'test atlas user' })
-  })
-
-  test('a shelf action is previewed, then run on the items the person confirmed', async () => {
-    const { apps, get, post } = app()
-    expect(await (await get('/shelf-actions')).json()).toEqual({ actions: [] })
-    expect((await post('/shelf/mini-app/plan', { scope: 'user', action: 'tidy' })).status).toBe(409)
-    const ran: unknown[] = []
-    apps.provider.shelfActions = async (scope) =>
-      scope === 'user' ? [{ id: 'tidy', label: 'Tidy up' }] : []
-    apps.provider.planShelfAction = async (action, scope) => ({
-      summary: `${action} on ${scope}`,
-      items: [{ ref: { kind: 'mini-app', id: 'atlas' }, name: 'atlas', reason: 'idle' }],
-    })
-    apps.provider.runShelfAction = async (action, scope, ids, actor) => {
-      ran.push([action, scope, ids, actor.projectId])
-      return { ok: true, message: 'done' }
-    }
-    expect(await (await get('/shelf-actions?scope=user')).json()).toEqual({
-      actions: [{ kind: 'mini-app', id: 'tidy', label: 'Tidy up' }],
-    })
-    expect(await (await get('/shelf-actions?scope=project&projectId=p1')).json()).toEqual({
-      actions: [],
-    })
-    const plan = await post('/shelf/mini-app/plan', { scope: 'user', action: 'tidy' })
-    expect((await plan.json()).items).toHaveLength(1)
-    const run = await post('/shelf/mini-app/run', {
-      scope: 'project',
-      projectId: 'p1',
-      action: 'tidy',
-      ids: ['atlas'],
-    })
-    expect(await run.json()).toEqual({ ok: true, message: 'done' })
-    expect(ran).toEqual([['tidy', 'project', ['atlas'], 'p1']])
-  })
-
   test('activity and Update all', async () => {
     const { get, post } = app()
     const activity = await (await get('/activity')).json()
@@ -329,14 +231,11 @@ describe('/rpc/store', () => {
     expect(gone.problem).toBe('The marketplace answered 404')
   })
 
-  test('one source is read again, and its auto-update switched', async () => {
+  test('one source is read again; a kind no provider serves answers 404', async () => {
     const { apps, post } = app()
     const id = 'https://hosted.test/c.json'
     expect((await post('/sources/refresh', { kind: 'mini-app', id })).status).toBe(204)
-    const switched = await post('/sources/auto-update', { kind: 'mini-app', id, autoUpdate: false })
-    expect(switched.status).toBe(204)
     expect(apps.calls).toContain(`refresh source ${id}`)
-    expect(apps.calls).toContain(`auto-update ${id} false`)
     expect((await post('/sources/refresh', { kind: 'plugin', id })).status).toBe(404)
   })
 

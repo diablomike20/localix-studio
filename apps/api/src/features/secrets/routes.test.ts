@@ -82,15 +82,15 @@ describe('Vault HTTP boundary', () => {
     expect(versionsText).not.toContain(sentinel)
 
     await store.resolve('u', 'API_KEY', {
-      actorType: 'agent',
-      actorId: 'chat-runtime',
-      consumerType: 'tool',
-      consumerId: 'provider-request',
+      actorType: 'mini-app',
+      actorId: 'deploy',
+      consumerType: 'connection',
+      consumerId: 'prod',
     })
     const activity = await app.request('/rpc/secrets/activity?limit=20')
     const activityText = await activity.text()
     expect(activityText).toContain('"operation":"use"')
-    expect(activityText).toContain('"actorType":"agent"')
+    expect(activityText).toContain('"actorType":"mini-app"')
     expect(activityText).not.toContain(sentinel)
   })
 

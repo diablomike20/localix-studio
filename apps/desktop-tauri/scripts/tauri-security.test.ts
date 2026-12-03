@@ -38,7 +38,7 @@ const capabilities = readdirSync(join(SRC_TAURI, 'capabilities')).map((file) =>
 )
 
 /** Labels of webviews that show what the app did not write: `native_browser::page_label`. */
-const UNTRUSTED_LABELS = ['browser-main--tab1', 'browser-workspace-2--a', 'browser-island--x']
+const UNTRUSTED_LABELS = ['browser-main--tab1', 'browser-workspace-2--a']
 /** Plugins the shell drives from Rust only; the README's table says why no webview may reach them. */
 const RUST_ONLY_PLUGINS = ['shell', 'updater', 'deep-link', 'window-state', 'fs', 'dialog']
 /** CSP directives without which an injected script gets further than it should. */

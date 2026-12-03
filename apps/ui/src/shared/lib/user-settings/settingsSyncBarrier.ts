@@ -1,4 +1,4 @@
-import type { UiSettingsPatch, AgentSettingsPatch, UserProfile } from '@/shared/api/contracts'
+import type { UiSettingsPatch, EditorSettingsPatch, UserProfile } from '@/shared/api/contracts'
 import type { UserSettings } from './userSettings'
 
 /**
@@ -35,7 +35,7 @@ import type { UserSettings } from './userSettings'
  * value for a superseded key (the server wins), so that edit is already gone from the
  * screen. Before this barrier existed, the ONLY thing that outlived it was the pending bag,
  * which then pushed it to the server ~800ms later, behind the UI's back — and the legacy
- * profile contract permitted wholesale `agent_settings` replacement, so that stale blob
+ * profile contract permitted wholesale `editor_settings` replacement, so that stale blob
  * DESTROYED every key another tab or device had set. The store showed one thing, the server
  * held another, and the failure was silent. The barrier makes store and server agree;
  * post-sync writes additionally use top-level atomic patches (`settingsProfilePatch.ts`).
@@ -60,7 +60,7 @@ import type { UserSettings } from './userSettings'
 export interface PendingWrites {
   profile: Partial<UserSettings>
   ui: UiSettingsPatch
-  agent: AgentSettingsPatch
+  agent: EditorSettingsPatch
 }
 
 export function applySyncBarrier(
@@ -83,7 +83,7 @@ export function applySyncBarrier(
 
   const merged: UserSettings = {
     uiSettings: take('uiSettings', profile.uiSettings) ?? {},
-    agentSettings: take('agentSettings', profile.agentSettings) ?? {},
+    editorSettings: take('editorSettings', profile.editorSettings) ?? {},
   }
 
   // Drop pending flushes the server just superseded: they were computed against a base that
@@ -98,7 +98,7 @@ export function applySyncBarrier(
   for (const key of superseded) {
     delete next.profile[key]
     if (key === 'uiSettings') next.ui = {}
-    if (key === 'agentSettings') next.agent = {}
+    if (key === 'editorSettings') next.agent = {}
   }
 
   return { settings: merged, pending: next }

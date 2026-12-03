@@ -21,7 +21,7 @@ export const FEEDBACK: readonly KitCatalogEntry[] = [
     exports: ['GameControlRow', 'GameStatus', 'GameProblem'],
     summary:
       "A game board's control row, its two-line status, and the problem card over the board.",
-    use: 'Every game view: the row above the board (status left, OpponentMenu and New game right), and GameProblem inside the board wrapper for a failure, an unreachable opponent or a slow move, with its recovery actions.',
+    use: 'Every game view: the row above the board (status left, New game right), and GameProblem inside the board wrapper for a failure, a chat agent that could not be woken or a slow move, with its recovery actions.',
     not: 'Not for the end of a game, which is the game’s own result card; not a pane-level failure, which is StateNotice.',
   },
   {
@@ -93,14 +93,6 @@ export const FEEDBACK: readonly KitCatalogEntry[] = [
     use: 'Running, done, error states beside a row or a title.',
   },
   {
-    specifier: k('pulsing-dot'),
-    category: 'feedback',
-    provider: 'kit',
-    exports: ['PulsingDot'],
-    summary: 'The breathing "live" dot.',
-    use: 'Something streaming or working right now.',
-  },
-  {
     specifier: k('activity-orb'),
     category: 'feedback',
     provider: 'kit',
@@ -124,7 +116,7 @@ export const FEEDBACK: readonly KitCatalogEntry[] = [
     summary:
       'A pill for a count or a short label, toned by status; `ChipButton` is the same pill as a button.',
     use: 'Badges: "3 changes", a status word, a counter on a tab (`Chip`); a tag or category that opens something when pressed (`ChipButton`, with the focus ring).',
-    not: 'A chip that toggles is TogglePill; the glass pill of the composer bar is ComposerChip. Not a hand-made rounded-full button.',
+    not: 'A chip that toggles is TogglePill. Not a hand-made rounded-full button.',
   },
   {
     specifier: k('stat'),

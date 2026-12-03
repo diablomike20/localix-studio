@@ -8,7 +8,7 @@ import { createStreamTextDecoder } from '../../lib/stream-text'
 import { isAlive, killProcessTree } from '../../lib/process-tree'
 import { trackSpawnedProcess } from '../../lib/orphan-guard'
 import { childEnv } from '../../lib/login-shell-env'
-import { resolveShellConfig } from '../agent-core/tools/environments/shell'
+import { resolveShellConfig } from '../../lib/shell-config'
 
 const KILL_GRACE_MS = 500
 

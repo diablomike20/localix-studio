@@ -11,7 +11,7 @@ import type { FileConflict, FileEditorWriteState } from './fileEditorContracts'
 import { adoptWrittenFile, trackFileSaveTask } from './fileSaveTask'
 
 interface FileConflictActionsOptions extends FileEditorWriteState {
-  sessionId: string | null
+  projectId: string | null
   path: string
   buffer: string
   editPath: string
@@ -20,7 +20,7 @@ interface FileConflictActionsOptions extends FileEditorWriteState {
 }
 
 export function useFileConflictActions({
-  sessionId,
+  projectId,
   path,
   buffer,
   editPath,
@@ -43,15 +43,15 @@ export function useFileConflictActions({
   // hash so the concurrency check passes (deliberate clobber, user-confirmed).
   const overwrite = useCallback((): Promise<boolean> => {
     const c = conflict
-    if (!sessionId || !c) return Promise.resolve(false)
+    if (!projectId || !c) return Promise.resolve(false)
     const savedBuffer = buffer
     const task = (async (): Promise<boolean> => {
       setSaving(true)
       savingRef.current = true
-      if (editPath) reloadGuard.markSaving(fileEditorOwnerKey(sessionId, editPath))
+      if (editPath) reloadGuard.markSaving(fileEditorOwnerKey(projectId, editPath))
       try {
         const composed = composeOnSaveContent(savedBuffer, null, getSaveCleanupPrefs())
-        const written = await backendClient.writeFileContent(sessionId, path, composed, c.diskHash)
+        const written = await backendClient.writeFileContent(projectId, path, composed, c.diskHash)
         adoptWrittenFile(
           {
             bufferRef,
@@ -63,7 +63,7 @@ export function useFileConflictActions({
             setBuffer,
             setConflict,
           },
-          { sessionId, path, editPath, savedBuffer, composed, written },
+          { projectId, path, editPath, savedBuffer, composed, written },
         )
         setEditError(null)
         // No success row: the reconcile banner closes and the tab turns clean where it was clicked.
@@ -80,7 +80,7 @@ export function useFileConflictActions({
     })()
     return trackFileSaveTask(savePromiseRef, savedBuffer, task)
   }, [
-    sessionId,
+    projectId,
     path,
     buffer,
     conflict,
@@ -106,40 +106,40 @@ export function useFileConflictActions({
       adoptDisk(conflict.diskContent, conflict.diskHash)
       return
     }
-    if (!sessionId) return
+    if (!projectId) return
     try {
-      const cur = await backendClient.getFileContent(sessionId, path, { full: true })
+      const cur = await backendClient.getFileContent(projectId, path, { full: true })
       if (cur.hash != null) adoptDisk(cur.content, cur.hash)
     } catch (err) {
       toast.error(`Could not re-read “${baseName(path)}” from disk`, {
         description: errorMessage(err, '') || undefined,
       })
     }
-  }, [sessionId, path, conflict, adoptDisk])
+  }, [projectId, path, conflict, adoptDisk])
 
   // Open a two-file compare tab: your unsaved buffer (right) vs the on-disk version
   // (left), so you can eyeball exactly what would be lost before choosing. The tab
   // carries the (plain-data) apply context so it can resolve the conflict in place
   // via its own header actions — no need to return here to the banner.
   const compareWithDisk = useCallback(() => {
-    if (!conflict || !editPath || !sessionId) return
+    if (!conflict || !editPath || !projectId) return
     const name = baseName(editPath)
     const diff = buildCompareDiff(editPath, editPath, conflict.diskContent, buffer)
     inspector.openDiff({
-      sessionId,
+      projectId,
       path: `conflict://${editPath}`,
       diff,
       title: `${name} (on disk ↔ your edits)`,
       languagePath: editPath,
       conflict: {
-        sessionId,
+        projectId,
         editPath,
         edits: buffer,
         diskContent: conflict.diskContent,
         diskHash: conflict.diskHash,
       },
     })
-  }, [conflict, editPath, buffer, sessionId])
+  }, [conflict, editPath, buffer, projectId])
 
   return { overwrite, reloadFromDisk, compareWithDisk }
 }

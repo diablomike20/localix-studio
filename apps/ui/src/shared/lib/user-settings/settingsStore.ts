@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import { backoffMs } from '@localixai/agent/backoff'
+import { backoffMs } from '@localixai/mini-app-sdk/backoff'
 import { backendClient } from '@/shared/api/client'
-import type { UiSettingsPatch, AgentSettingsPatch, UserProfile } from '@/shared/api/contracts'
+import type { UiSettingsPatch, EditorSettingsPatch, UserProfile } from '@/shared/api/contracts'
 import { setSaveCleanupPrefs } from '@/shared/ui/code-editor/saveCleanup'
 import { registerQuitFlush } from '@/shared/lib/quitFlush'
 import { createSettingsProblemReport, rawErrorText } from './settingsProblemReport'
@@ -38,8 +38,8 @@ interface SettingsState {
   _pending: Partial<UserSettings>
   /** Top-level delta only; prevents a stale tab from replacing unrelated UI settings. */
   _pendingUiSettingsPatch: UiSettingsPatch
-  /** Top-level delta only; prevents a stale tab from replacing unrelated agent settings. */
-  _pendingAgentSettingsPatch: AgentSettingsPatch
+  /** Top-level delta only; prevents a stale tab from replacing unrelated editor settings. */
+  _pendingEditorSettingsPatch: EditorSettingsPatch
 }
 
 interface SettingsActions {
@@ -88,14 +88,14 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
     }
     const toFlush = get()._pending
     const uiSettingsPatch = get()._pendingUiSettingsPatch
-    const agentSettingsPatch = get()._pendingAgentSettingsPatch
-    const apiPatch = toProfileWirePatch(toFlush, uiSettingsPatch, agentSettingsPatch)
+    const editorSettingsPatch = get()._pendingEditorSettingsPatch
+    const apiPatch = toProfileWirePatch(toFlush, uiSettingsPatch, editorSettingsPatch)
     if (Object.keys(apiPatch).length === 0) {
-      set({ _pending: {}, _pendingUiSettingsPatch: {}, _pendingAgentSettingsPatch: {} })
+      set({ _pending: {}, _pendingUiSettingsPatch: {}, _pendingEditorSettingsPatch: {} })
       return Promise.resolve()
     }
 
-    set({ _pending: {}, _pendingUiSettingsPatch: {}, _pendingAgentSettingsPatch: {} })
+    set({ _pending: {}, _pendingUiSettingsPatch: {}, _pendingEditorSettingsPatch: {} })
     let failed = false
     const request = backendClient
       .updateUserProfile(apiPatch)
@@ -115,9 +115,9 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
             ...uiSettingsPatch,
             ...state._pendingUiSettingsPatch,
           },
-          _pendingAgentSettingsPatch: {
-            ...agentSettingsPatch,
-            ...state._pendingAgentSettingsPatch,
+          _pendingEditorSettingsPatch: {
+            ...editorSettingsPatch,
+            ...state._pendingEditorSettingsPatch,
           },
         }))
         console.warn('[settings.save] profile update failed; retrying', error)
@@ -154,7 +154,7 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
     _debounceTimer: null,
     _pending: {},
     _pendingUiSettingsPatch: {},
-    _pendingAgentSettingsPatch: {},
+    _pendingEditorSettingsPatch: {},
 
     applyBackendProfile: (profile) => set((state) => applyProfileRead(state, profile)),
 
@@ -195,7 +195,7 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
 
         const {
           uiSettings: nextUiSettings,
-          agentSettings: nextAgentSettings,
+          editorSettings: nextEditorSettings,
           ...profilePatch
         } = patch
         if (state._debounceTimer) clearTimeout(state._debounceTimer)
@@ -211,11 +211,11 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
             state.settings.uiSettings,
             nextUiSettings,
           ) as UiSettingsPatch,
-          _pendingAgentSettingsPatch: subsettingDelta(
-            state._pendingAgentSettingsPatch,
-            state.settings.agentSettings,
-            nextAgentSettings,
-          ) as AgentSettingsPatch,
+          _pendingEditorSettingsPatch: subsettingDelta(
+            state._pendingEditorSettingsPatch,
+            state.settings.editorSettings,
+            nextEditorSettings,
+          ) as EditorSettingsPatch,
           _debounceTimer: timer,
         }
       })
@@ -236,12 +236,12 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
       }
 
       // A write can be active while a newer snapshot is pending. Drain both in
-      // strict order so a dependent agent run observes the complete latest state.
+      // strict order so a dependent reader observes the complete latest state.
       while (
         flushInFlight ||
         Object.keys(get()._pending).length > 0 ||
         Object.keys(get()._pendingUiSettingsPatch).length > 0 ||
-        Object.keys(get()._pendingAgentSettingsPatch).length > 0
+        Object.keys(get()._pendingEditorSettingsPatch).length > 0
       ) {
         if (flushInFlight) await flushInFlight
         else await flushPending()
@@ -252,18 +252,18 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
       flushInFlight ||
       Object.keys(get()._pending).length > 0 ||
       Object.keys(get()._pendingUiSettingsPatch).length > 0 ||
-      Object.keys(get()._pendingAgentSettingsPatch).length > 0
+      Object.keys(get()._pendingEditorSettingsPatch).length > 0
         ? get().flush()
         : null,
   }
 })
 
-// Mirror the live `agentSettings.editorSave` on-save-cleanup flags into the
+// Mirror the live `editorSettings.editorSave` on-save-cleanup flags into the
 // shared code-editor holder (read by the save path in `shared/api/client.ts`),
 // on initial load and on every settings change. Keeps the lowest FSD layer free
 // of an upward import into this feature.
 function syncSaveCleanup(s: UserSettings): void {
-  const es = s.agentSettings?.editorSave
+  const es = s.editorSettings?.editorSave
   setSaveCleanupPrefs({
     trimTrailingWhitespace: es?.trimTrailingWhitespace ?? false,
     ensureFinalNewline: es?.ensureFinalNewline ?? false,

@@ -17,8 +17,9 @@ import { refKey } from './index-rows'
 /**
  * WHAT DISCOVER SHOWS (`docs/internals/store.md`, "Discover as built"): the collections
  * editorial sources pick, and the rows the Store computes — Start here (what editorial sources
- * recommend, every kind), For this project (what suits the open project), New & updated, and one
- * row per package kind by score. A community listing never reaches Start here or a collection. Every listing an item names comes with the answer.
+ * recommend, every kind), New & updated, and one row per package kind by score. A community
+ * listing never reaches Start here or a collection. Every listing an item names comes with the
+ * answer.
  */
 
 const ROW = 12
@@ -27,30 +28,19 @@ const NEW_MS = 90 * 24 * 60 * 60 * 1000
 const KIND_TITLES: Record<PackageKind, string> = {
   'mini-app': 'Mini apps',
   plugin: 'Plugins',
-  'mcp-server': 'MCP servers',
-  skill: 'Skills',
-  agent: 'Agents',
 }
 
 export async function discoverOf(deps: {
   index: StoreIndexRepository
   providers: readonly StoreProvider[]
   actor: StoreActor
-  projectWords: Set<string>
   now: number
 }): Promise<DiscoverResponse> {
   const { index, actor } = deps
   const userId = actor.userId
   const refs = (listings: readonly Listing[]) => listings.map((listing) => listing.ref)
-  const top = async (filters: Parameters<StoreIndexRepository['page']>[1], boosted = false) =>
-    refs(
-      (
-        await index.page(userId, filters, {
-          limit: ROW,
-          ...(boosted ? { boost: [...deps.projectWords], boosted } : {}),
-        })
-      ).listings,
-    )
+  const top = async (filters: Parameters<StoreIndexRepository['page']>[1]) =>
+    refs((await index.page(userId, filters, { limit: ROW })).listings)
 
   const editorial: Editorial[] = (
     await Promise.all(
@@ -72,13 +62,12 @@ export async function discoverOf(deps: {
   const row = (id: string, title: string, items: ListingRef[], subtitle?: string): Collection[] =>
     items.length ? [{ id, title, ...(subtitle ? { subtitle } : {}), style: 'row', items }] : []
 
-  const [start, project, fresh, facets, ...kinds] = await Promise.all([
+  const [start, fresh, facets, ...kinds] = await Promise.all([
     // No editorial source could be read (offline, or a catalog not published yet): the trusted
     // listings by score are what Start here leads with.
     top({ recommended: true, trusted: true }).then((found) =>
       found.length ? found : top({ trusted: true }),
     ),
-    deps.projectWords.size ? top({}, true) : Promise.resolve([]),
     index.newest(userId, { updatedSince: new Date(deps.now - NEW_MS).toISOString() }, ROW),
     index.facets(userId, {}),
     ...PACKAGE_KINDS.map((kind) => top({ shelf: `package:${kind}` })),
@@ -86,7 +75,6 @@ export async function discoverOf(deps: {
 
   const rows: Collection[] = [
     ...row('start', 'Start here', start, 'What Localix suggests first'),
-    ...row('project', 'For this project', project, 'Suits what this project is written in'),
     ...editorial.flatMap((pick) =>
       pick.collections.flatMap((collection) => {
         const items = kept(collection.items)

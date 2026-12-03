@@ -64,30 +64,6 @@ describe('the Store index', () => {
     expect(seen).toEqual(['top', 'mid-a', 'mid-b', 'low', 'lower'])
   })
 
-  test('the open project lifts the listings that are about what it is written in', async () => {
-    const { repo, put } = index()
-    await put('s', [
-      plugin('python-lsp', { tags: ['python'] }),
-      plugin('ts-lsp', { tags: ['typescript'] }),
-    ])
-    expect(ids((await repo.page('u1', {}, { limit: 40, boost: ['typescript'] })).listings)).toEqual(
-      ['ts-lsp', 'python-lsp'],
-    )
-  })
-
-  test('the listings suggested for something or opening a kind of file, none installed', async () => {
-    const { repo, put } = index()
-    const suggestFor = { files: ['compose.yaml'] }
-    await put('s', [
-      plugin('compose', { suggestFor }),
-      plugin('reader', { opens: ['epub'] }),
-      plugin('had', { suggestFor, installs: [{ scope: 'user', version: '1', enabled: true }] }),
-      plugin('plain'),
-    ])
-
-    expect(ids(await repo.suited('u1')).sort()).toEqual(['compose', 'reader'])
-  })
-
   test('two sources listing one origin show it once, under the higher weight, also in the other', async () => {
     const { repo, put } = index()
     const origin = 'git:github.com/acme/lint'
@@ -153,20 +129,17 @@ describe('the Store index', () => {
     ])
   })
 
-  test('the Installed shelf and its count leave out what you wrote and what comes bundled', async () => {
+  test('the Installed shelf and its count leave out what you made here', async () => {
     const { repo, put } = index()
     const installs = [{ scope: 'user' as const, enabled: true }]
     await put('s', [
       plugin('fetched', { installs }),
       plugin('mine', { authored: 'user', installs }),
-      plugin('builtin', { bundled: true, installs }),
     ])
     expect(ids((await repo.page('u1', { shelf: 'installed' }, { limit: 40 })).listings)).toEqual([
       'fetched',
     ])
     expect((await repo.facets('u1', {})).shelves).toMatchObject({ installed: 1, yours: 1 })
-    const page = await repo.page('u1', { shelf: 'package:plugin' }, { limit: 40 })
-    expect(page.listings.find((l) => l.ref.id === 'builtin')?.bundled).toBe(true)
   })
 
   test('facets count components on capability shelves, and the filtered set by category', async () => {
@@ -198,10 +171,9 @@ describe('the Store index', () => {
     expect(facets.installed).toBe(1)
   })
 
-  test('Skills is one shelf and one count: standalone skills and the skills inside plugins', async () => {
+  test('Skills is one shelf and one count: the skills inside plugins', async () => {
     const { repo, put } = index()
     await put('s', [
-      makeListing({ id: 'user:review', kind: 'skill', contents: { skill: 1 } }),
       plugin('lint', {
         components: [
           { kind: 'skill', name: 'fix' },
@@ -212,9 +184,9 @@ describe('the Store index', () => {
       plugin('empty'),
     ])
     const page = await repo.page('u1', { shelf: 'capability:skill' }, { limit: 40 })
-    expect(ids(page.listings).sort()).toEqual(['lint', 'user:review'])
+    expect(ids(page.listings)).toEqual(['lint'])
     const facets = await repo.facets('u1', {})
-    expect(facets.shelves).toEqual({ 'package:plugin': 2, 'capability:skill': 3 })
+    expect(facets.shelves).toEqual({ 'package:plugin': 2, 'capability:skill': 2 })
   })
 
   test('word candidates come from FTS5, best match first, prefixes as one types', async () => {

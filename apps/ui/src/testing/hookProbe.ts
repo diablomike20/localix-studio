@@ -22,11 +22,6 @@ export function tap<T>(): Tap<T> {
   }
 }
 
-/** Hand a hook's ref an element during render, so the hook's own effects already see it. */
-export function adopt<T>(ref: { current: T | null }, element: T): void {
-  ref.current = element
-}
-
 /** How many times a harness rendered; `tick()` from the render, `value` after `act`. */
 export interface Counter {
   readonly value: number

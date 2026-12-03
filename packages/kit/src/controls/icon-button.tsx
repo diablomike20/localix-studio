@@ -31,9 +31,8 @@ const APPEARANCE = {
  * audit of every row in the repo where a Button and an IconButton are siblings
  * found 11 such rows, none of which used the same word on both — and 7 of the
  * 11 still landed 4–8px apart, because authors were guessing at an offset
- * nothing documented. `resource-context-button.tsx` was the proof: one
- * component whose two interchangeable modes both asked for `size="sm"` and
- * rendered 24px and 20px.
+ * nothing documented: one component's two interchangeable modes both asked
+ * for `size="sm"` and rendered 24px and 20px.
  *
  * So the names were re-tiered onto Button's ladder. `xs` was added to keep the
  * 20px control reachable (it is a real size — dense toolbars use it), and `xl`
@@ -47,7 +46,7 @@ const BUTTON_SIZE = {
   sm: 'icon-sm',
   md: 'icon',
   lg: 'icon-lg',
-  /** Composer and primary pane actions use the full 36px control measure. */
+  /** Primary pane actions use the full 36px control measure. */
   xl: 'icon-xl',
   /** Navigation and mobile chrome keep a stable 40px pointer/touch target. */
   touch: 'icon-touch',

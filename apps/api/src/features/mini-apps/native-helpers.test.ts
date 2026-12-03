@@ -61,11 +61,9 @@ describe('errorResult', () => {
       content: 'boom',
       isError: true,
       error: {
-        kind: 'execution',
         message: 'boom',
         userMessage: 'boom',
         retryable: false,
-        fatal: false,
       },
     })
   })

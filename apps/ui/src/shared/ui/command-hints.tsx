@@ -9,20 +9,12 @@ import { Kbd } from '@localixai/kit/kbd'
  * which palettes exist and which catalog commands open them. Inside the primitive it tied the kit
  * to the command catalog, and no kit consumer outside the app has these palettes.
  */
-type PaletteKey =
-  | 'files'
-  | 'commands'
-  | 'sessions'
-  | 'symbols'
-  | 'workspace-symbols'
-  | 'projects'
-  | 'themes'
+type PaletteKey = 'files' | 'commands' | 'symbols' | 'workspace-symbols' | 'projects' | 'themes'
 
 /** Sibling palettes surfaced in the footer, in teaching-priority order. */
 const PALETTE_HINTS: { key: PaletteKey; commandId: string; label: string }[] = [
   { key: 'files', commandId: CMD.goToFile, label: 'Files' },
   { key: 'commands', commandId: CMD.commandPalette, label: 'Commands' },
-  { key: 'sessions', commandId: CMD.switchSession, label: 'Sessions' },
   { key: 'symbols', commandId: CMD.goToSymbol, label: 'Symbols' },
 ]
 

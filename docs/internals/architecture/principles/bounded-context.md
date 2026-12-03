@@ -33,19 +33,21 @@ the techniques.
   feature that calls it.
 - Translate at the edge: a feature's exported contract file (for example `contracts/`) is the only
   shape other contexts may depend on.
-- Keep features that a host asks (`agents`, `triggers`, `work`) free of any import from that host.
+- Keep features that a host asks (`realtime`, `mini-apps`, `mcp-server`) free of any import from
+  that host.
 - Record cross-context edges that are intentional; treat unrecorded mutual imports as defects.
 
 ## How Localix applies it today
 
 Ownership is written down in the ownership table of
 [the architecture overview](../../architecture.md) and in [the code map](../../code-map.md). For
-example, wakes enter only through `chatService.wakeSession` with the `WakeRequest` contract in
-`apps/api/src/features/chat/contracts/queue.ts`.
+example, a mini app's wake reaches a chat only through `wakeTarget`
+(`apps/api/src/features/localixd/wake-target.ts`), which names the chat a person is looking at
+first.
 
-`apps/api/src/features/host-boundaries.test.ts` forbids `agents`, `triggers` and `work` from
-importing `features/chat`, even as a type; each declares the structural subset it needs. The same
-test records why the earlier mutual imports went stale.
+`apps/api/src/features/host-boundaries.test.ts` forbids `realtime`, `mini-apps` and `mcp-server`
+from importing `features/localixd`, even as a type; each declares the structural subset it needs and
+the composition root hands it the host's functions.
 
 Mini apps are separate contexts, and none lives in this repository: a mini app and the host meet
 only through `packages/mini-app-sdk`, and `kitBoundaryProblem` in `scripts/check-architecture.mjs`

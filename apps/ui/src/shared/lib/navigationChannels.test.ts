@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { openProjectSwitcher, subscribeChatChrome } from './chatChromeBus'
+import { openProjectSwitcher, subscribeProjectSwitcher } from './projectSwitcherBus'
 import {
   beginNewFile,
   focusTreeSearch,
@@ -11,7 +11,6 @@ import {
 } from './explorerBus'
 import { onFilesReloaded, publishFilesReloaded } from './fileReloadBus'
 import { runMenuCommand, subscribeMenuCommands } from './menuBus'
-import { openModelPicker, subscribeModelPicker } from './modelPickerBus'
 import { openNotificationCenter, subscribeNotificationCenter } from './notificationCenterBus'
 import { openSidebarSection, subscribeSidebarSection } from './sidebarSectionBus'
 
@@ -24,10 +23,10 @@ const channels: Array<{
   args: unknown[]
 }> = [
   {
-    name: 'chat chrome',
-    subscribe: subscribeChatChrome,
+    name: 'project switcher',
+    subscribe: subscribeProjectSwitcher,
     publish: openProjectSwitcher,
-    args: ['project-switcher'],
+    args: [],
   },
   {
     name: 'explorer reveal',
@@ -53,12 +52,6 @@ const channels: Array<{
     subscribe: subscribeMenuCommands,
     publish: () => runMenuCommand('save_file'),
     args: ['save_file'],
-  },
-  {
-    name: 'model picker',
-    subscribe: subscribeModelPicker,
-    publish: () => openModelPicker({ sessionId: 'chat-1', query: 'model' }),
-    args: [{ sessionId: 'chat-1', query: 'model' }],
   },
   {
     name: 'notification center',

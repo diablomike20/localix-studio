@@ -1,12 +1,10 @@
-import type { MessageFocusSection } from './messageFocusBus'
-
 /**
  * Provenance for a diff, as a header strip above it. Its FIELDS are the host's — a session, the
  * model and mode that produced the change, the rationale — because those are facts about a run,
  * not about whatever recorded them.
  */
 export interface DiffProvenanceRequest {
-  sessionId: string | null
+  projectId: string | null
   model?: string
   rationale?: string
   createdAt: string
@@ -17,7 +15,7 @@ export interface DiffProvenanceRequest {
  *  the grid store) so the compare tab can resolve the divergence self-sufficiently
  *  via the same write path the editor's reconcile banner uses. */
 export interface DiffConflictActions {
-  sessionId: string
+  projectId: string
   /** Absolute path of the file in conflict (matches the editor's `editPath`). */
   editPath: string
   /** The user's unsaved edits (right/"your edits" side), captured at compare time. */
@@ -33,11 +31,11 @@ export interface DiffConflictActions {
  * whatever chat was on screen, so a tool card in a background pane, a terminal link or a mini app
  * opened its file in another chat's workspace. The caller always knows whose content it is.
  */
-interface SessionBound {
-  sessionId: string
+interface ProjectBound {
+  projectId: string
 }
 
-export interface OpenFileRequest extends SessionBound {
+export interface OpenFileRequest extends ProjectBound {
   path: string
   /** 1-indexed line. */
   line?: number
@@ -54,7 +52,7 @@ export interface OpenFileRequest extends SessionBound {
   openWith?: 'builtin'
 }
 
-export interface OpenDiffRequest extends SessionBound {
+export interface OpenDiffRequest extends ProjectBound {
   path: string
   diff: string
   title?: string
@@ -95,8 +93,8 @@ export interface OpenPreviewRequest {
   title?: string
   /** Monotonic version from the backend; bumping it forces the preview iframe to reload. */
   version: number
-  /** The chat this preview belongs to — its Browser tab is that chat's. */
-  sessionId: string
+  /** The project this preview belongs to — its Browser tab is that project's. */
+  projectId: string
   /** Stable preview identity (URL origin) — dedup key for the re-openable history. */
   previewId?: string
   /** Entry file we auto-serve (e.g. "index.html") — the visual-feedback source anchor. */
@@ -131,41 +129,26 @@ export interface OpenWorkItemRequest {
   activate?: boolean
 }
 
-export interface LiveFileChangeRequest extends SessionBound {
-  toolCallId: string
-  path?: string
-  title: string
-  code: string
-  mode: 'write' | 'edit'
-  startedAt: number
-  /** Desktop-only callers may explicitly open the inspector for file mutation streams. */
-  forceOpen?: boolean
-}
-
 export type InspectorRequest =
   | ({ kind: 'file' } & OpenFileRequest)
   /** A STORED (dropped/uploaded) file, opened by its media content id — no on-disk path. */
-  | { kind: 'media-file'; sessionId: string; mediaId: string; name: string }
+  | { kind: 'media-file'; projectId: string; mediaId: string; name: string }
   // The request itself, not a field-by-field restatement: the copy drifted the moment
   // `OpenDiffRequest` gained a field, and the mapping silently dropped it.
   | ({ kind: 'diff' } & OpenDiffRequest)
   | ({ kind: 'preview' } & OpenPreviewRequest)
-  /** Agent closed the preview (`browser action="close"`) — close the
-   *  matching tab, or all of the session's preview tabs when `previewId` is absent. */
-  | { kind: 'close-preview'; sessionId: string; previewId?: string }
-  /** A chat session was deleted — close its grid tab(s) so no dead tab lingers. */
-  | { kind: 'close-session'; sessionId: string }
-  | { kind: 'live-file-change'; change: LiveFileChangeRequest }
-  | { kind: 'clear-live-file-change'; toolCallId: string }
+  /** Close the matching preview tab, or all of the project's when `previewId` is absent. */
+  | { kind: 'close-preview'; projectId: string; previewId?: string }
+  /** A project was deleted — close its grid tabs so no dead tab lingers. */
+  | { kind: 'close-project'; projectId: string }
   | {
       kind: 'terminal'
-      sessionId: string
+      projectId: string
       mode?: 'reuse' | 'new'
       /** Run this instead of an interactive shell (a terminal profile). Implies `mode: 'new'`. */
       command?: string
       title?: string
     }
-  | { kind: 'stats' }
   | { kind: 'settings' }
   /** Focus an exact already-mounted grid tab without reconstructing its payload. */
   | { kind: 'focus-work-item'; id: string }
@@ -173,15 +156,8 @@ export type InspectorRequest =
   | ({ kind: 'work-item' } & OpenWorkItemRequest)
   /** Close every subsystem-contributed grid tab whose id equals or is prefixed by
    *  `prefix` (e.g. all of one db connection's `db-console:<id>[:…]` tabs when it is
-   *  removed). Generic — the calling subsystem owns the id/prefix grammar. `session` narrows it
-   *  to that chat's tabs; `everyChat` reaches the tabs of every chat (an app-wide thing went away). */
-  | { kind: 'close-work-items'; prefix: string; session?: string; everyChat?: boolean }
-  /** Mirror a chat message's tool outputs (bash/diffs/…) in the Snapshot tab. */
-  | {
-      kind: 'message-replay'
-      sessionId: string
-      messageId: string
-      section?: MessageFocusSection
-    }
+   *  removed). Generic — the calling subsystem owns the id/prefix grammar. `project` narrows it
+   *  to that project's tabs; `everyProject` reaches every project's (an app-wide thing went away). */
+  | { kind: 'close-work-items'; prefix: string; project?: string; everyProject?: boolean }
   /** Open (or focus) a chat's Search tab; optional seed query. */
-  | { kind: 'global-search'; sessionId: string; query?: string; scope?: string }
+  | { kind: 'global-search'; projectId: string; query?: string; scope?: string }

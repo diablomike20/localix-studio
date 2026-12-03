@@ -17,9 +17,6 @@ export function miniAppBackendIdentityProblems(app: string, backend: BackendSubs
 
   requireOwned('backend subsystem', backend.id)
   if (backend.searchProvider) requireOwned('search provider', backend.searchProvider.id)
-  for (const contribution of backend.contextProviders ?? []) {
-    requireOwned('context provider', contribution.provider.id)
-  }
   for (const contribution of backend.wsFrames ?? []) {
     requireOwned('websocket subscribe command', contribution.subscribeCommand)
     requireOwned('websocket unsubscribe command', contribution.unsubscribeCommand)

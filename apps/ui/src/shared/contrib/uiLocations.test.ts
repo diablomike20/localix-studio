@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
-import type { UiLocationContribution, UiLocationParamSchema } from '@localixai/mini-app-sdk/ui'
+import type {
+  UiLocationContribution,
+  UiLocationExposure,
+  UiLocationParamSchema,
+} from '@localixai/mini-app-sdk/ui'
 import { setEnabledMiniAppNames } from './miniAppActivation'
 import {
   createUiLocationRegistry,
@@ -38,16 +42,15 @@ function registerSearchLocation(
   registry: UiLocationRegistry,
   id: string,
   title: string,
-  exposure: { agent?: boolean; search?: boolean } = {},
+  exposure: UiLocationExposure = {},
 ): void {
   expect(
     registry.register(
       location(id, {
         title,
         description: `${title} destination`,
-        ...(exposure.agent ? { agent: { description: `Open the ${title} destination.` } } : {}),
         keywords: [`${id}-keyword`],
-        exposure: exposure.search === undefined ? {} : { search: exposure.search },
+        exposure,
       }),
     ),
   ).toBe(true)
@@ -123,7 +126,7 @@ describe('UiLocationRegistry', () => {
         kind: 'inspector',
         target: 'terminal',
         terminalMode: args.mode,
-        sessionId: args.focus ? `line:${args.line ?? 1}` : undefined,
+        projectId: args.focus ? `line:${args.line ?? 1}` : undefined,
       }),
     }
     expect(registry.register(terminal)).toBe(true)
@@ -162,7 +165,7 @@ describe('UiLocationRegistry', () => {
         kind: 'inspector',
         target: 'terminal',
         terminalMode: 'new',
-        sessionId: 'line:7',
+        projectId: 'line:7',
       },
       presentation: {
         label: 'Open terminal in apps/api & docs',
@@ -295,7 +298,7 @@ describe('UiLocationRegistry', () => {
       { ...valid, id: 'metadata.bad-effect', effect: 'execute' },
       { ...valid, id: 'metadata.bad-surface', surface: 'dialog' },
       { ...valid, id: 'metadata.bad-exposure-key', exposure: { sidebar: true } },
-      { ...valid, id: 'metadata.bad-exposure-value', exposure: { agent: 'yes' } },
+      { ...valid, id: 'metadata.bad-exposure-value', exposure: { palette: 'yes' } },
       {
         ...valid,
         id: 'metadata.write-without-schema',
@@ -317,7 +320,7 @@ describe('UiLocationRegistry', () => {
     expect(registry.revision()).toBe(0)
   })
 
-  test('rejects agent-exposed writes and requires explicit trusted access for other writes', () => {
+  test('requires explicit trusted access for writes', () => {
     const registry = createUiLocationRegistry()
     const writeLocation = location('state.reset', {
       uri: 'localix://ui/action/state/reset',
@@ -332,18 +335,8 @@ describe('UiLocationRegistry', () => {
       }),
     })
 
-    expect(
-      registry.register({
-        ...writeLocation,
-        id: 'state.agent-reset',
-        uri: 'localix://ui/action/state/agent-reset',
-        agent: { description: 'Reset application state.' },
-        exposure: {},
-      }),
-    ).toBe(false)
     expect(registry.register(writeLocation)).toBe(true)
 
-    expect(registry.list({ exposure: 'agent' })).toEqual([])
     expect(registry.build('state.reset')).toBeNull()
     expect(registry.resolve('localix://ui/action/state/reset')).toBeNull()
 
@@ -357,19 +350,19 @@ describe('UiLocationRegistry', () => {
 
   test('searches only requested exposure, ranks title matches, and enforces the limit', () => {
     const registry = createUiLocationRegistry()
-    registerSearchLocation(registry, 'terminal', 'Terminal', { agent: true, search: true })
+    registerSearchLocation(registry, 'terminal', 'Terminal', { palette: true, search: true })
     registerSearchLocation(registry, 'terminal-settings', 'Terminal settings', { search: true })
-    registerSearchLocation(registry, 'logs', 'Runtime logs', { agent: true })
+    registerSearchLocation(registry, 'logs', 'Runtime logs', { palette: true })
     registerSearchLocation(registry, 'hidden', 'Terminal diagnostics')
 
-    expect(registry.search('terminal', { exposure: 'agent' }).map((entry) => entry.id)).toEqual([
+    expect(registry.search('terminal', { exposure: 'palette' }).map((entry) => entry.id)).toEqual([
       'terminal',
     ])
     expect(registry.search('terminal', { exposure: 'search' }).map((entry) => entry.id)).toEqual([
       'terminal',
       'terminal-settings',
     ])
-    expect(registry.search('runtime', { exposure: 'agent' }).map((entry) => entry.id)).toEqual([
+    expect(registry.search('runtime', { exposure: 'palette' }).map((entry) => entry.id)).toEqual([
       'logs',
     ])
     expect(registry.search('', { limit: 2 })).toHaveLength(2)
@@ -548,10 +541,6 @@ describe('rejection is reported, not swallowed', () => {
       [{ id: 'Not-Lowercase' }, 'id must be lowercase'],
       [{ effect: 'write' }, 'one decision'],
       [{ exposure: { search: 'yes' } }, 'exposure must be'],
-      [
-        { agent: { description: 'x' }, params: { path: { type: 'string' } } },
-        'needs a description',
-      ],
     ]
     for (const [override, expected] of cases) {
       const { result, warnings } = captureWarnings(() =>

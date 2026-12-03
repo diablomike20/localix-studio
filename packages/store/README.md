@@ -6,9 +6,10 @@ plans, jobs, sources, the shelves derived from listings, the `/rpc/store` bodies
 
 ## Consumers
 
-The API's Store feature (`apps/api/src/features/store`), the providers (`features/mini-apps` today)
-and the UI's Store slice. It names no provider and parses no package format, so mini apps and
-plugins can both serve the Store without knowing each other (rule X1,
+The API's Store feature (`apps/api/src/features/store`), its two providers (`features/mini-apps`,
+and `features/claude-plugins`, which installs Claude Code plugins through Claude Code's own
+`claude plugin` commands) and the UI's Store slice. It names no provider and parses no package
+format, so mini apps and plugins can both serve the Store without knowing each other (rule X1,
 `docs/internals/plugins-and-mini-apps.md`).
 
 ## Entry points

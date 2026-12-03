@@ -2,7 +2,7 @@
 
 The application talks to the outside world only through ports it defines, and an adapter per
 technology translates each port. Localix uses this to swap model providers, hosts and storage
-without changing the agent loop, and to test the core with in-memory adapters.
+without changing the feature that uses it, and to test the core with in-memory adapters.
 
 ## Source
 
@@ -30,10 +30,9 @@ small number of ports rather than one per use case.
 
 ## Rules we take
 
-- Name every secondary dependency of the agent loop as an interface in `packages/agent` or in the
-  consuming feature, never as a concrete import.
+- Name every secondary dependency of a feature as an interface in that feature, never as a concrete
+  import: a process it runs (`RunClaude`), a daemon it asks (the `localixd` bridge).
 - Keep one adapter per technology behind each port; select it in the composition root.
-- Give each optional tool capability its own key in `OptionalToolPorts` and build it in the host.
 - Provide an in-memory or scripted adapter for each secondary port the tests rely on.
 - Keep primary adapters (Hono routes, the WebSocket RPC, mini app entry points) free of domain
   rules; they translate and delegate.
@@ -44,14 +43,11 @@ Primary ports: the API exposes typed Hono routes consumed by `apps/ui/src/shared
 `scripts/api-contract-guard.test.ts` keeps the UI on that typed client. Mini apps drive the host
 through contracts in `packages/mini-app-sdk/src/manifest/index.ts`.
 
-Secondary ports: `AgentRuntime` in `packages/agent/src/runtime/index.ts` and `ModelSession` in
-`packages/agent/src/runtime/model-session.ts`. The engine is one adapter, created by `createEngine`
-in `apps/api/src/bootstrap/agent-engine.ts`. Provider SDKs (`@ai-sdk/*`,
-`@openrouter/ai-sdk-provider` and the model-catalog packages) appear only in
-`packages/engine-models`.
-
-Tool ports: `apps/api/src/features/agent-core/tool-registry.ts` declares `OptionalToolPorts`, and
-`apps/api/src/features/chat/runtime/run/runtime-tool-ports.ts` implements them for the chat host.
+Secondary ports: `RunClaude` in `apps/api/src/features/claude-plugins/cli.ts` is the one way the
+Store drives the `claude plugin` command; `createRunClaude` is the adapter, and the feature's tests
+pass a scripted one. The chat host reaches the person's agent through `localixd`
+(`apps/api/src/features/localixd/bridge.ts` carries what only Studio's window does), so Studio holds
+no model client and no provider SDK (A3).
 
 UI platform ports: `apps/ui/src/shared/lib/platformCapabilities.ts` wraps clipboard, external links
 and reload. `scripts/check-architecture.mjs` reports "direct clipboard access bypasses

@@ -6,28 +6,27 @@ record before changing it.
 
 ## Terminology
 
-| Term                            | Meaning                                                                                                                  | Boundary                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| Agentic Development Environment | The product category covering connected development surfaces, context, model routes, agents, and extensible workbenches. | Do not use it to exclude non-code workbenches.                 |
-| Session                         | The durable unit of direct or orchestrated agent work.                                                                   | A session can contain multiple runs.                           |
-| Worker                          | A session created for delegated work.                                                                                    | It is not automatically isolated.                              |
-| Task board                      | A mini app from the Localix marketplace: a per-chat task board with dependencies and a card lifecycle.                   | A mini app, not core; not a general project-management system. |
-| Workbench                       | A product surface a mini app contributes.                                                                                | It exists only while its mini app is enabled.                  |
-| Work item                       | A typed editor-grid pane.                                                                                                | Each registered kind owns its component and state contract.    |
-| Composition root                | Bootstrap code selecting concrete infrastructure.                                                                        | Feature modules receive those dependencies.                    |
+| Term                            | Meaning                                                                                                             | Boundary                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Agentic Development Environment | The product category covering connected development surfaces, context, your own agents, and extensible workbenches. | Do not use it to exclude non-code workbenches.              |
+| Harness                         | Your own coding agent (Claude Code, Codex, any ACP agent), started and kept by `localixd`.                          | Studio runs no agent of its own.                            |
+| Chat                            | A conversation with a harness: localixd's session, shown by the shared Localix Code chat.                           | `localixd` and the harness keep it, not Studio's database.  |
+| Workbench                       | A product surface a mini app contributes.                                                                           | It exists only while its mini app is enabled.               |
+| Work item                       | A typed editor-grid pane.                                                                                           | Each registered kind owns its component and state contract. |
+| Composition root                | Bootstrap code selecting concrete infrastructure.                                                                   | Feature modules receive those dependencies.                 |
 
 ## Ownership contract
 
-| Path                    | Owns                                                                            | Boundary                                                                |
-| ----------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `apps/api`              | Hono routes, domain services, agent execution, persistence, and mini app hosts. | Feature code reaches the agent loop through the runtime port.           |
-| `apps/ui`               | React workspaces, typed panes, settings, and API/event clients.                 | It requests state from the API; it does not own durable domain state.   |
-| `apps/desktop-tauri`    | Native window, release sidecar lifecycle, and desktop capabilities.             | Development scripts start the API instead of the Rust shell.            |
-| `site`                  | The website and its documentation pages, built from `docs/`.                    | It is not part of the desktop runtime and has its own install.          |
-| `packages/agent`        | Provider-neutral agent types, tools, messages, and runtime interfaces.          | It cannot import Localix API features or the engine.                    |
-| `packages/engine*`      | The engine behind the runtime port: loop, model access, script sandbox.         | Production API imports are limited to the bootstrap composition root.   |
-| `packages/mini-app-sdk` | The mini app manifest (`/app-manifest`) and host contribution contracts.        | A contribution exists only when its extension is installed and enabled. |
-| `packages/cli`          | The `localix` launcher: it hands a path to the running desktop app.             | It opens a deep link; it never starts a runtime or renders a session.   |
+| Path                    | Owns                                                                                | Boundary                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `apps/api`              | Hono routes, domain services, the localixd bridge, persistence, and mini app hosts. | Chats are localixd's; the API carries them over the realtime socket.    |
+| `apps/ui`               | React workspaces, typed panes, settings, and API/event clients.                     | It requests state from the API; it does not own durable domain state.   |
+| `apps/desktop-tauri`    | Native window, release sidecar lifecycle, and desktop capabilities.                 | Development scripts start the API instead of the Rust shell.            |
+| `site`                  | The website and its documentation pages, built from `docs/`.                        | It is not part of the desktop runtime and has its own install.          |
+| `packages/change-feed`  | The durable change feed: notices written in the owner's transaction, consumers.     | It imports no API feature; the API supplies its registry and retry.     |
+| `packages/store`        | The Store's contract: listings, plans, sources and the provider port.               | Every package kind implements the port; the package names no provider.  |
+| `packages/mini-app-sdk` | The mini app manifest (`/app-manifest`) and host contribution contracts.            | A contribution exists only when its extension is installed and enabled. |
+| `packages/cli`          | The `localix` launcher: it hands a path to the running desktop app.                 | It opens a deep link; it never starts a runtime or renders a session.   |
 
 ## How it works
 
@@ -57,13 +56,13 @@ the moment that snapshot lands and registers each mini app's UI as its own artif
 ### API composition
 
 `apps/api/src/bootstrap.ts` is the composition root. Its phases create infrastructure, registries,
-mini app hosts, domain services, the chat service, the trigger engine, the application facade,
-routes, and background timers. Features receive those dependencies rather than constructing storage
-or the agent adapter themselves.
+the workspace, the localixd host, mini app hosts, the Store, the change feed and its relay, routes
+and background timers. Features receive those dependencies rather than constructing storage or each
+other's services themselves.
 
-SQLite stores projects, sessions, messages, task state, provider connections, and other local
-records through Kysely repositories. Production stores media bytes in a filesystem directory next to
-the configured database file.
+SQLite stores projects, mini app and Store state, settings, the vault, notifications, and other
+local records through Kysely repositories. Production stores media bytes in a filesystem directory
+next to the configured database file.
 
 ### Client transport
 
@@ -80,72 +79,64 @@ UI registry; enabled mini apps can contribute additional pane types through the 
 
 `@localixai/api/client` is a TYPE-ONLY barrel. Types erase, so importing one costs the web bundle
 nothing; a VALUE import loads the module it lives in and everything that module imports. Because the
-barrel re-exports from the API's own contracts, one value export there can reach the chat contracts,
-the mini-app-sdk backend, and through them `node:path` / `node:dns`. Vite does not fail on that — it
-externalizes the builtin and hands the browser a stub that throws on first use
+barrel re-exports from the API's own contracts, one value export there can reach the whole API
+contracts, the mini-app-sdk backend, and through them `node:path` / `node:dns`. Vite does not fail
+on that — it externalizes the builtin and hands the browser a stub that throws on first use
 (`Module "node:dns" has been externalized for browser compatibility`).
 
 So a constant, schema, or helper the UI needs at RUNTIME gets a narrow subpath in
-`apps/api/package.json` (`./tool-names`, `./slash-catalog`, `./tip-contracts`, `./session-ref`, …),
-pointing at a module with few or no imports — never a re-export from `client.ts`.
+`apps/api/package.json` (`./notification-contracts`, `./realtime-resources`, `./ws-frame`,
+`./secrets-limits`, …), pointing at a module with few or no imports — never a re-export from
+`client.ts`.
 
 `scripts/browser-graph-guard.test.ts` enforces it by walking the module graph of everything the web
 build pulls in — the HTML entry plus each `import.meta.glob` (feature contributions, UI surfaces) —
 and failing on any `node:` import, with the chain that reached it.
 
-### Agent execution
+### Chats and agents
 
-The chat service assembles session context, effective configuration, tools, permissions, and
-persistence around the `AgentRuntime` port. The production composition root supplies the engine. The
-[agent runtime boundary](https://github.com/localixai/localix-studio/blob/main/docs/internals/agent-runtime.md)
-owns that interface and its event contract.
-
-A task board, a mini app of the
-[Localix marketplace](https://github.com/localixai/localix-marketplace), is a passive board per
-chat, stored in that chat's mini app folder. Core names no board. The app reaches the host only
-through generic seams — per-chat storage, the agent directory, the tool's bound agent, a resource
-and a search provider, and a live-frame stream. It creates no session and starts no run; agents
-create child sessions only with the `Agent` tool.
+Studio runs no agent. The `localixd` phase (`apps/api/src/bootstrap/localixd.ts`) starts or finds
+the daemon, hosts Localix Code's chat core (`features/localixd/host.ts`) and carries the chat over
+the realtime socket; the daemon runs your harness. Studio tells it the projects' folders, so a new
+chat starts in one of them. Mini apps reach every chat's harness through the MCP endpoint at `/mcp`
+(`features/mcp-server`); they create no session of their own.
 
 ## Configuration
 
 Architecture checks are repository commands, not runtime settings.
 
-| Command                      | Checks                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `bun run check:architecture` | Package import boundaries, engine layers, and the composition-root rule. |
-| `bun run check:docs`         | Internal subsystem references documented by the architecture checker.    |
-| `bun run build:site`         | Public documentation pages, links and anchors, and the website build.    |
+| Command                      | Checks                                                                |
+| ---------------------------- | --------------------------------------------------------------------- |
+| `bun run check:architecture` | Package import boundaries and the UI layer rule.                      |
+| `bun run check:docs`         | Internal subsystem references documented by the architecture checker. |
+| `bun run build:site`         | Public documentation pages, links and anchors, and the website build. |
 
-Plugin and mini app enablement changes which tools, providers, hooks, and workbench panes the hosts
-register. [Build a mini app](../extending/mini-apps.md) owns the mini app manifest fields and
-contribution lifecycles; [Install Claude Code plugins](../extending/claude-code-plugins.md) owns
-what a plugin runs.
+Mini app enablement changes which tools, hooks, and workbench panes the hosts register.
+[Build a mini app](../extending/mini-apps.md) owns the mini app manifest fields and contribution
+lifecycles; [Install Claude Code plugins](../extending/claude-code-plugins.md) says how the Store
+installs a plugin, which Claude Code then runs.
 [Plugins and mini apps](https://github.com/localixai/localix-studio/blob/main/docs/internals/plugins-and-mini-apps.md)
 is the contract between the two.
 
 ## Limits
 
-- The release desktop starts a local sidecar. Sessions execute on that machine; there is no remote
-  execution adapter.
+- The release desktop starts a local sidecar. Your harness runs on that machine, through `localixd`.
 - The core event socket is multiplexed, while terminal panes use separate stream sockets. Treating
   all live traffic as one connection is incorrect.
 - SQLite and filesystem stores are local process dependencies. This layout is not a distributed
   control plane or multi-node persistence design.
 - The architecture checker validates import text and known package rules. It does not prove runtime
   behavior or dependency injection correctness.
-- Extension surfaces are conditional. An installed mini app can be disabled, and an installed plugin
-  or mini app can omit a contribution type.
+- Extension surfaces are conditional. An installed mini app can be disabled or omit a contribution
+  type.
 - Tauri release startup and development startup deliberately differ. A failure reproduced in one
   path may not exercise the other.
 
 ## Related guides
 
 - [Architecture principles, rules and audit](https://github.com/localixai/localix-studio/blob/main/docs/internals/architecture/README.md)
-- [Agent runtime boundary](https://github.com/localixai/localix-studio/blob/main/docs/internals/agent-runtime.md)
 - [Environment and configuration](environment.md)
 - [Workspace](../features/workspace.md)
-- [Execution environments](../features/execution-environments.md)
 - [Build a mini app](../extending/mini-apps.md)
 - [Install Claude Code plugins](../extending/claude-code-plugins.md)
 - [Plugins and mini apps](https://github.com/localixai/localix-studio/blob/main/docs/internals/plugins-and-mini-apps.md)
@@ -157,7 +148,7 @@ is the contract between the two.
 - [Core event socket](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/shared/api/eventSocket.ts)
 - [Terminal stream pane](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/terminal/ui/TerminalPane.tsx)
 - [Work-item registry](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/widgets/editor-grid/ui/registry.tsx)
-- [Runtime interfaces](https://github.com/localixai/localix-studio/blob/main/packages/agent/src/runtime/index.ts)
+- [localixd phase](https://github.com/localixai/localix-studio/blob/main/apps/api/src/bootstrap/localixd.ts)
 - [Mini app manifest contracts](https://github.com/localixai/localix-studio/blob/main/packages/mini-app-sdk/src/manifest/app.ts)
 - [Architecture checker](https://github.com/localixai/localix-studio/blob/main/scripts/check-architecture.mjs)
 - [Browser-graph guard](https://github.com/localixai/localix-studio/blob/main/scripts/browser-graph-guard.test.ts)

@@ -1,9 +1,10 @@
+import type { WorkspaceEvent } from '@localixai/api/client'
+
 import { apiFailure } from '../internal'
-import { parseFrame } from '../frameParser'
+import { parseFrame, splitAddressed } from '../frameParser'
 import { emitRealtimeDiagnostic } from './observers'
 import { settlePending } from './refcount'
-import { enqueueSessionFrame, restartForResync } from './session-frames'
-import { frameHandlers } from './subscription'
+import { frameHandlers, workspaceHandlers } from './subscription'
 
 /**
  * Route one wire frame to its consumers.
@@ -11,9 +12,10 @@ import { frameHandlers } from './subscription'
  * Wire frames are newline-delimited text — the server reuses its once-serialized event JSON
  * without re-stringifying:
  *
- *   session: "s\n<boot-epoch>:<sequence>\n<sessionId>\n<event-json>"   (coalesced, see session-frames.ts)
+ *   workspace: "w\n<projectId or empty>\n<event-json>"
+ *   chat:      "c\n<viewId>\n<message>", "x\n<viewId>\n<command>"   (`features/chat`, by tag)
  *   mini app:  "<tag>\n<payload-json>"
- *   rpc:     "r\n{"id","ok","result"|"error","code","status"}"
+ *   rpc:       "r\n{"id","ok","result"|"error","code","status"}"
  *
  * A handler that throws is isolated and reported: one feature's bug must not cost every other
  * consumer the frame.
@@ -21,11 +23,11 @@ import { frameHandlers } from './subscription'
 export function dispatchFrame(raw: string): void {
   const frame = parseFrame(raw)
   if (!frame) return rejectEnvelope(raw)
-  if (frame.kind === 'session') {
-    enqueueSessionFrame({ cursor: frame.cursor, sessionId: frame.sessionId, json: frame.json })
-    return
+  if (frame.kind === 'frame') {
+    return frame.tag === WORKSPACE_FRAME
+      ? dispatchWorkspace(frame.json)
+      : dispatchExtension(frame.tag, frame.json)
   }
-  if (frame.kind === 'frame') return dispatchExtension(frame.tag, frame.json)
   settleRpcResponse(frame.json)
 }
 
@@ -35,17 +37,43 @@ export function dispatchFrame(raw: string): void {
  * let the authoritative REST reconciliation repair the view.
  */
 function rejectEnvelope(raw: string): void {
-  const sessionEnvelope = raw.startsWith('s\n')
   emitRealtimeDiagnostic({
     kind: 'frame.envelope.invalid',
     severity: 'error',
     summary: 'Realtime frame was rejected',
-    message: sessionEnvelope
-      ? 'The connection was restarted to recover the session stream.'
-      : 'An invalid realtime frame was ignored.',
-    attributes: { channel: sessionEnvelope ? 'session' : 'unknown' },
+    message: 'An invalid realtime frame was ignored.',
+    attributes: { channel: raw.slice(0, 1) === WORKSPACE_FRAME ? 'workspace' : 'unknown' },
   })
-  if (sessionEnvelope) restartForResync()
+}
+
+const WORKSPACE_FRAME = 'w'
+
+function dispatchWorkspace(payload: string): void {
+  const addressed = splitAddressed(payload)
+  let event: WorkspaceEvent
+  try {
+    if (!addressed) throw new Error('no project address')
+    event = JSON.parse(addressed.json) as WorkspaceEvent
+  } catch {
+    return rejectEnvelope(`${WORKSPACE_FRAME}
+${payload}`)
+  }
+  const projectId = addressed.address || null
+  for (const handler of workspaceHandlers) {
+    try {
+      handler(projectId, event)
+    } catch (err) {
+      console.error('[eventSocket] workspace handler threw', err)
+      emitRealtimeDiagnostic({
+        kind: 'handler.workspace',
+        severity: 'error',
+        summary: 'Workspace update handler failed',
+        message: 'One workspace update could not be applied.',
+        attributes: { event: event.type },
+        error: err,
+      })
+    }
+  }
 }
 
 function dispatchExtension(tag: string, json: string): void {

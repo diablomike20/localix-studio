@@ -2,7 +2,7 @@ import { backendClient } from '@/shared/api/client'
 import { ApiError } from '@/shared/api/failure'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { inspector, isInspectorReady } from './inspectorBus'
-import { pageOpenChatCurrent, subscribePageOpenChat } from './pageOpenChat'
+import { pageProjectCurrent, subscribePageProject } from './pageProject'
 import { runtimeReadyBarrier } from './runtimeReady'
 import { toast } from './notify'
 import { requestConfirmation } from './confirmAction'
@@ -26,15 +26,15 @@ export function openFileInCurrentChat(filePath: string, timeoutMs = 15_000): Pro
       clearTimeout(timer)
     }
     const open = () => {
-      const sessionId = pageOpenChatCurrent()
-      if (settled || !sessionId || !isInspectorReady()) return
+      const projectId = pageProjectCurrent()
+      if (settled || !projectId || !isInspectorReady()) return
       settled = true
       cleanup()
-      inspector.openFile({ sessionId, path: filePath })
-      tauriFrontendLog('files.open', JSON.stringify({ sessionId, path: filePath }))
+      inspector.openFile({ projectId, path: filePath })
+      tauriFrontendLog('files.open', JSON.stringify({ projectId, path: filePath }))
       resolve()
     }
-    const unsubscribeChat = subscribePageOpenChat(open)
+    const unsubscribeChat = subscribePageProject(open)
     const unsubscribeInspector = inspector.subscribeOpenChange(open)
     const timer = setTimeout(() => {
       settled = true

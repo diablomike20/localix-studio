@@ -9,7 +9,7 @@ import {
   type StoreComponent,
 } from '@localixai/store'
 
-import { listingSignals, staticScore } from './ranking'
+import { staticScore } from './ranking'
 
 /**
  * A LISTING AS THE INDEX HOLDS IT, and back. The card — everything a source says, with the
@@ -38,11 +38,9 @@ export interface IndexRow {
   origin: string | null
   publisher: string
   authored: string | null
-  bundled: number
   updated_at: string | null
   weight: number
   score: number
-  signals: string
   card: string
   components: StoreComponent[]
 }
@@ -58,13 +56,6 @@ export interface StateRow {
 }
 
 export const refKey = (ref: ListingRef) => `${ref.kind}:${ref.id}`
-
-/** A listing's key back into its ref (`kind:id`; an id may hold colons). */
-export function refOf(key: string): ListingRef | null {
-  const at = key.indexOf(':')
-  if (at <= 0) return null
-  return { kind: key.slice(0, at), id: key.slice(at + 1) } as ListingRef
-}
 
 /**
  * What it contains one by one: the provider's list, or, when it gave only counts, one row per
@@ -108,11 +99,9 @@ export function toIndexRow(card: ListingCard, opts: { now: number }): IndexRow {
     origin: card.origin ?? null,
     publisher: card.publisher.name,
     authored: card.authored ?? null,
-    bundled: card.bundled ? 1 : 0,
     updated_at: card.updatedAt ?? null,
     weight: card.source.weight ?? TRUST_WEIGHTS[card.source.trust ?? 'community'],
     score: staticScore(asListing, opts),
-    signals: listingSignals(asListing),
     card: JSON.stringify(card),
     components,
   }

@@ -24,12 +24,12 @@ import { settleLspEdit } from '../model/lspEditResult'
  * `lspCodeAction` / `lspApplyCodeAction` RPCs the editor's inline quick-fix uses.
  */
 export function QuickFixMenu({
-  sessionId,
+  projectId,
   file,
   range,
   className,
 }: {
-  sessionId: string
+  projectId: string
   file: string
   range: LspRange
   className?: string
@@ -42,7 +42,7 @@ export function QuickFixMenu({
   const loadActions = async () => {
     setLoading(true)
     try {
-      const fixes = await backendClient.lspCodeAction(sessionId, file, range, ['quickfix'])
+      const fixes = await backendClient.lspCodeAction(projectId, file, range, ['quickfix'])
       setActions(fixes)
     } catch (err) {
       // Swallowed, a language server that failed to answer rendered as "No quick fixes
@@ -69,7 +69,7 @@ export function QuickFixMenu({
   const apply = async (action: LspCodeAction) => {
     setApplying(true)
     try {
-      const result = await backendClient.lspApplyCodeAction(sessionId, file, action)
+      const result = await backendClient.lspApplyCodeAction(projectId, file, action)
       // A fix that changed files shows its edit in the editor holding it, so it gets no row;
       // one that changed nothing would otherwise leave no trace at all.
       if (settleLspEdit(result, 'Applied fix') === 0 && !result.bufferEdits?.length)

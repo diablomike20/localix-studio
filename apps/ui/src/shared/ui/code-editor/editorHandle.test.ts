@@ -17,13 +17,7 @@ test('symbol jumps scroll smoothly and flash the clamped destination line', () =
     focus: () => focused++,
   } as unknown as Args[1]
   const model = { getLineCount: () => 20 } as unknown as Args[2]
-  const handle = createEditorHandle(
-    monaco,
-    editor,
-    model,
-    () => ({}),
-    (line) => flashes.push(line),
-  )
+  const handle = createEditorHandle(monaco, editor, model, (line) => flashes.push(line))
 
   handle.revealLine(4)
   handle.revealLine(100)

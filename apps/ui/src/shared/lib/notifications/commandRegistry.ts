@@ -1,15 +1,11 @@
-import { originSession } from './origin'
-import type {
-  NotificationAction,
-  NotificationCommand,
-  NotificationEntry,
-  SessionCoordinates,
-} from './types'
+import { originProject } from './origin'
+import type { NotificationAction, NotificationCommand, NotificationEntry } from './types'
 
 export interface NotificationCommandContext {
   entry: NotificationEntry
   action: NotificationAction
-  target: SessionCoordinates | null
+  /** The project the row is about, if any. */
+  projectId: string | null
 }
 
 export type NotificationCommandHandler = (
@@ -78,7 +74,7 @@ export async function executeNotificationCommand(
   await handler({
     entry,
     action,
-    target: action.target ?? originSession(entry.origin),
+    projectId: originProject(entry.origin),
   })
   return true
 }

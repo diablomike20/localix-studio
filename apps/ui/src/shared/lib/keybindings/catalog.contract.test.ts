@@ -36,7 +36,7 @@ describe('shipped keybinding defaults', () => {
 
   test('the checks are not vacuous', () => {
     // Both assertions above are satisfied by an empty catalog.
-    expect(SHORTCUT_CATALOG.length).toBeGreaterThan(30)
-    expect(Object.keys(resolveBindings(undefined)).length).toBeGreaterThan(30)
+    expect(SHORTCUT_CATALOG.length).toBeGreaterThan(20)
+    expect(Object.keys(resolveBindings(undefined)).length).toBeGreaterThan(20)
   })
 })

@@ -4,8 +4,8 @@
 //! and Linux follow their tray convention instead: left click reveals the app, right click opens
 //! the menu.
 //!
-//! The tray's MENU CONTENT (and the `recent:<id>` grammar its events parse) lives in
-//! `menu.rs` alongside the app menu, which shares that grammar. What is genuinely
+//! The tray's MENU CONTENT lives in
+//! `menu.rs` alongside the app menu. What is genuinely
 //! the tray's own is here: the template-rendered glyph, left-click-reveals, and the
 //! best-effort install that must never block startup.
 
@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::AppHandle;
 
-use crate::deeplink::{dispatch_deep_link, show_main_window};
+use crate::deeplink::{forward_menu_command, show_main_window};
 use crate::log::logln;
 use crate::menu::build_tray_menu;
 
@@ -41,7 +41,7 @@ pub(crate) fn setup_tray_after_ready(app: &AppHandle) {
 fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
-    let menu = build_tray_menu(app, &[])?;
+    let menu = build_tray_menu(app)?;
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .tooltip("Localix")
@@ -49,22 +49,14 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
-            // Recent ▸ <session> → focus + open that session by id.
-            if let Some(session_id) = id.strip_prefix("recent:") {
-                show_main_window(app);
-                dispatch_deep_link(app, format!("localix://session/{session_id}"));
-                return;
-            }
             match id {
                 "tray_show" => show_main_window(app),
                 "tray_settings" => {
                     show_main_window(app);
                     crate::workspace_windows::open_settings_in_active_view(app);
                 }
-                "tray_new" => {
-                    show_main_window(app);
-                    dispatch_deep_link(app, "localix://new".into());
-                }
+                // The same in-app action as File ▸ New Chat, through the menu bridge.
+                "tray_new" => forward_menu_command(app, "new_chat"),
                 "tray_quit" => app.exit(0),
                 _ => {}
             }

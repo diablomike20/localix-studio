@@ -7,8 +7,7 @@ import { TRUST_WEIGHTS, type Listing } from '@localixai/store'
  *   static = trustWeight × (1 + 0.5·featured + 0.3·recommended + 0.2·freshness) × quality
  *
  * Localix has no server for ratings or install counts, so trust, editorial flags, completeness
- * and freshness are all it has. The open project adds a boost at query time (`project-signals.ts`
- * says what the project is written in; `listingSignals` what a listing is about).
+ * and freshness are all it has.
  */
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000
@@ -39,31 +38,4 @@ export function staticScore(listing: Listing, opts: { now: number }): number {
     (listing.recommended ? 0.3 : 0) +
     0.2 * freshness(listing.updatedAt, opts.now)
   return weight * lift * quality(listing)
-}
-
-/** Lowercase words of `text`, split where a name joins them (`typescript-lsp`). */
-export const signalWords = (text: string): string[] =>
-  text
-    .normalize('NFKC')
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-
-/**
- * What a listing is about, as ` word word … ` (padded, so a whole word is found by ` word `): its
- * name, tags, category and the names of its components. The open project's languages and tools
- * are matched against it.
- */
-export function listingSignals(listing: Listing): string {
-  const words = new Set(
-    signalWords(
-      [
-        listing.name,
-        ...listing.tags,
-        listing.category ?? '',
-        ...(listing.components ?? []).map((part) => part.name),
-      ].join(' '),
-    ),
-  )
-  return ` ${[...words].join(' ')} `
 }

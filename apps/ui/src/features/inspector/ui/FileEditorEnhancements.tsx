@@ -30,7 +30,7 @@ export interface FileEditorEnhancementsProps {
   /** The file being edited — what each enhancer matches on and scopes its hooks to. */
   path: string
   /** The session the file is open in; an enhancer's reads are scoped to it. */
-  sessionId?: string
+  projectId?: string
   /** The editor, given everything the enhancers computed. */
   children: (enhancement: Readonly<Record<string, unknown>>) => ReactNode
   /** Anything else the editor surface passes through to its enhancers. */

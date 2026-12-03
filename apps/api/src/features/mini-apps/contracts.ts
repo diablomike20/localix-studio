@@ -6,57 +6,21 @@ import {
   miniAppPromptSectionSchema,
   PROMPT_SECTIONS_MAX_PER_MINI_APP,
   VIEWS_MAX_PER_MINI_APP,
+  miniAppViewSpecSchema,
   type MiniAppViewSpec,
 } from './contracts-contributions'
 
 /**
  * The mini apps feature's own contracts: the host's view of a `mini-app.json` (the parts the SDK
  * leaves to the host to validate), the record the UI reads, and its requests. Nothing here is a
- * plugin's: a plugin's record and requests live in `features/plugins/contracts.ts`.
+ * plugin's: a Claude Code plugin is the Store's (`features/claude-plugins`).
  */
 
-/** Show an argument only after an earlier choice chip took a given value. */
-export const miniAppCommandArgConditionSchema = z.object({ arg: z.string(), equals: z.string() })
-
-/** One argument chip or picker of a mini app command; its value fills `${name}` in the prompt. */
-export const miniAppCommandArgSchema = z.object({
-  name: z
-    .string()
-    .regex(
-      /^[a-zA-Z_][a-zA-Z0-9_-]*$/,
-      'Arg name must start with a letter/underscore and contain only letters, digits, underscores, or hyphens',
-    ),
-  type: z.enum(['text', 'choice']).default('text'),
-  description: z.string().default(''),
-  placeholder: z.string().optional(),
-  required: z.boolean().default(false),
-  options: z
-    .array(
-      z.object({
-        value: z.string(),
-        label: z.string().optional(),
-        description: z.string().optional(),
-      }),
-    )
-    .optional(),
-  /**
-   * DYNAMIC options: an app-relative script (run by `bun`) that prints `ArgOption[]` JSON for the
-   * picker. Confined to the app's folder; run in the session's folder (`arg-options.ts`).
-   */
-  optionsScript: z.string().optional(),
-  when: miniAppCommandArgConditionSchema.optional(),
-})
-export type MiniAppCommandArg = z.infer<typeof miniAppCommandArgSchema>
-
-/** A mini app command as the host runs it: `/<app>:<name>`, its prompt filled from its args. */
+/** A mini app command as the host keeps it: a description and the prompt it runs. */
 export interface MiniAppCommand {
   name: string
   description: string
   prompt: string
-  args: MiniAppCommandArg[]
-  argumentHint?: string
-  featured?: boolean
-  activateTools?: string[]
 }
 
 /** The fields of `mini-app.json` the SDK leaves to the host, validated with the host's schemas. */
@@ -66,7 +30,6 @@ export const miniAppHostFieldsSchema = z.object({
     .array(miniAppPromptSectionSchema)
     .max(PROMPT_SECTIONS_MAX_PER_MINI_APP)
     .default([]),
-  commandArgs: z.record(z.string(), z.array(miniAppCommandArgSchema)).default({}),
 })
 export type MiniAppHostFields = z.output<typeof miniAppHostFieldsSchema>
 
@@ -149,8 +112,6 @@ export const setMiniAppEnabledRequestSchema = z.object({
   name: z.string().min(1),
   projectId: z.string().nullable().optional(),
   enabled: z.boolean(),
-  /** Whose rule list the switch lands in; absent is the agent that always exists. */
-  agentId: z.string().optional(),
 })
 
 export const removeMiniAppRequestSchema = z.object({
@@ -158,31 +119,20 @@ export const removeMiniAppRequestSchema = z.object({
   projectId: z.string().nullable().optional(),
 })
 
-/**
- * An argument as the composer sees it: the options script's PATH never reaches the client, only
- * that the options load on demand (`dynamic`).
- */
-export const miniAppCommandArgSpecSchema = miniAppCommandArgSchema
-  .omit({ optionsScript: true })
-  .extend({ dynamic: z.boolean().optional() })
-export type MiniAppCommandArgSpec = z.infer<typeof miniAppCommandArgSpecSchema>
-
-/** One mini app command as the composer offers it; the prompt stays on the server. */
-export const miniAppCommandSpecSchema = z.object({
-  app: z.string(),
-  name: z.string(),
-  /** `<app>:<name>` — what the person types after `/`. */
-  fullName: z.string(),
-  description: z.string(),
-  args: z.array(miniAppCommandArgSpecSchema),
-  argumentHint: z.string().optional(),
-  featured: z.boolean().optional(),
-})
-export type MiniAppCommandSpec = z.infer<typeof miniAppCommandSpecSchema>
-
-/** What enabled mini apps contribute to a scope, as the capability snapshot composes it. */
+/** What installed mini apps contribute to a scope: the records and their screens. */
 export interface MiniAppContributions {
   miniApps: MiniAppRecord[]
   views: MiniAppViewSpec[]
-  commands: MiniAppCommandSpec[]
 }
+
+/**
+ * `GET /rpc/mini-apps/contributions`: one answer for every mini app surface of a project. The
+ * revision moves on every mini app change, so a client keeps the newest answer, not the last.
+ */
+export const miniAppContributionsResponseSchema = z.object({
+  projectId: z.string(),
+  revision: z.number(),
+  miniApps: z.array(miniAppRecordSchema),
+  views: z.array(miniAppViewSpecSchema),
+})
+export type MiniAppContributionsResponse = z.infer<typeof miniAppContributionsResponseSchema>

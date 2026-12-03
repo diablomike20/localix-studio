@@ -16,13 +16,9 @@ export const CORE_WORK_ITEM_KINDS = [
   'diff',
   'preview',
   'mini-app-view',
-  'live-file-change',
-  'stats',
   'problems',
   'settings',
   'terminal',
-  'message-replay',
-  'transcript',
   'global-search',
 ] as const
 
@@ -52,13 +48,13 @@ export interface WorkItem {
   attention?: boolean
   /** Occupies the single shared "preview" slot of its group (agent auto-open). */
   ephemeral?: boolean
-  /** The scope this tab belongs to — the chat sessionId its opener named (every kind but the
+  /** The scope this tab belongs to — the chat projectId its opener named (every kind but the
    *  app-level ones), or GLOBAL_SCOPE for an app-level kind (settings/stats/agent). Only the
    *  active session's tabs are VISIBLE; the rest stay in the store (warm) but hidden, and are
    *  freed when their session closes. Resolved on open by `resolveOpenScope`, which refuses a
    *  session kind that names no session; restore drops a stored item that has none. */
   scope?: string
-  /** Opaque, kind-specific data the renderer reads (e.g. {path}, {sessionId}). */
+  /** Opaque, kind-specific data the renderer reads (e.g. {path}, {projectId}). */
   payload?: Record<string, unknown>
 }
 

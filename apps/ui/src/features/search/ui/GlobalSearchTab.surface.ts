@@ -7,7 +7,6 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/global-search',
   title: 'Global search',
   description: 'Search across Localix',
-  agent: { description: 'Search across Localix' },
   keywords: ['find', 'everything', 'spotlight'],
   group: 'Application',
   Icon: Search,

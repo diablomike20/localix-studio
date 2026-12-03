@@ -5,11 +5,11 @@
 What a mini app may rely on from Localix. A change here changes every mini app: removing or
 changing anything below needs a new `MINI_APP_API_VERSION`.
 
-apiVersion: 2
+apiVersion: 3
 
 ## Vendor packages
 
-- @types/react 19.3.0
+- @types/react 19.3.3
 - @types/react-dom 19.3.0
 - hono 4.13.13
 - lucide-react 1.61.0
@@ -22,9 +22,7 @@ apiVersion: 2
 - @localixai/mini-app-sdk/document-layout
 - @localixai/mini-app-sdk/navigation
 - @localixai/mini-app-sdk/prerequisite
-- @localixai/mini-app-sdk/resource-refs
 - @localixai/mini-app-sdk/rich-text
-- @localixai/mini-app-sdk/session-resource
 - @localixai/mini-app-sdk/store-changes
 - @localixai/mini-app-sdk/typed-error
 - hono
@@ -51,11 +49,9 @@ apiVersion: 2
 - @localixai/kit/coding-agent-marks: ClaudeMark, CodexMark, CopilotMark, GeminiMark, HermesMark, OpenCodeMark
 - @localixai/kit/collapsible-motion: COLLAPSIBLE_MOTION
 - @localixai/kit/collapsible-section: CollapsibleSection
-- @localixai/kit/collapsible-strip: CollapsibleStrip
 - @localixai/kit/combobox: Combobox
 - @localixai/kit/command: Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut, useCommandState
 - @localixai/kit/comments: CommentsManager, TextCommentLayer
-- @localixai/kit/composer-chip: COMPOSER_CHIP, ComposerChip, ComposerChipChevron
 - @localixai/kit/composer-command-button: ComposerCommandButton
 - @localixai/kit/confirm-dialog: ConfirmDialog
 - @localixai/kit/context-links: linksInText
@@ -84,7 +80,6 @@ apiVersion: 2
 - @localixai/kit/get-button: GetButton
 - @localixai/kit/hover-card: HoverCard, HoverCardContent, HoverCardTrigger
 - @localixai/kit/icon-button: IconButton
-- @localixai/kit/inline-completion-ghost: InlineCompletionGhost
 - @localixai/kit/input: Input
 - @localixai/kit/input-group: InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput
 - @localixai/kit/item-card: ItemCard
@@ -100,8 +95,7 @@ apiVersion: 2
 - @localixai/kit/matched-text: MatchedText
 - @localixai/kit/media-carousel: MediaCarousel
 - @localixai/kit/media-overlay-button: MediaOverlayButton, mediaOverlayClasses, mediaOverlayPillClasses
-- @localixai/kit/menu-entries: MenuEntries, MenuGroupHeader, isMenuAction, normalizeMenuEntries
-- @localixai/kit/opponent-menu: OPPONENT_CHOICES, OpponentMenu
+- @localixai/kit/menu-entries: MenuEntries, isMenuAction, normalizeMenuEntries
 - @localixai/kit/overview-registry-row: OverviewRegistryRow
 - @localixai/kit/pane-resize: startResizeSession, usePaneResize
 - @localixai/kit/pane-state-overlay: PaneStateOverlay
@@ -111,10 +105,8 @@ apiVersion: 2
 - @localixai/kit/popover: Popover, PopoverAnchor, PopoverBody, PopoverClose, PopoverContent, PopoverDescription, PopoverFooter, PopoverHeader, PopoverTitle, PopoverTrigger
 - @localixai/kit/popover-surface: POPOVER_MATERIAL, POPOVER_SURFACE, POPOVER_SURFACE_OVER_FOREIGN
 - @localixai/kit/progress-bar: ProgressBar
-- @localixai/kit/pulsing-dot: PulsingDot
 - @localixai/kit/rail-button: railBtn, railBtnActive, statusBtnActive
 - @localixai/kit/refresh-action: RefreshAction
-- @localixai/kit/resource-context-button: ResourceContextButton
 - @localixai/kit/rich-text: RichTextEditor, RichTextView
 - @localixai/kit/rich-text-view: RichTextView
 - @localixai/kit/scroll-sync: createScrollSyncGuard, observeScrollPercentTarget, percentToScrollTop, publishScrollPercent, scrollPercent
@@ -122,7 +114,7 @@ apiVersion: 2
 - @localixai/kit/section-heading: SectionHeading
 - @localixai/kit/section-label: SectionLabel
 - @localixai/kit/select: Select
-- @localixai/kit/selected-row: MENU_ROW, SELECTED_ROW
+- @localixai/kit/selected-row: SELECTED_ROW
 - @localixai/kit/selection-tile: SelectionTile
 - @localixai/kit/shelf-row: ShelfRow
 - @localixai/kit/sidebar-nav: SidebarNav
@@ -140,7 +132,6 @@ apiVersion: 2
 - @localixai/kit/theme: useTheme
 - @localixai/kit/tile-card: TileCard
 - @localixai/kit/toggle-pill: TogglePill
-- @localixai/kit/tool-card: ErrorRow, IORow, OutputBlock, ToolBody, ToolHeaderAction, ToolLine, hasItemError, isItemStreaming, itemErrorMessage
 - @localixai/kit/tooltip: ActionTooltip, MetadataTooltip, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger
 - @localixai/kit/tree-navigation: createTypeahead, indentGuideStyle, treeNavKeyDown, useTreeRovingFocus, useTreeTypeahead
 - @localixai/kit/user-settings: useUserSettings
@@ -152,49 +143,45 @@ apiVersion: 2
 - @localixai/kit/workbench-statusbar: BREADCRUMB_FLOOR, STATUS_STRIP_METRICS, STRIP_FLOOR, STRIP_MAX_SHARE, StatusItemBody, UNMEASURED_COMPACT, WorkbenchStatusBar, WorkbenchStatusButton, WorkbenchStatusContribution, WorkbenchStatusHost, WorkbenchStatusItem, WorkbenchStatusOutlet, fitStatusStrip, statusStripBudget
 - @localixai/kit/workbench-toolbar: FLOATING_SURFACE, FloatingActionDivider, FloatingActionGroup, WorkbenchToolbar, WorkbenchToolbarSection
 - @localixai/mini-app-sdk/agent-wait: agentWaitSchema, elapsed
+- @localixai/mini-app-sdk/backoff: backoffMs, sleep
 - @localixai/mini-app-sdk/bounded-cache: createBoundedCache
 - @localixai/mini-app-sdk/document-layout: documentFontIds, documentFontSchema, documentFonts, documentLayoutSchema, documentParagraphSchema, documentRunSchema, portraitSchema
 - @localixai/mini-app-sdk/manifest-label: humanizeMiniAppId, miniAppLabel
 - @localixai/mini-app-sdk/manifest-primitives: MINI_APP_API_VERSION, MINI_APP_CATEGORIES, MINI_APP_CONFIG_TYPES, MINI_APP_NAME_RE, MINI_APP_QUALIFIED_NAME_RE, MINI_APP_SCREENSHOTS_MAX, MINI_APP_SURFACE_AGENT, MINI_APP_SURFACE_WORKBENCH, MINI_APP_TAGS_MAX, MINI_APP_TAG_RE, isAppRelativePath, isWorkbenchMiniApp, normalizeMiniAppSurfaces
 - @localixai/mini-app-sdk/navigation: LOCALIX_UI_PRIMITIVES, LOCALIX_URI_MAX_CHARS, capabilityResourceUri, capabilityUiUri, fileOpenMarkdownLink, fileUiUri, isLocalixUiPrimitive, localixResourceUri, localixUiUri, localixUri, parseCapabilityResourceUri, parseLocalixUri, settingsEntityAnchor, settingsEntityUiUri, settingsUiUri
-- @localixai/mini-app-sdk/opponent: DECISION_HOLDS_TURN, OPPONENTS, OTHER_OPPONENT, defaultOpponent, opponentName, opponentSchema
 - @localixai/mini-app-sdk/prerequisite: isMissingExecutable, parsePrerequisite, prerequisiteActionLabel, prerequisiteHint, prerequisiteTitle
-- @localixai/mini-app-sdk/resource-refs: RESOURCE_BROWSE_LIMIT, RESOURCE_EXPANSION_MAX_BYTES, RESOURCE_PROVIDER_NODE_LIMIT, RESOURCE_PROVIDER_TIMEOUT_MS, buildResourceUri, createResourceProviderRegistry, decodeResourceSegment, encodeResourceSegment, flattenResourceBrowse, linkAction, noticeNode, parseResourceUri, providerSegments, resourceBrowseFailureNotice, resourceDrillPartial, resourceNav, resourceParentPartial, truncationNotice
 - @localixai/mini-app-sdk/rich-text: isRichTextHref, richTextDocument, richTextSchema, richTextToMarkdown, richTextToText
 - @localixai/mini-app-sdk/sealed: revealSealed, sealedPreimage, sealedSchema, sealedView, sealedViewSchema, verifySealed
 - @localixai/mini-app-sdk/secret-shapes: hasSecretShape, redactSecrets
-- @localixai/mini-app-sdk/session-resource: sessionResourceAddress
 - @localixai/mini-app-sdk/store-changes: STORE_FRAME_TAG, storeFeedCommands, storeFrameSchema
 - @localixai/mini-app-sdk/typed-error: defineTypedError
-- @localixai/mini-app-sdk/ui: ActionSurfaceProvider, CSV_CONTENT_TYPE, ChartView, ContextBindingIcon, ContextBindingPreview, DOCX_CONTENT_TYPE, DistributionChart, FileTab, HOST_THEME_VARIABLES, Input, LIVE_SNIPPET_CONTENT_MAX, MESSAGE_BINDING_DRAG_MAX_BYTES, MESSAGE_BINDING_DRAG_VERSION, MESSAGE_BINDING_KIND_MIME_PREFIX, MESSAGE_BINDING_MIME, MINI_APP_UI_BRIDGE_MARKER, MINI_APP_UI_BRIDGE_VERSION, MiniAppApiError, ODT_CONTENT_TYPE, OS_FILES_DRAG_KIND, PDF_CONTENT_TYPE, PPTX_CONTENT_TYPE, PUBLISHED_MESSAGE_CONTEXT_MAX_BINDINGS, ProblemLine, ResultCountStatus, SESSION_EVENT_NAME, STATUS_ITEM_PLACEMENTS, STATUS_MENU_LIST_LIMIT, Segmented, SegmentedControl, SegmentedControlItem, SegmentedRadioGroup, TableGrid, Textarea, TrendChart, UI_AGENT_LOCATION_CATALOG_LIMIT, UI_AGENT_LOCATION_CATALOG_VERSION, UI_LOCATION_DEFAULT_ARRAY_MAX, UI_LOCATION_DEFAULT_STRING_MAX, UI_LOCATION_QUERY_ENTRY_LIMIT, WorkItemVisibilityProvider, XLSX_CONTENT_TYPE, acknowledgeInline, allSessionActivityVersion, applySessionActivity, assertMiniAppResponse, bindMiniAppUiComponents, bindMiniAppUiRuntime, bindMiniAppUiToast, bindMiniAppUiTransport, buildPathTree, buildSessionChain, buildUiLocationUri, clamp, cleanMiniAppQuery, clearMessageBindingDragAvailability, clearSessionActivity, cn, composerDropHint, contextBindingFileName, contextBindingFilePath, contextBindingFileType, contextBindingImageMimeType, contextBindingMediaId, contextBindingPreviewKind, copyText, createBridgeRequests, createMessageBindingDraft, defineContextualUiSurface, defineUiLocation, defineUiMutation, downloadChartPng, downloadChartSvg, enqueueMicrotask, errorMessage, eventMessage, fileExtension, folderPaths, forwardableSessionPhase, getSessionActivity, groupComments, hostThemeVariablesToCss, invokeMessage, isContextualUiSurface, isInvokePayload, isMessageFromWindow, isMiniAppBridgeMessage, isSessionEventData, isUiNavigationAction, isUiNavigationOutput, isUiNavigationSuggestions, isValidUiLocationAgentMetadata, isValidUiLocationParamSchema, isValidUiMutationBaseUri, loadJSON, loadString, localixResourceUri, localixUiUri, localixUri, localixUriNamespace, messageBindingDraft, messageBindingDragKind, messageBindingToken, miniAppApiFetch, miniAppApiUrl, miniAppClipboard, miniAppCommandBus, miniAppComposer, miniAppEditor, miniAppErrorDetail, miniAppExternal, miniAppFiles, miniAppNavigation, miniAppNotificationCallSite, miniAppProjects, miniAppRealtime, miniAppResources, miniAppSecrets, miniAppSessions, miniAppTerminal, miniAppWorkspace, normalizePublishedMessageContext, normalizeUiAgentLocationCatalogSnapshot, normalizeUiAgentLocationDescriptor, normalizeUiLocationBaseUri, parseLocalixResourceUri, parseLocalixUri, parseUiLocationArgs, postMiniAppJson, problemConsequenceLabel, problemKey, problemReportDedupeKey, problemReportTitle, problemSeverity, problemSubjectKey, promptHasToken, readHostThemeVariables, readMessageBindingDrag, readyMessage, resourceMessageBindingDraft, resultMessage, retainSessionActivity, runMiniAppAction, saveJSON, saveString, sessionEventMessage, setCompactDragImage, setMessageBindingDrag, settingsEntityAnchor, settingsEntityUiUri, settingsUiUri, snippetMessageBindingDraft, sortProblems, statusMenuList, subscribeAllSessionActivity, subscribeSessionActivity, themeMessage, toast, tonedIcon, unwrapMiniAppResponse, useActionSurface, useComments, useCopied, useElementVisible, useInfiniteScroll, useMiniAppEditPredictionEnabled, useMiniAppSessions, useMiniAppTextInputCompletion, useProblemReport, useScopeComments, useSessionActivity, useVisiblePolling, useWorkItemVisible, worstProblemSeverity
-- @localixai/mini-app-sdk/ui/app: screenUi, useAgentContext, useCollection, useScreenProblem
+- @localixai/mini-app-sdk/ui: ActionSurfaceProvider, CSV_CONTENT_TYPE, ChartView, DOCX_CONTENT_TYPE, DistributionChart, FileTab, HOST_THEME_VARIABLES, Input, MINI_APP_UI_BRIDGE_MARKER, MINI_APP_UI_BRIDGE_VERSION, MiniAppApiError, ODT_CONTENT_TYPE, PDF_CONTENT_TYPE, PPTX_CONTENT_TYPE, ProblemLine, ResultCountStatus, STATUS_ITEM_PLACEMENTS, STATUS_MENU_LIST_LIMIT, Segmented, SegmentedControl, SegmentedControlItem, SegmentedRadioGroup, TableGrid, Textarea, TrendChart, UI_LOCATION_DEFAULT_ARRAY_MAX, UI_LOCATION_DEFAULT_STRING_MAX, UI_LOCATION_QUERY_ENTRY_LIMIT, WorkItemVisibilityProvider, XLSX_CONTENT_TYPE, acknowledgeInline, assertMiniAppResponse, bindMiniAppUiComponents, bindMiniAppUiRuntime, bindMiniAppUiToast, bindMiniAppUiTransport, buildPathTree, buildUiLocationUri, clamp, cleanMiniAppQuery, cn, copyText, createBridgeRequests, defineContextualUiSurface, defineUiLocation, defineUiMutation, downloadChartPng, downloadChartSvg, enqueueMicrotask, errorMessage, fileExtension, folderPaths, groupComments, hostThemeVariablesToCss, invokeMessage, isContextualUiSurface, isInvokePayload, isMessageFromWindow, isMiniAppBridgeMessage, isUiNavigationAction, isUiNavigationOutput, isUiNavigationSuggestions, isValidUiLocationParamSchema, isValidUiMutationBaseUri, loadJSON, loadString, localixResourceUri, localixUiUri, localixUri, localixUriNamespace, miniAppApiFetch, miniAppApiUrl, miniAppClipboard, miniAppCommandBus, miniAppErrorDetail, miniAppExternal, miniAppFiles, miniAppNotificationCallSite, miniAppProjects, miniAppRealtime, miniAppSecrets, miniAppTerminal, miniAppWorkspace, normalizeUiLocationBaseUri, parseLocalixResourceUri, parseLocalixUri, parseUiLocationArgs, postMiniAppJson, problemConsequenceLabel, problemKey, problemReportDedupeKey, problemReportTitle, problemSeverity, problemSubjectKey, readHostThemeVariables, readyMessage, resultMessage, runMiniAppAction, saveJSON, saveString, setCompactDragImage, settingsEntityAnchor, settingsEntityUiUri, settingsUiUri, sortProblems, statusMenuList, themeMessage, toast, tonedIcon, unwrapMiniAppResponse, useActionSurface, useComments, useCopied, useElementVisible, useInfiniteScroll, useProblemReport, useScopeComments, useVisiblePolling, useWorkItemVisible, worstProblemSeverity
+- @localixai/mini-app-sdk/ui/app: screenUi, useCollection, useScreenProblem
 - @localixai/mini-app-sdk/ui/chart-export: downloadChartPng, downloadChartSvg
 - @localixai/mini-app-sdk/ui/charts: ChartView
 - @localixai/mini-app-sdk/ui/classes: CONTROL_FOCUS_VISIBLE, CONTROL_FOCUS_WITHIN, CONTROL_INVALID, FIELD_SURFACE, clamp, cn
 - @localixai/mini-app-sdk/ui/commands: miniAppCommandBus
 - @localixai/mini-app-sdk/ui/comments: groupComments, useComments, useScopeComments
-- @localixai/mini-app-sdk/ui/components: ContextBindingIcon, ContextBindingPreview, FileTab, Input, ProblemLine, ProblemState, TableGrid, Textarea, bindMiniAppUiComponents
+- @localixai/mini-app-sdk/ui/components: FileTab, Input, ProblemLine, ProblemState, TableGrid, Textarea, bindMiniAppUiComponents
+- @localixai/mini-app-sdk/ui/drag-image: WORKSPACE_TAB_DRAG_MIME, setCompactDragImage, setElementDragImage, setNativeWindowDragImage
 - @localixai/mini-app-sdk/ui/file-resource-sync: useFileResourceSync, workspacePathsTouch
 - @localixai/mini-app-sdk/ui/file-types: BINARY_SNIFF_LENGTH, CSV_CONTENT_TYPE, DOCX_CONTENT_TYPE, ODT_CONTENT_TYPE, PDF_CONTENT_TYPE, PPTX_CONTENT_TYPE, XLSX_CONTENT_TYPE, fileExtension, hasBinarySignature, mediaTypeForExtension, mediaTypeForPath
 - @localixai/mini-app-sdk/ui/focus: DEFAULT_KEY_POLICY, UNFOCUSED_KEY_POLICY, currentFocusEntry, currentKeyPolicy, offerKeyToFocusedSurface, overlayOnScreen, overlayOwnsKeyboard, useFocusEntry, useFocusStack, useOverlayFocus
 - @localixai/mini-app-sdk/ui/game-table: AGENT_TURN_POLL_MS, IDLE_POLL_MS, useTableGame
 - @localixai/mini-app-sdk/ui/interactions: copyText, useCopied
-- @localixai/mini-app-sdk/ui/message-binding-drag: MESSAGE_BINDING_DRAG_MAX_BYTES, MESSAGE_BINDING_DRAG_VERSION, MESSAGE_BINDING_KIND_MIME_PREFIX, MESSAGE_BINDING_MIME, OS_FILES_DRAG_KIND, WORKSPACE_TAB_DRAG_MIME, clearMessageBindingDragAvailability, composerDropHint, createMessageBindingDraft, messageBindingDraft, messageBindingDragKind, messageBindingToken, promptHasToken, readMessageBindingDrag, setCompactDragImage, setElementDragImage, setMessageBindingDrag, setNativeWindowDragImage
 - @localixai/mini-app-sdk/ui/now: useNow
 - @localixai/mini-app-sdk/ui/path-tree: buildPathTree, folderPaths
 - @localixai/mini-app-sdk/ui/prerequisite-recovery: prerequisiteProblem, prerequisiteRecovery, usePrerequisiteRecovery
 - @localixai/mini-app-sdk/ui/problems: problemConsequenceLabel, problemKey, problemReportDedupeKey, problemReportTitle, problemSeverity, problemSubjectKey, sortProblems, worstProblemSeverity
+- @localixai/mini-app-sdk/ui/project-game: projectGameUi
 - @localixai/mini-app-sdk/ui/realtime-feed: createRealtimeFeed, useRealtimeFeed
 - @localixai/mini-app-sdk/ui/resource-sync: createResourceSync
 - @localixai/mini-app-sdk/ui/resource-topics: resetResourceTopics, resourceKeyAffected, resourceTopic
 - @localixai/mini-app-sdk/ui/result-count-status: ResultCountStatus
 - @localixai/mini-app-sdk/ui/route-snapshot: usePolledSnapshot
-- @localixai/mini-app-sdk/ui/runtime: bindMiniAppUiRuntime, miniAppClipboard, miniAppCompletion, miniAppComposer, miniAppEditor, miniAppExternal, miniAppFiles, miniAppNavigation, miniAppProjects, miniAppRealtime, miniAppResources, miniAppSecrets, miniAppSessions, miniAppTerminal, miniAppWorkspace
-- @localixai/mini-app-sdk/ui/runtime-hooks: useDebounced, useLatest, useMiniAppEditPredictionEnabled, useMiniAppSessions, useMiniAppTextInputCompletion, useMiniAppWorkspace, useMiniAppWorkspaceChanges, useStableCallback
+- @localixai/mini-app-sdk/ui/runtime: bindMiniAppUiRuntime, miniAppClipboard, miniAppExternal, miniAppFiles, miniAppProjects, miniAppRealtime, miniAppSecrets, miniAppTerminal, miniAppWorkspace
+- @localixai/mini-app-sdk/ui/runtime-hooks: useDebounced, useLatest, useMiniAppWorkspace, useMiniAppWorkspaceChanges, useStableCallback
 - @localixai/mini-app-sdk/ui/segmented-control: Segmented, SegmentedControl, SegmentedControlItem, SegmentedRadioGroup
-- @localixai/mini-app-sdk/ui/session-activity: allSessionActivityVersion, applySessionActivity, clearSessionActivity, getSessionActivity, retainSessionActivity, subscribeAllSessionActivity, subscribeSessionActivity, useSessionActivity
-- @localixai/mini-app-sdk/ui/session-game: sessionGameUi
-- @localixai/mini-app-sdk/ui/session-tree: buildSessionChain
 - @localixai/mini-app-sdk/ui/shared-resource: GLOBAL_RESOURCE_KEY, createSharedResource, useResourceTopic
 - @localixai/mini-app-sdk/ui/stats-charts: DistributionChart, TrendChart
 - @localixai/mini-app-sdk/ui/storage: loadJSON, loadString, saveJSON, saveString
@@ -205,7 +192,7 @@ apiVersion: 2
 - @localixai/mini-app-sdk/ui/use-problem-report: createProblemPublisher, useProblemReport
 - @localixai/mini-app-sdk/ui/utilities: ROW_CLICK_MAX_TRAVEL_PX, baseName, dirName, errorMessage, findLast, formatBucketLabel, formatDuration, formatElapsed, formatFileSize, formatRelativeTime, formatTimeAgo, formatTokens, formatUsd, inertLine, isAtOrUnder, isRowSelectClick, isStrictlyUnder, matchPositions, positionalMatch, relativePath, scoreSearchFields, shellQuote, shortKey, toggleInSet
 - @localixai/mini-app-sdk/ui/visibility: WorkItemVisibilityProvider, isBackgroundWork, runAsBackgroundWork, useElementVisible, useInfiniteScroll, useVisiblePolling, useWorkItemVisible
-- @localixai/mini-app-sdk/ui/work-item-session: WorkItemSessionProvider, useWorkItemSessionId
+- @localixai/mini-app-sdk/ui/work-item-project: WorkItemProjectProvider, useWorkItemProjectId
 - react: Activity, Children, Component, Fragment, Profiler, PureComponent, StrictMode, Suspense, ViewTransition, __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, __COMPILER_RUNTIME, act, addTransitionType, cache, cacheSignal, captureOwnerStack, cloneElement, createContext, createElement, createRef, default, forwardRef, isValidElement, lazy, memo, startTransition, unstable_useCacheRefresh, use, useActionState, useCallback, useContext, useDebugValue, useDeferredValue, useEffect, useEffectEvent, useId, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useOptimistic, useReducer, useRef, useState, useSyncExternalStore, useTransition, version
 - react-dom: __DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, browser, createPortal, default, flushSync, preconnect, prefetchDNS, preinit, preinitModule, preload, preloadModule, requestFormReset, unstable_batchedUpdates, useFormState, useFormStatus, version
 - react-dom/client: createRoot, default, hydrateRoot, version
@@ -2143,8 +2130,6 @@ export declare const CodeEditor: (props: {
     initialLine?: number;
     inlayHintSource?: InlayHintSource;
     language?: string;
-    nextEdit?: EditorSuggestion[] | null;
-    nextEditSource?: NextEditSource;
     onAddComment?: ((selection: EditorSelectionRange, body: string) => void);
     onChange?: ((value: string, changes?: readonly EditorContentChange[] | undefined) => void);
     onCodeActionApplied?: ((result: EditorRenameResult) => void);
@@ -2159,7 +2144,6 @@ export declare const CodeEditor: (props: {
         file: string;
         line: number;
     }) => void);
-    onNextEdit?: ((suggestions: EditorSuggestion[] | null) => void);
     onPeekDefinition?: ((location: {
         character?: number | undefined;
         file: string;
@@ -2261,7 +2245,6 @@ export type EditorDiagnostic = {
 
 ```ts
 export type EditorHandle = {
-    acceptNextEdit: (hunk?: EditorSuggestion | undefined) => void;
     acceptSuggestion: (suggestion: EditorSuggestion) => void;
     formatDocument: () => Promise<void>;
     getCursorOffset: () => number;
@@ -2306,7 +2289,7 @@ export type EditorSuggestion = {
     note?: string | undefined;
     original: string;
     replacement?: string | undefined;
-    source?: "edit-prediction" | "review" | undefined;
+    source?: "review" | undefined;
     startLine: number;
 };
 ```
@@ -2336,25 +2319,6 @@ export type InlineBlameSource = (signal: AbortSignal) => Promise<InlineBlameLine
 export type MonacoEditorExtension = {
     setup: (context: MonacoEditorExtensionContext) => IDisposable | IDisposable[] | void;
 };
-```
-
-### NextEditRequest
-
-```ts
-export type NextEditRequest = {
-    content: string;
-    cursorColumn: number;
-    cursorLine: number;
-    documentDigest: string;
-    documentVersion: number;
-    requestId: string;
-};
-```
-
-### NextEditSource
-
-```ts
-export type NextEditSource = (request: NextEditRequest, signal: AbortSignal) => Promise<EditorSuggestion[] | null>;
 ```
 
 ### computeWordDiffMarks
@@ -2455,32 +2419,6 @@ export declare const CollapsibleSection: (props: {
     resizable?: boolean;
     resizeStorageKey?: string;
     title: string;
-}) => React.ReactElement | null;
-```
-
-## module @localixai/kit/collapsible-strip
-
-### CollapsibleStrip
-
-```ts
-export declare const CollapsibleStrip: (props: {
-    actions?: React.ReactNode;
-    actionsLabel?: string;
-    children: React.ReactNode;
-    count: React.ReactNode;
-    defaultExpanded?: boolean;
-    expanded?: boolean;
-    icon: React.ReactNode;
-    label: {
-        collapse: string;
-        expand: string;
-    };
-    leading?: React.ReactNode;
-    listLabel: string;
-    maxHeightPx?: number;
-    onExpandedChange?: ((expanded: boolean) => void);
-    summary?: React.ReactNode;
-    title?: React.ReactNode;
 }) => React.ReactElement | null;
 ```
 
@@ -2705,28 +2643,6 @@ export declare const TextCommentLayer: (props: {
 }) => React.ReactElement | null;
 ```
 
-## module @localixai/kit/composer-chip
-
-### COMPOSER_CHIP
-
-```ts
-export declare const COMPOSER_CHIP: "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-field-fill text-xs text-text-soft outline-none transition-colors focus-ring hover:bg-surface-hover hover:text-foreground active:bg-surface-active aria-expanded:bg-surface-active aria-expanded:text-foreground data-[state=open]:bg-surface-active data-[state=open]:text-foreground disabled:cursor-default disabled:bg-field-fill disabled:opacity-50";
-```
-
-### ComposerChip
-
-```ts
-export declare const ComposerChip: (props: {
-    tone?: "danger" | "default" | "strong";
-} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "tone"> & React.RefAttributes<HTMLButtonElement>) => React.ReactElement | null;
-```
-
-### ComposerChipChevron
-
-```ts
-export declare const ComposerChipChevron: () => React.ReactElement | null;
-```
-
 ## module @localixai/kit/composer-command-button
 
 ### ComposerCommandButton
@@ -2738,11 +2654,9 @@ export declare const ComposerCommandButton: (props: {
     glyph?: boolean;
     insertText?: string;
     recommended?: boolean;
-    replace?: boolean;
-    sessionId?: null | string;
     size?: "default" | "icon" | "icon-lg" | "icon-sm" | "icon-touch" | "icon-xl" | "icon-xs" | "lg" | "sm" | "xl" | "xs" | null;
     variant?: "default" | "destructive" | "destructive-solid" | "field" | "ghost" | "link" | "mono" | "secondary" | null;
-} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "asChild" | "command" | "glyph" | "insertText" | "recommended" | "replace" | "sessionId" | "size" | "variant"> & React.RefAttributes<HTMLButtonElement>) => React.ReactElement | null;
+} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "asChild" | "command" | "glyph" | "insertText" | "recommended" | "size" | "variant"> & React.RefAttributes<HTMLButtonElement>) => React.ReactElement | null;
 ```
 
 ## module @localixai/kit/confirm-dialog
@@ -2769,7 +2683,7 @@ export declare const ConfirmDialog: (props: {
 
 ```ts
 export type TextLinks = {
-    links: MessageContextBindingDraft[];
+    links: TextLink[];
     onlyLinks: boolean;
 };
 ```
@@ -4394,16 +4308,6 @@ export type IconButtonProps = Omit<Omit<Omit<React.DetailedHTMLProps<React.Butto
 };
 ```
 
-## module @localixai/kit/inline-completion-ghost
-
-### InlineCompletionGhost
-
-```ts
-export declare const InlineCompletionGhost: (props: {
-    children: React.ReactNode;
-}) => React.ReactElement | null;
-```
-
 ## module @localixai/kit/input
 
 ### Input
@@ -4847,7 +4751,7 @@ export type ResolvedBindings = {
 ### ShortcutCategory
 
 ```ts
-export type ShortcutCategory = "composer" | "editor" | "files" | "layout" | "navigation" | "search";
+export type ShortcutCategory = "editor" | "files" | "layout" | "navigation";
 ```
 
 ### ShortcutCommand
@@ -4973,7 +4877,6 @@ export declare const LabelDivider: (props: {
 ```ts
 export declare const HINT: {
     readonly canvasGestures: "hint.canvas-gestures";
-    readonly composerSuggest: "hint.composer-suggest";
 };
 ```
 
@@ -5268,15 +5171,6 @@ export declare const MenuEntries: (props: {
 }) => React.ReactElement | null;
 ```
 
-### MenuGroupHeader
-
-```ts
-export declare const MenuGroupHeader: (props: {
-    divider?: boolean;
-    label: string;
-}) => React.ReactElement | null;
-```
-
 ### isMenuAction
 
 ```ts
@@ -5287,51 +5181,6 @@ export declare const isMenuAction: (entry: MenuEntry) => entry is MenuActionEntr
 
 ```ts
 export declare const normalizeMenuEntries: (entries: readonly MenuEntry[]) => MenuEntry[];
-```
-
-## module @localixai/kit/opponent-menu
-
-### OPPONENT_CHOICES
-
-```ts
-export declare const OPPONENT_CHOICES: {
-    readonly agent: {
-        readonly description: "The agent in this chat moves with its tool";
-        readonly icon: LucideIcon;
-        readonly label: "Chat agent";
-    };
-    readonly decision: {
-        readonly description: "A decision model picks each move in a second";
-        readonly icon: LucideIcon;
-        readonly label: "Decision model";
-    };
-};
-```
-
-### OpponentMenu
-
-```ts
-export declare const OpponentMenu: (props: {
-    className?: string;
-    disabled?: boolean;
-    heading?: string;
-    onChange: (opponent: "agent" | "decision") => void;
-    size?: "default" | "lg" | "sm";
-    value: "agent" | "decision";
-}) => React.ReactElement | null;
-```
-
-### OpponentMenuProps
-
-```ts
-export type OpponentMenuProps = {
-    className?: string | undefined;
-    disabled?: boolean | undefined;
-    heading?: string | undefined;
-    onChange: (opponent: "agent" | "decision") => void;
-    size?: "default" | "lg" | "sm" | undefined;
-    value: "agent" | "decision";
-};
 ```
 
 ## module @localixai/kit/overview-registry-row
@@ -5577,17 +5426,6 @@ export declare const ProgressBar: (props: {
 }) => React.ReactElement | null;
 ```
 
-## module @localixai/kit/pulsing-dot
-
-### PulsingDot
-
-```ts
-export declare const PulsingDot: (props: {
-    animate?: boolean;
-    className?: string;
-}) => React.ReactElement | null;
-```
-
 ## module @localixai/kit/rail-button
 
 ### railBtn
@@ -5625,20 +5463,6 @@ export declare const RefreshAction: (props: {
     tooltip?: React.ReactNode;
     tooltipSide?: "bottom" | "left" | "right" | "top";
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "asChild" | "busy" | "emphasis" | "recommended" | "size" | "surface" | "tone" | "tooltip" | "tooltipSide"> & React.RefAttributes<HTMLButtonElement>) => React.ReactElement | null;
-```
-
-## module @localixai/kit/resource-context-button
-
-### ResourceContextButton
-
-```ts
-export declare const ResourceContextButton: (props: {
-    className?: string;
-    label: string;
-    mode?: "action" | "icon";
-    sessionId?: null | string;
-    uri: string;
-}) => React.ReactElement | null;
 ```
 
 ## module @localixai/kit/rich-text
@@ -5818,12 +5642,6 @@ export type SelectOption = {
 ```
 
 ## module @localixai/kit/selected-row
-
-### MENU_ROW
-
-```ts
-export declare const MENU_ROW: "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors duration-(--dur-instant)";
-```
 
 ### SELECTED_ROW
 
@@ -6160,110 +5978,433 @@ export declare const useTabPanelIds: (scope?: string) => {
 ### ComposerInsert
 
 ```ts
-export type ComposerInsert = any;
+export type ComposerInsert = {
+    parts: readonly DraftPart[];
+};
 ```
 
 ### InspectorRequest
 
 ```ts
-export type InspectorRequest = any;
-```
-
-### acceptedDragKind
-
-```ts
-export declare const acceptedDragKind: any;
+export type InspectorRequest = ({
+    kind: "diff";
+} & OpenDiffRequest) | ({
+    kind: "file";
+} & OpenFileRequest) | ({
+    kind: "preview";
+} & OpenPreviewRequest) | ({
+    kind: "work-item";
+} & OpenWorkItemRequest) | {
+    command?: string | undefined;
+    kind: "terminal";
+    mode?: "new" | "reuse" | undefined;
+    projectId: string;
+    title?: string | undefined;
+} | {
+    everyProject?: boolean | undefined;
+    kind: "close-work-items";
+    prefix: string;
+    project?: string | undefined;
+} | {
+    id: string;
+    kind: "focus-work-item";
+} | {
+    kind: "close-preview";
+    previewId?: string | undefined;
+    projectId: string;
+} | {
+    kind: "close-project";
+    projectId: string;
+} | {
+    kind: "global-search";
+    projectId: string;
+    query?: string | undefined;
+    scope?: string | undefined;
+} | {
+    kind: "media-file";
+    mediaId: string;
+    name: string;
+    projectId: string;
+} | {
+    kind: "settings";
+};
 ```
 
 ### backendClient
 
 ```ts
-export declare const backendClient: any;
+export declare const backendClient: {
+    getUserProfile(signal?: AbortSignal | undefined): Promise<{
+        editorSettings: null | {
+            bracketPairColorization?: undefined | {
+                enabled: boolean;
+            };
+            editorSave?: undefined | {
+                ensureFinalNewline?: boolean | undefined;
+                formatOnSave?: boolean | undefined;
+                trimTrailingWhitespace?: boolean | undefined;
+            };
+            editorScrollbarMarkers?: undefined | {
+                enabled: boolean;
+            };
+            gitBlame?: undefined | {
+                enabled: boolean;
+            };
+        };
+        uiSettings: null | {
+            codeFont?: "fira-code" | "fragment-mono" | "jetbrains-mono" | "system-mono" | undefined;
+            fontFamily?: "dm-sans" | "fira-code" | "geist" | "inter" | "jetbrains-mono" | "system" | undefined;
+            fontSize?: "lg" | "md" | "sm" | "xl" | undefined;
+            keybindings?: Record<string, null | string> | undefined;
+            keymapPreset?: string | undefined;
+        };
+        updatedAt: string;
+        userId: string;
+    }>;
+    updateUserProfile(patch: {
+        editorSettings?: undefined | {
+            bracketPairColorization?: undefined | {
+                enabled: boolean;
+            };
+            editorSave?: undefined | {
+                ensureFinalNewline?: boolean | undefined;
+                formatOnSave?: boolean | undefined;
+                trimTrailingWhitespace?: boolean | undefined;
+            };
+            editorScrollbarMarkers?: undefined | {
+                enabled: boolean;
+            };
+            gitBlame?: undefined | {
+                enabled: boolean;
+            };
+        };
+        editorSettingsPatch?: undefined | {
+            bracketPairColorization?: null | undefined | {
+                enabled: boolean;
+            };
+            editorSave?: null | undefined | {
+                ensureFinalNewline?: boolean | undefined;
+                formatOnSave?: boolean | undefined;
+                trimTrailingWhitespace?: boolean | undefined;
+            };
+            editorScrollbarMarkers?: null | undefined | {
+                enabled: boolean;
+            };
+            gitBlame?: null | undefined | {
+                enabled: boolean;
+            };
+        };
+        uiSettings?: undefined | {
+            codeFont?: "fira-code" | "fragment-mono" | "jetbrains-mono" | "system-mono" | undefined;
+            fontFamily?: "dm-sans" | "fira-code" | "geist" | "inter" | "jetbrains-mono" | "system" | undefined;
+            fontSize?: "lg" | "md" | "sm" | "xl" | undefined;
+            keybindings?: Record<string, null | string> | undefined;
+            keymapPreset?: string | undefined;
+        };
+        uiSettingsPatch?: undefined | {
+            codeFont?: "fira-code" | "fragment-mono" | "jetbrains-mono" | "system-mono" | null | undefined;
+            fontFamily?: "dm-sans" | "fira-code" | "geist" | "inter" | "jetbrains-mono" | "system" | null | undefined;
+            fontSize?: "lg" | "md" | "sm" | "xl" | null | undefined;
+            keybindings?: Record<string, null | string> | null | undefined;
+            keymapPreset?: null | string | undefined;
+        };
+    }): Promise<{
+        editorSettings: null | {
+            bracketPairColorization?: undefined | {
+                enabled: boolean;
+            };
+            editorSave?: undefined | {
+                ensureFinalNewline?: boolean | undefined;
+                formatOnSave?: boolean | undefined;
+                trimTrailingWhitespace?: boolean | undefined;
+            };
+            editorScrollbarMarkers?: undefined | {
+                enabled: boolean;
+            };
+            gitBlame?: undefined | {
+                enabled: boolean;
+            };
+        };
+        uiSettings: null | {
+            codeFont?: "fira-code" | "fragment-mono" | "jetbrains-mono" | "system-mono" | undefined;
+            fontFamily?: "dm-sans" | "fira-code" | "geist" | "inter" | "jetbrains-mono" | "system" | undefined;
+            fontSize?: "lg" | "md" | "sm" | "xl" | undefined;
+            keybindings?: Record<string, null | string> | undefined;
+            keymapPreset?: string | undefined;
+        };
+        updatedAt: string;
+        userId: string;
+    }>;
+    listProjects(signal?: AbortSignal | undefined): Promise<{
+        createdAt: string;
+        id: string;
+        isDefault: boolean;
+        name: string;
+        updatedAt: string;
+        userId: string;
+        workingDir: string;
+    }[]>;
+    createProject(name: string, workingDir: string): Promise<{
+        createdAt: string;
+        id: string;
+        isDefault: boolean;
+        name: string;
+        updatedAt: string;
+        userId: string;
+        workingDir: string;
+    }>;
+    resolveProjectByPath(path: string): Promise<{
+        created: boolean;
+        filePath: null | string;
+        project: {
+            createdAt: string;
+            id: string;
+            isDefault: boolean;
+            name: string;
+            updatedAt: string;
+            userId: string;
+            workingDir: string;
+        };
+    }>;
+    inspectPath(path: string): Promise<{
+        broad?: boolean | undefined;
+        kind: "directory" | "file";
+        path: string;
+    }>;
+    updateProject(id: string, patch: {
+        name?: string | undefined;
+    }): Promise<{
+        createdAt: string;
+        id: string;
+        isDefault: boolean;
+        name: string;
+        updatedAt: string;
+        userId: string;
+        workingDir: string;
+    }>;
+    deleteProject(id: string): Promise<void>;
+    pickDirectory(): Promise<null | string>;
+    pickFiles(options?: undefined | {
+        extensions?: readonly string[] | undefined;
+    }): Promise<string[]>;
+    openProjectDirectory(id: string): Promise<void>;
+    lspApplyCodeAction: (projectId: string, file: string, action: LspCodeAction) => Promise<RenameResult>;
+    lspChange: (projectId: string, file: string, content: string) => Promise<void>;
+    lspClose: (projectId: string, file: string) => Promise<void>;
+    lspCodeAction: (projectId: string, file: string, range: LspRange, kinds?: string[] | undefined, trigger?: "automatic" | "invoked" | undefined) => Promise<LspCodeAction[]>;
+    lspCompletion: (projectId: string, file: string, position: LspPosition) => Promise<LspCompletionItem[]>;
+    lspDefinition: (projectId: string, file: string, position: LspPosition) => Promise<CodeLocation[]>;
+    lspDocumentColor: (projectId: string, file: string) => Promise<LspColorInfo[]>;
+    lspDocumentHighlight: (projectId: string, file: string, position: LspPosition) => Promise<LspDocumentHighlight[]>;
+    lspDocumentSymbols: (projectId: string, file: string) => Promise<LspDocumentSymbol[]>;
+    lspFormatDocument: (projectId: string, file: string, options: {
+        insertSpaces: boolean;
+        tabSize: number;
+    }) => Promise<BufferEdit | null>;
+    lspHover: (projectId: string, file: string, position: LspPosition) => Promise<LspHoverInfo | null>;
+    lspImplementation: (projectId: string, file: string, position: LspPosition) => Promise<CodeReference[]>;
+    lspInlayHint: (projectId: string, file: string, range: LspRange) => Promise<LspInlayHint[]>;
+    lspOpen: (projectId: string, file: string, content: string) => Promise<void>;
+    lspPrepareRename: (projectId: string, file: string, position: LspPosition) => Promise<RenamePrepare | null>;
+    lspReferences: (projectId: string, file: string, position: LspPosition) => Promise<CodeReference[]>;
+    lspRename: (projectId: string, file: string, position: LspPosition, newName: string) => Promise<RenameResult>;
+    lspSave: (projectId: string, file: string) => Promise<void>;
+    lspSignatureHelp: (projectId: string, file: string, position: LspPosition) => Promise<LspSignatureHelp | null>;
+    lspTypeDefinition: (projectId: string, file: string, position: LspPosition) => Promise<CodeReference[]>;
+    lspWorkspaceSymbols: (projectId: string, query: string) => Promise<WorkspaceSymbol[]>;
+    spawnTerminalCommand(input: {
+        command: string;
+        cwd?: string | undefined;
+        projectId: string;
+    }): Promise<{
+        cwd?: string | undefined;
+        terminalId: string;
+    }>;
+    resolvePreview(input: {
+        rootDir?: string | undefined;
+        servedFile?: string | undefined;
+        url: string;
+    }): Promise<ResolvedPreviewEndpoint>;
+    closeTerminal(terminalId: string): Promise<void>;
+    listTerminals(): Promise<{
+        altScreen: boolean;
+        command?: string | undefined;
+        createdAt: number;
+        cwd: string;
+        id: string;
+        lastOutputAt: number;
+        previewUrl?: string | undefined;
+        projectId?: null | string | undefined;
+        userId: string;
+    }[]>;
+    listProjectTerminals(projectId: string): Promise<{
+        altScreen: boolean;
+        command?: string | undefined;
+        cwd: string;
+        previewUrl?: string | undefined;
+        terminalId: string;
+    }[]>;
+    openPreview(projectId: string, url: string, root?: string | undefined): Promise<OpenedPreview>;
+    getFileContent(projectId: string, path: string, opts?: undefined | {
+        full?: boolean | undefined;
+        knownHash?: string | undefined;
+        onRecovery?: (() => void) | undefined;
+        signal?: AbortSignal | undefined;
+    }): Promise<FileContentResponse>;
+    writeFileContent(projectId: string, path: string, content: string, baseHash: string): Promise<FileWriteResponse>;
+    listDirectory(projectId: string, path?: string | undefined): Promise<DirListing>;
+    createFileEntry(projectId: string, parentPath: string, name: string, kind: "dir" | "file"): Promise<FileEntryResponse>;
+    renameFileEntry(projectId: string, path: string, newName: string): Promise<FileEntryResponse>;
+    pasteFileEntry(projectId: string, source: string, destDir: string, mode: "copy" | "move"): Promise<FileEntryResponse>;
+    deleteFileEntry(projectId: string, path: string, opts?: undefined | {
+        permanent?: boolean | undefined;
+    }): Promise<FileDeleteResponse>;
+    duplicateFileEntry(projectId: string, path: string): Promise<FileEntryResponse>;
+    undoFileOp(projectId: string): Promise<FileUndoResponse>;
+    revealFileEntry(projectId: string, path: string): Promise<{
+        opened: true;
+    }>;
+    searchFiles(projectId: string, q: string, opts?: undefined | {
+        extensions?: string[] | undefined;
+        includeIgnored?: boolean | undefined;
+        limit?: number | undefined;
+        mode?: FileSearchMode | undefined;
+        offset?: number | undefined;
+        type?: FileSearchType | undefined;
+    }): Promise<FileSearchResult>;
+    searchContent(projectId: string, q: string, opts?: undefined | {
+        caseSensitive?: boolean | undefined;
+        contextLines?: number | undefined;
+        excludeGlob?: string | undefined;
+        glob?: string | undefined;
+        includeIgnored?: boolean | undefined;
+        limit?: number | undefined;
+        regex?: boolean | undefined;
+        wholeWord?: boolean | undefined;
+    }): Promise<FileContentSearchResult>;
+    replaceContent(projectId: string, q: string, replacement: string, opts?: undefined | {
+        caseSensitive?: boolean | undefined;
+        excludeGlob?: string | undefined;
+        glob?: string | undefined;
+        includeIgnored?: boolean | undefined;
+        regex?: boolean | undefined;
+        wholeWord?: boolean | undefined;
+    }): Promise<{
+        filesChanged: number;
+        replacements: number;
+    }>;
+    listSystemToggles(): Promise<SystemToggleState[]>;
+    setSystemToggle(id: string, enabled: boolean): Promise<SystemToggleState>;
+    fetchMiniAppContributions(projectId: null | string): Promise<{
+        miniApps: {
+            awaitingConsent?: boolean | undefined;
+            backendSubsystems: string[];
+            category?: "content" | "data" | "development" | "games" | "utilities" | undefined;
+            commands: string[];
+            config: {
+                description: string;
+                isSet: boolean;
+                key: string;
+                max?: number | undefined;
+                min?: number | undefined;
+                required: boolean;
+                secret: boolean;
+                title?: string | undefined;
+                type: string;
+                value: boolean | null | number | string;
+            }[];
+            description: string;
+            dir: string;
+            displayName?: string | undefined;
+            enabled: boolean;
+            error?: string | undefined;
+            hasBackend: boolean;
+            hasGuide: boolean;
+            homepage?: string | undefined;
+            icon?: string | undefined;
+            installedFrom?: undefined | {
+                marketplace: string;
+                publisher: {
+                    name: string;
+                    verified: boolean;
+                };
+            };
+            name: string;
+            projectId: string;
+            revoked?: string | undefined;
+            scope: "global" | "project";
+            screenshots?: undefined | {
+                caption?: string | undefined;
+                url: string;
+            }[];
+            surfaces: string[];
+            tools: {
+                description: string;
+                label: string;
+                name: string;
+            }[];
+            ui?: undefined | {
+                entry: string;
+                revision: string;
+                styles: string[];
+            };
+            version?: string | undefined;
+            views: string[];
+        }[];
+        projectId: string;
+        revision: number;
+        views: {
+            app: string;
+            fullName: string;
+            icon?: string | undefined;
+            id: string;
+            projectId: string;
+            title: string;
+        }[];
+    }>;
+    getMiniAppViewHtml(app: string, viewId: string, opts?: undefined | {
+        projectId?: null | string | undefined;
+    }): Promise<string>;
+    invokeMiniAppUiAction(input: {
+        action: string;
+        app: string;
+        payload?: unknown;
+        projectId?: null | string | undefined;
+        viewId: string;
+    }): Promise<unknown>;
+    getMiniAppIcon(app: string): Promise<Blob | null>;
+    installMiniApp(name: string, opts?: undefined | {
+        acceptUnverified?: boolean | undefined;
+    }): Promise<void>;
+    listMiniAppMarketplaces(): Promise<{
+        builtIn: boolean;
+        name: string;
+        url: string;
+    }[]>;
+};
 ```
 
 ### composerBus
 
 ```ts
-export declare const composerBus: any;
+export declare const composerBus: {
+    insert(insert: ComposerInsert): Promise<boolean>;
+    attach(target: ComposerTarget): () => void;
+};
 ```
 
 ### registerDom
 
 ```ts
-export declare const registerDom: any;
+export declare const registerDom: () => () => Promise<void>;
 ```
 
 ### registerInspectorHandler
 
 ```ts
-export declare const registerInspectorHandler: any;
-```
-
-## module @localixai/kit/testing/context-contract
-
-### CertificationResult
-
-```ts
-export type CertificationResult = any;
-```
-
-### HazardOptions
-
-```ts
-export type HazardOptions = any;
-```
-
-### certifyAutomaticContribution
-
-```ts
-export declare const certifyAutomaticContribution: (contribution: ContextProviderContribution, sample: {
-    request: AutomaticContextRequest;
-}) => Promise<CertificationResult[]>;
-```
-
-### certifyResolverContribution
-
-```ts
-export declare const certifyResolverContribution: (contribution: ContextProviderContribution, sample: {
-    reference: ContextReference;
-    request: ResolveContext;
-}) => Promise<CertificationResult[]>;
-```
-
-### fastFixtureProvider
-
-```ts
-export declare const fastFixtureProvider: (options?: HazardOptions) => ContextProviderContribution;
-```
-
-### malformedHazardProvider
-
-```ts
-export declare const malformedHazardProvider: (options?: HazardOptions) => ContextProviderContribution;
-```
-
-### maliciousHazardProvider
-
-```ts
-export declare const maliciousHazardProvider: (options?: HazardOptions) => ContextProviderContribution;
-```
-
-### oversizedHazardProvider
-
-```ts
-export declare const oversizedHazardProvider: (options?: HazardOptions) => ContextProviderContribution;
-```
-
-### sampleAutomaticRequest
-
-```ts
-export declare const sampleAutomaticRequest: (destination?: ContextDestination) => AutomaticContextRequest;
-```
-
-### slowHazardProvider
-
-```ts
-export declare const slowHazardProvider: (options?: HazardOptions) => ContextProviderContribution;
+export declare const registerInspectorHandler: (next: Handler, options?: undefined | {
+    isOpen?: (() => boolean) | undefined;
+}) => () => void;
 ```
 
 ## module @localixai/kit/testing/dom
@@ -6383,105 +6524,6 @@ export declare const TogglePill: (props: {
     onClick: () => void;
     title?: string;
 }) => React.ReactElement | null;
-```
-
-## module @localixai/kit/tool-card
-
-### ErrorRow
-
-```ts
-export declare const ErrorRow: (props: {
-    linkify?: boolean;
-    message?: string;
-}) => React.ReactElement | null;
-```
-
-### IORow
-
-```ts
-export declare const IORow: (props: {
-    children: React.ReactNode;
-    label: ToolSectionLabel;
-}) => React.ReactElement | null;
-```
-
-### OutputBlock
-
-```ts
-export declare const OutputBlock: (props: {
-    children: React.ReactNode;
-    linkify?: boolean;
-    prose?: boolean;
-}) => React.ReactElement | null;
-```
-
-### ToolBody
-
-```ts
-export declare const ToolBody: (props: {
-    children: React.ReactNode;
-}) => React.ReactElement | null;
-```
-
-### ToolHeaderAction
-
-```ts
-export declare const ToolHeaderAction: (props: {
-    disabled?: boolean;
-    icon: React.ComponentType<{
-        className?: string | undefined;
-    }>;
-    label: string;
-    onClick: () => void;
-    tone?: "danger" | "default";
-}) => React.ReactElement | null;
-```
-
-### ToolLine
-
-```ts
-export declare const ToolLine: (props: {
-    autoOpen?: boolean;
-    badge?: React.ReactNode;
-    children?: React.ReactNode;
-    durationMs?: number;
-    hasError?: boolean;
-    headerActions?: React.ReactNode;
-    icon?: React.ComponentType<{
-        className?: string | undefined;
-    }>;
-    isDismissed?: boolean;
-    isLoading?: boolean;
-    onClick?: (() => void);
-    onRegisteredActionStart?: ((action: ToolActionDescriptor) => void);
-    subtitle?: string;
-    title: string;
-    titleDetails?: string;
-}) => React.ReactElement | null;
-```
-
-### ToolSectionLabel
-
-```ts
-export type ToolSectionLabel = "Error" | "In" | "Out" | number;
-```
-
-### hasItemError
-
-```ts
-export declare const hasItemError: (item: AgentItem) => boolean;
-```
-
-### isItemStreaming
-
-```ts
-export declare const isItemStreaming: (item: AgentItem) => boolean;
-```
-
-### itemErrorMessage
-
-```ts
-export declare const itemErrorMessage: (item: ToolBackedItem) => string | undefined;
 ```
 
 ## module @localixai/kit/tooltip
@@ -7008,11 +7050,7 @@ export declare const manifestAuthorSchema: z.ZodUnion<readonly [
 
 ```ts
 export declare const miniAppCommandSchema: z.ZodObject<{
-    activateTools: z.ZodOptional<z.ZodArray<z.ZodString>>;
-    args: z.ZodOptional<z.ZodArray<z.ZodUnknown>>;
-    argumentHint: z.ZodOptional<z.ZodString>;
     description: z.ZodDefault<z.ZodString>;
-    featured: z.ZodOptional<z.ZodBoolean>;
     prompt: z.ZodString;
 }, z.core.$strict>;
 ```
@@ -7043,11 +7081,7 @@ export declare const miniAppManifestSchema: z.ZodObject<{
         utilities: "utilities";
     }>>;
     commands: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
-        activateTools: z.ZodOptional<z.ZodArray<z.ZodString>>;
-        args: z.ZodOptional<z.ZodArray<z.ZodUnknown>>;
-        argumentHint: z.ZodOptional<z.ZodString>;
         description: z.ZodDefault<z.ZodString>;
-        featured: z.ZodOptional<z.ZodBoolean>;
         prompt: z.ZodString;
     }, z.core.$strict>>>;
     config: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
@@ -7121,18 +7155,6 @@ export declare const miniAppScreenshotSchema: z.ZodObject<{
 
 ## module @localixai/mini-app-sdk/backend
 
-### ASSISTANT_BINDINGS_MAX
-
-```ts
-export declare const ASSISTANT_BINDINGS_MAX = 8;
-```
-
-### ASSISTANT_BINDING_DATA_CAP_BYTES
-
-```ts
-export declare const ASSISTANT_BINDING_DATA_CAP_BYTES: number;
-```
-
 ### AddressableResource
 
 ```ts
@@ -7155,37 +7177,45 @@ export interface AgentTool<TInput = unknown, TDetails = unknown> {
     name: string;
     description: string;
     inputSchema: z.ZodType<TInput>;
-    prepareArguments?: (raw: unknown) => unknown;
-    availability?: ToolAvailability;
-    roles?: readonly ToolRole[];
-    requiresModelInput?: readonly string[];
-    forModel?: (modelInput: readonly string[]) => AgentTool<TInput, TDetails>;
     label?: string;
-    modelName?: string;
-    aliases?: readonly string[];
-    mcpServer?: {
-        readonly name: string;
-        readonly source: string;
-    };
-    executionMode?: 'parallel' | 'sequential';
-    executionModeFor?: (input: unknown) => 'parallel' | 'sequential';
-    parallelScopePaths?: (input: unknown) => string[];
     mutates?: boolean;
     classify?: (input: unknown) => CallClass;
-    permissionPaths?: (input: unknown) => string[];
-    permissionResources?: (input: unknown) => readonly string[];
     behaviorHints?: AgentToolBehaviorHints;
-    background?: boolean;
-    promoteAfterMs?: number;
-    contextClass?: 'readResult';
-    exposure?: ToolExposure;
-    standalone?: boolean;
-    presentation?: AgentToolPresentation;
-    activatesTools?: boolean;
-    activeVerb: string;
-    guard?(ctx: ToolGuardContext<TInput>): GuardVerdict<TDetails> | Promise<GuardVerdict<TDetails>>;
-    streamGuard?: ToolStreamGuard<TDetails>;
-    execute(toolCallId: string, input: TInput, signal?: AbortSignal, onUpdate?: AgentToolUpdateCallback<TDetails>, context?: AgentToolExecutionContext): Promise<AgentToolResult<TDetails>>;
+    execute(toolCallId: string, input: TInput, signal?: AbortSignal, onUpdate?: (details: Partial<TDetails>) => void, context?: AgentToolExecutionContext): Promise<AgentToolResult<TDetails>>;
+}
+```
+
+### AgentToolBehaviorHints
+
+```ts
+export interface AgentToolBehaviorHints {
+    readOnlyHint?: boolean;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+    openWorldHint?: boolean;
+}
+```
+
+### AgentToolContentPart
+
+```ts
+export type AgentToolContentPart = {
+    data: string;
+    mediaType: string;
+    type: 'image';
+} | {
+    text: string;
+    type: 'text';
+};
+```
+
+### AgentToolError
+
+```ts
+export interface AgentToolError {
+    message: string;
+    userMessage?: string;
+    retryable?: boolean;
 }
 ```
 
@@ -7193,13 +7223,9 @@ export interface AgentTool<TInput = unknown, TDetails = unknown> {
 
 ```ts
 export interface AgentToolExecutionContext {
-    humanInLoop?: HumanInLoopController;
-    asyncRegistry?: AsyncToolRegistry;
-    sanitizeResult?: (result: AgentToolResult) => AgentToolResult;
-    sanitizeError?: (error: unknown) => unknown;
-    sanitizeInput?: (value: unknown) => unknown;
-    interactive?: boolean;
-    session?: ToolSessionContext;
+    project?: {
+        id: string;
+    };
 }
 ```
 
@@ -7208,23 +7234,10 @@ export interface AgentToolExecutionContext {
 ```ts
 export interface AgentToolResult<TDetails = unknown> {
     content: string;
-    sources?: AgentSource[];
-    contentParts?: Array<FileContent | ImageContent | TextContent>;
+    contentParts?: AgentToolContentPart[];
     details?: TDetails;
     isError?: boolean;
-    error?: ToolErrorPayload;
-    terminate?: boolean;
-    supersedeKey?: string;
-    gateProvenance?: ToolGateProvenance;
-}
-```
-
-### AgentToolSealing
-
-```ts
-export interface AgentToolSealing {
-    input?: readonly string[];
-    result?: boolean;
+    error?: AgentToolError;
 }
 ```
 
@@ -7236,70 +7249,6 @@ export declare class ApiError extends Error {
     code: string;
     detail?: string;
     constructor(status: 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503, code: string, message: string, detail?: string);
-}
-```
-
-### AssistantMessageEvent
-
-```ts
-export interface AssistantMessageEvent {
-    sessionId: string;
-    messageId: string;
-    content: string;
-}
-```
-
-### AssistantMessageHookResult
-
-```ts
-export type AssistantMessageHookResult = void | {
-    bindings?: MessageBinding[];
-    content?: string;
-};
-```
-
-### AutomaticContextProvider
-
-```ts
-export interface AutomaticContextProvider {
-    readonly id: string;
-    readonly version: string;
-    readonly destinations: readonly ContextDestination[];
-    readonly sensitivity: ContextSensitivity;
-    provide(req: AutomaticContextRequest, signal: AbortSignal): Promise<ContextContribution[]>;
-}
-```
-
-### AutomaticContextRequest
-
-```ts
-export interface AutomaticContextRequest extends ResolveContext {
-    document?: {
-        content: string;
-        languageId: string;
-        revision: string;
-        uri: string;
-    };
-    editHistory?: {
-        before?: string[];
-        endLine?: number;
-        lines: string[];
-        startLine?: number;
-    }[];
-    cursor?: {
-        character: number;
-        line: number;
-    };
-    selection?: {
-        end: {
-            character: number;
-            line: number;
-        };
-        start: {
-            character: number;
-            line: number;
-        };
-    };
 }
 ```
 
@@ -7319,10 +7268,7 @@ export interface BackendSubsystem {
         path: string;
     };
     uiActions?: Record<string, MiniAppUiActionHandler>;
-    resourceProvider?: ResourceRefProvider;
     searchProvider?: SearchProvider;
-    contextProviders?: ContextProviderContribution[];
-    textInputCompletionSurfaces?: MiniAppTextInputCompletionSurface[];
     wsFrames?: WsFrameContribution[];
     capabilities?: Capabilities;
     onShutdown?: () => Promise<void> | void;
@@ -7356,12 +7302,6 @@ export interface BunChild {
 
 ```ts
 export declare const CAP_DOCUMENT_EXTRACT: 'document.extract';
-```
-
-### CONTEXT_UNAVAILABLE_KIND
-
-```ts
-export declare const CONTEXT_UNAVAILABLE_KIND = "unavailable";
 ```
 
 ### CallClass
@@ -7410,137 +7350,6 @@ export interface ChangeFeedHost {
 }
 ```
 
-### ChannelContext
-
-```ts
-export interface ChannelContext extends MiniAppContext {
-    inbound: (message: ChannelInboundMessage) => Promise<ChannelInboundResult>;
-    workspace: ChannelWorkspaceApi;
-    signal: AbortSignal;
-}
-```
-
-### ChannelInboundMessage
-
-```ts
-export interface ChannelInboundMessage {
-    conversationId: string;
-    text: string;
-    title?: string;
-    sessionId?: string;
-    projectId?: string;
-    bindings?: MessageAttachment[];
-    onEvent?: (event: ChannelRunEvent) => void;
-}
-```
-
-### ChannelInboundResult
-
-```ts
-export interface ChannelInboundResult {
-    sessionId: string;
-    reply: string;
-    bindings?: MessageAttachment[];
-    usage?: {
-        cacheWriteTokens?: number;
-        cachedInputTokens?: number;
-        inputTokens?: number;
-        outputTokens?: number;
-        totalCost?: number;
-    };
-}
-```
-
-### ChannelModelOption
-
-```ts
-export interface ChannelModelOption {
-    connectionId: string;
-    providerId: string;
-    modelId: string;
-}
-```
-
-### ChannelRunEvent
-
-```ts
-export type ChannelRunEvent = {
-    activity?: string;
-    text: string;
-    type: 'progress';
-} | {
-    kind: string;
-    payload: unknown;
-    requestId: string;
-    title?: string;
-    toolName: string;
-    type: 'hitl';
-} | {
-    status: 'completed' | 'failed' | 'running';
-    type: 'status';
-};
-```
-
-### ChannelSessionSummary
-
-```ts
-export interface ChannelSessionSummary {
-    id: string;
-    title: string;
-    projectId: string;
-    runtimeStatus: 'completed' | 'failed' | 'idle' | 'running' | 'stopped';
-    modelId: string;
-    reasoningEffort: ReasoningEffort;
-    updatedAt: string;
-}
-```
-
-### ChannelWorkspaceApi
-
-```ts
-export interface ChannelWorkspaceApi {
-    listProjects(): Promise<Array<{
-        id: string;
-        name: string;
-    }>>;
-    listSessions(opts?: {
-        limit?: number;
-        projectId?: null | string;
-    }): Promise<ChannelSessionSummary[]>;
-    getSession(sessionId: string): Promise<ChannelSessionSummary | null>;
-    createSession(input: {
-        projectId?: null | string;
-        title?: string;
-    }): Promise<ChannelSessionSummary>;
-    stopSession(sessionId: string): Promise<boolean>;
-    listModels(): Promise<ChannelModelOption[]>;
-    setSessionModel(sessionId: string, input: {
-        connectionId?: string;
-        modelId: string;
-        reasoningEffort?: ReasoningEffort;
-    }): Promise<void>;
-    setSessionReasoning(sessionId: string, effort: ReasoningEffort): Promise<void>;
-    getSessionUsage(sessionId: string): Promise<string>;
-    respondHitl(requestId: string, answers: unknown): Promise<{
-        error?: string;
-        ok: boolean;
-    }>;
-    dismissHitl(requestId: string): Promise<{
-        error?: string;
-        ok: boolean;
-    }>;
-}
-```
-
-### ChatRef
-
-```ts
-export interface ChatRef {
-    userId: string;
-    sessionId: string;
-}
-```
-
 ### ChildGone
 
 ```ts
@@ -7584,7 +7393,7 @@ export interface CollectionSpec<T extends {
         id: string;
         now: Date;
     }) => T;
-    scope?: 'app' | 'chat';
+    scope?: 'app' | 'project';
     limit?: number;
     search?: (item: T) => string;
 }
@@ -7594,104 +7403,8 @@ export interface CollectionSpec<T extends {
 
 ```ts
 export interface CollectionWhere {
-    sessionId?: null | string;
+    projectId?: null | string;
     userId?: string;
-}
-```
-
-### ConfigChangePayload
-
-```ts
-export interface ConfigChangePayload {
-    toolCallId: string;
-    proposalId: string;
-    remedyId: string;
-    title: string;
-    detail: string;
-    reason?: string;
-    diff: readonly string[];
-    agentId: string;
-    reload: ConfigReloadClass;
-}
-```
-
-### ConfigChangeRequest
-
-```ts
-export type ConfigChangeRequest = HumanInLoopRequestBase<'config_change', ConfigChangePayload>;
-```
-
-### ConfigChangeResponse
-
-```ts
-export type ConfigChangeResponse = HumanInLoopResponseBase<'config_change', ConfigChangeResponsePayload>;
-```
-
-### ConfigChangeResponsePayload
-
-```ts
-export interface ConfigChangeResponsePayload {
-    answers: {
-        approved: boolean;
-    };
-}
-```
-
-### ConfigReloadClass
-
-```ts
-export type ConfigReloadClass = 'immediate' | 'new-session' | 'next-run' | 'restart';
-```
-
-### ConfirmGrantOption
-
-```ts
-export interface ConfirmGrantOption {
-    id: string;
-    kind: 'folder' | 'path' | 'program' | 'resource' | 'tool';
-    label: string;
-    covers: string;
-    target?: string;
-    rule?: string;
-}
-```
-
-### ConfirmToolPayload
-
-```ts
-export interface ConfirmToolPayload {
-    command: string;
-    subject?: 'command' | 'path' | 'resource';
-    cwd?: string;
-    description?: string;
-    sourceKind?: 'subagent';
-    sourceTitle?: string;
-    grants?: ConfirmGrantOption[];
-}
-```
-
-### ConfirmToolRequest
-
-```ts
-export type ConfirmToolRequest = HumanInLoopRequestBase<'confirm', ConfirmToolPayload>;
-```
-
-### ConfirmToolResponse
-
-```ts
-export type ConfirmToolResponse = HumanInLoopResponseBase<'confirm', ConfirmToolResponsePayload>;
-```
-
-### ConfirmToolResponsePayload
-
-```ts
-export interface ConfirmToolResponsePayload {
-    answers: {
-        confirmed: boolean;
-        grant?: string;
-        message?: string;
-        scope?: 'always' | 'once' | 'session';
-    };
 }
 ```
 
@@ -7703,168 +7416,16 @@ export type ContainedPath = string & {
 };
 ```
 
-### ContextContribution
-
-```ts
-export interface ContextContribution {
-    id: string;
-    providerId: string;
-    providerVersion: string;
-    scope: ContextScope;
-    kind: string;
-    content: string;
-    uri?: string;
-    source?: {
-        path: string;
-    };
-    range?: {
-        end: {
-            character: number;
-            line: number;
-        };
-        start: {
-            character: number;
-            line: number;
-        };
-    };
-    revision?: string;
-    priority: number;
-    sensitivity: ContextSensitivity;
-    relevanceHints?: {
-        explicit?: boolean;
-        recency?: number;
-        symbols?: string[];
-    };
-    ttlMs?: number;
-}
-```
-
-### ContextDestination
-
-```ts
-export type ContextDestination = 'chat' | 'edit-prediction' | 'inline-completion' | 'recommendation' | 'subagent' | 'title-generation';
-```
-
-### ContextEstimate
-
-```ts
-export interface ContextEstimate {
-    bytes: number;
-    tokens?: number;
-    revision?: string;
-}
-```
-
-### ContextProviderContribution
-
-```ts
-export interface ContextProviderContribution {
-    provider: AutomaticContextProvider | ContextResolver;
-    destinations: readonly ContextDestination[];
-    activation: 'automatic' | 'explicit';
-    defaultEnabled: boolean;
-    maxTokens: number;
-    timeoutMs: number;
-    sensitivity: ContextSensitivity;
-    fallback?: boolean;
-}
-```
-
-### ContextReference
-
-```ts
-export interface ContextReference {
-    version: 1;
-    id: string;
-    kind: string;
-    uri?: string;
-    presentation: {
-        label: string;
-        token?: string;
-    };
-    freshness: 'resolve-at-send' | 'snapshot';
-    scope: {
-        isolationId?: string;
-        projectId?: string;
-        sessionId?: string;
-        userId: string;
-    };
-    attributes?: ContextReferenceAttributes;
-}
-```
-
-### ContextReferenceAttributes
-
-```ts
-export type ContextReferenceAttributes = Readonly<Record<string, boolean | number | string>>;
-```
-
-### ContextResolver
-
-```ts
-export interface ContextResolver {
-    readonly id: string;
-    readonly version: string;
-    supports(ref: ContextReference, destination: ContextDestination): boolean;
-    estimate(ref: ContextReference, ctx: ResolveContext, signal: AbortSignal): Promise<ContextEstimate>;
-    resolve(ref: ContextReference, ctx: ResolveContext, signal: AbortSignal): Promise<ContextContribution[]>;
-}
-```
-
-### ContextScope
-
-```ts
-export type ContextScope = 'document' | 'global' | 'project' | 'session';
-```
-
-### ContextSensitivity
-
-```ts
-export type ContextSensitivity = 'forbidden' | 'project' | 'public' | 'sensitive';
-```
-
 ### CoreDeletion
 
 ```ts
 export type CoreDeletion = {
-    entity: 'agent';
-    ref: {
-        agentId?: string;
-        id: string;
-        scope: string;
-    };
-} | {
-    entity: 'chat';
-    ref: {
-        id: string;
-        userId: string;
-    };
-} | {
     entity: 'project';
     ref: {
         id: string;
         userId: string;
     };
-} | {
-    entity: 'provider.connection';
-    ref: {
-        id: string;
-        providerId: string;
-        userId: string;
-    };
 };
-```
-
-### DECISION_DEFAULT_DEADLINE_MS
-
-```ts
-export declare const DECISION_DEFAULT_DEADLINE_MS = 3000;
-```
-
-### DECISION_MAX_DEADLINE_MS
-
-```ts
-export declare const DECISION_MAX_DEADLINE_MS = 15000;
 ```
 
 ### DeadlineExceededError
@@ -7875,125 +7436,6 @@ export declare class DeadlineExceededError extends Error {
     readonly timeoutMs: number;
     constructor(timeoutMs: number, label?: string);
 }
-```
-
-### DecisionAnswer
-
-```ts
-export type DecisionAnswer = DecisionBoolAnswer | DecisionChoiceAnswer;
-```
-
-### DecisionAsk
-
-```ts
-export interface DecisionAsk {
-    state: Record<string, unknown>;
-    questions: Record<string, DecisionQuestion>;
-}
-```
-
-### DecisionBoolAnswer
-
-```ts
-export interface DecisionBoolAnswer {
-    type: 'bool';
-    probability: number;
-}
-```
-
-### DecisionBoolQuestion
-
-```ts
-export interface DecisionBoolQuestion {
-    type: 'bool';
-    instructions: string;
-    criteria: {
-        false: string;
-        true: string;
-    };
-}
-```
-
-### DecisionChoiceAnswer
-
-```ts
-export interface DecisionChoiceAnswer {
-    type: 'choice';
-    choice: string;
-    probabilities: Record<string, number>;
-}
-```
-
-### DecisionChoiceQuestion
-
-```ts
-export interface DecisionChoiceQuestion {
-    type: 'choice';
-    instructions: string;
-    criteria: Record<string, string>;
-}
-```
-
-### DecisionHost
-
-```ts
-export interface DecisionHost {
-    available(userId: string): Promise<null | {
-        model: string;
-    }>;
-    decide(userId: string, ask: DecisionAsk, options: DecisionOptions): Promise<DecisionOutcome>;
-}
-```
-
-### DecisionMissReason
-
-```ts
-export type DecisionMissReason = 'no-host' | 'unsure' | Exclude<DecisionOutcome['status'], 'answered'>;
-```
-
-### DecisionOptions
-
-```ts
-export interface DecisionOptions {
-    purpose: string;
-    sessionId: string;
-    deadlineMs?: number;
-    signal?: AbortSignal;
-}
-```
-
-### DecisionOutcome
-
-```ts
-export type DecisionOutcome = {
-    answers: Record<string, DecisionAnswer>;
-    model: string;
-    ms: number;
-    status: 'answered';
-} | {
-    model?: string;
-    ms: number;
-    status: 'cancelled' | 'deadline' | 'failed' | 'unavailable';
-};
-```
-
-### DecisionQuestion
-
-```ts
-export type DecisionQuestion = DecisionBoolQuestion | DecisionChoiceQuestion;
-```
-
-### DecisionResult
-
-```ts
-export type DecisionResult<K extends string> = {
-    by: 'fallback';
-    pick: K;
-    reason: DecisionMissReason;
-} | {
-    by: 'model';
-    pick: K;
-};
 ```
 
 ### DocExtractMetadata
@@ -8124,32 +7566,6 @@ export type EntityPatch<T extends {
 };
 ```
 
-### HitlRequestEvent
-
-```ts
-export interface HitlRequestEvent {
-    sessionId: string;
-    requestId: string;
-    kind: 'ask' | 'config_change' | 'confirm' | 'quiz';
-    toolName: string;
-    title?: string;
-    payload: unknown;
-}
-```
-
-### HitlResolvedEvent
-
-```ts
-export interface HitlResolvedEvent {
-    sessionId: string;
-    requestId: string;
-    kind: 'ask' | 'config_change' | 'confirm' | 'quiz';
-    toolName: string;
-    response?: unknown;
-    dismissed?: boolean;
-}
-```
-
 ### HostResolver
 
 ```ts
@@ -8173,31 +7589,6 @@ export type HostRouteContext = {
 export type HttpFetch = (input: Request | URL | string, init?: RequestInit) => Promise<Response>;
 ```
 
-### HumanAssignedEvent
-
-```ts
-export interface HumanAssignedEvent {
-    sessionId: string;
-    messageId: string;
-    from: string;
-    text: string;
-}
-```
-
-### HumanInLoopController
-
-```ts
-export interface HumanInLoopController {
-    request<TRequest extends HumanInLoopRequestBase, TResponse extends HumanInLoopResponseBase>(request: TRequest, signal?: AbortSignal): Promise<TResponse>;
-    respond<TResponse extends HumanInLoopResponseBase>(response: TResponse): boolean;
-    reject(requestId: string, error: Error): boolean;
-    getPending(requestId: string): HumanInLoopPendingRequest | undefined;
-    listPending(): HumanInLoopPendingRequest[];
-    getRecord(requestId: string): HumanInLoopRecord | undefined;
-    listRecords(): HumanInLoopRecord[];
-}
-```
-
 ### JsonErrorStatus
 
 ```ts
@@ -8213,12 +7604,12 @@ export interface JsonStore<T> {
 }
 ```
 
-### JudgmentChat
+### JudgmentScope
 
 ```ts
-export interface JudgmentChat {
+export interface JudgmentScope {
     userId: string;
-    sessionId: string;
+    projectId: string;
 }
 ```
 
@@ -8240,18 +7631,6 @@ export interface KillablePipedProcess extends PipedProcess {
 
 ```ts
 export declare const MAX_MODEL_CHARS = 60000;
-```
-
-### MEMORY_CONTEXT_CAP_CHARS
-
-```ts
-export declare const MEMORY_CONTEXT_CAP_CHARS = 8000;
-```
-
-### MEMORY_TIMEOUT_MS
-
-```ts
-export declare const MEMORY_TIMEOUT_MS = 10000;
 ```
 
 ### ManifestOAuthSpec
@@ -8284,43 +7663,6 @@ export interface ManifestOAuthSpec {
 }
 ```
 
-### MemoryLoadContextEvent
-
-```ts
-export interface MemoryLoadContextEvent {
-    sessionId: string;
-    projectId: null | string;
-    prompt: string;
-    builtinContext: string;
-}
-```
-
-### MemoryProvider
-
-```ts
-export interface MemoryProvider {
-    loadContext(event: MemoryLoadContextEvent): Promise<void | {
-        context?: string;
-        mode?: 'append' | 'replace';
-    }> | void | {
-        context?: string;
-        mode?: 'append' | 'replace';
-    };
-    onRunEnd?(event: MemoryRunEndEvent): Promise<void> | void;
-}
-```
-
-### MemoryRunEndEvent
-
-```ts
-export interface MemoryRunEndEvent {
-    sessionId: string;
-    projectId: null | string;
-    userText: string;
-    assistantText: string;
-}
-```
-
 ### MiniApp
 
 ```ts
@@ -8340,29 +7682,6 @@ export interface MiniApp {
 }
 ```
 
-### MiniAppAgentDirectory
-
-```ts
-export interface MiniAppAgentDirectory {
-    list(userId: string, sessionId: string): Promise<readonly MiniAppAgentSummary[]>;
-    notifyHuman?(userId: string, sessionId: string, notice: {
-        from?: string;
-        key: string;
-        text: string;
-    }): Promise<void>;
-}
-```
-
-### MiniAppAgentSummary
-
-```ts
-export interface MiniAppAgentSummary {
-    readonly id: string;
-    readonly name: string;
-    readonly description?: string;
-}
-```
-
 ### MiniAppChange
 
 ```ts
@@ -8374,16 +7693,6 @@ export type MiniAppChange<Entity extends string = string> = {
     entity: Entity;
     op: 'resync';
 };
-```
-
-### MiniAppChannel
-
-```ts
-export interface MiniAppChannel {
-    name: string;
-    start: (ctx: ChannelContext) => Promise<void> | void;
-    stop?: () => Promise<void> | void;
-}
 ```
 
 ### MiniAppConfigValues
@@ -8405,22 +7714,19 @@ export interface MiniAppContext {
     z: typeof z;
     defineTool: typeof defineAgentTool;
     cwd: string;
-    terminalRead?: TerminalRead;
     watchPath?: MiniAppPathWatch;
     helpers: MiniAppHelpers;
     ui: MiniAppUi;
     oauth: MiniAppOAuth;
     stateDir: string;
     dataDir: string;
-    sessionStorage?: {
-        resolveDataDir(userId: string, sessionId: string): Promise<string>;
+    projectStorage?: {
+        resolveDataDir(userId: string, projectId: string): Promise<string>;
         listDataDirs?(): Promise<readonly {
             dir: string;
-            sessionId: string;
+            projectId: string;
         }[]>;
     };
-    agents?: MiniAppAgentDirectory;
-    decisions?: DecisionHost;
     semantic?: SemanticIndexHost;
     runtime: MiniAppRuntimeInfo;
     host?: MiniAppHostServices;
@@ -8446,29 +7752,6 @@ export interface MiniAppHelpers {
     readJson(filePath: string, fallback?: unknown): Promise<unknown>;
     readJson<T>(filePath: string, fallback: T, isValid: (value: unknown) => value is T): Promise<T>;
     writeJson(filePath: string, value: unknown): Promise<void>;
-    decodeEntities(s: string): string;
-    htmlToText(html: string): string;
-    stripToText(s: string): string;
-    extractReadable(html: string, url: string, mode: 'markdown' | 'text'): Promise<ReadableResult>;
-}
-```
-
-### MiniAppHooks
-
-```ts
-export interface MiniAppHooks {
-    onSessionStart?: (ctx: MiniAppContext) => Promise<void> | void;
-    onUserMessage?: (event: UserMessageEvent) => Promise<UserMessageHookResult> | UserMessageHookResult;
-    onPreToolCall?: (event: PreToolCallEvent) => PreToolCallHookResult | Promise<PreToolCallHookResult>;
-    onPostToolCall?: (event: PostToolCallEvent) => PostToolCallHookResult | Promise<PostToolCallHookResult>;
-    onAssistantMessage?: (event: AssistantMessageEvent) => AssistantMessageHookResult | Promise<AssistantMessageHookResult>;
-    onSessionEnd?: (event: {
-        sessionId: string;
-    }) => Promise<void> | void;
-    onSubagentStop?: (event: SubagentStopEvent) => Promise<void> | void;
-    onHitlRequest?: (event: HitlRequestEvent) => Promise<void> | void;
-    onHitlResolved?: (event: HitlResolvedEvent) => Promise<void> | void;
-    onHumanAssigned?: (event: HumanAssignedEvent) => Promise<void> | void;
 }
 ```
 
@@ -8478,12 +7761,9 @@ export interface MiniAppHooks {
 export interface MiniAppHostServices {
     workspaceScope?: WorkspaceScopeHost;
     workspaces?: WorkspacesHost;
-    terminalRead?: TerminalReadHost;
     watchPath?: MiniAppPathWatch;
-    sessionStorage?: MiniAppContext['sessionStorage'];
-    agents?: MiniAppAgentDirectory;
+    projectStorage?: MiniAppContext['projectStorage'];
     semantic?: SemanticIndexHost;
-    decisions?: DecisionHost;
     changes?: ChangeFeedHost;
     files?: {
         open(path: string): Promise<{
@@ -8541,7 +7821,6 @@ export type MiniAppPathWatch = (path: string, recursive: boolean, onEvent: (name
 
 ```ts
 export interface MiniAppProblem {
-    sessionId?: string;
     message: string;
     detail?: string;
     source?: string;
@@ -8553,9 +7832,6 @@ export interface MiniAppProblem {
 ```ts
 export interface MiniAppRegistration {
     tools?: AgentTool[];
-    hooks?: MiniAppHooks;
-    channels?: MiniAppChannel[];
-    memory?: MemoryProvider;
     backend?: BackendSubsystem | BackendSubsystem[];
 }
 ```
@@ -8573,7 +7849,6 @@ export type MiniAppRouteContext = {
 ```ts
 export interface MiniAppRouteScope {
     userId: string;
-    sessionId?: string;
     projectId: string;
     cwd: string;
 }
@@ -8586,52 +7861,6 @@ export interface MiniAppRuntimeInfo {
     host: string;
     port: number;
     baseUrl: string;
-    webhookUrl: string;
-}
-```
-
-### MiniAppScreenSnapshot
-
-```ts
-export interface MiniAppScreenSnapshot {
-    readonly text: string;
-    readonly cursor: {
-        readonly col: number;
-        readonly row: number;
-    };
-    readonly cols: number;
-    readonly rows: number;
-}
-```
-
-### MiniAppTextInputCompletionPayload
-
-```ts
-export type MiniAppTextInputCompletionPayload = unknown;
-```
-
-### MiniAppTextInputCompletionRequest
-
-```ts
-export interface MiniAppTextInputCompletionRequest {
-    readonly userId: string;
-    readonly sessionId: string;
-    readonly payload: MiniAppTextInputCompletionPayload;
-    readonly signal?: AbortSignal;
-    readonly deadlineAtMs?: number;
-}
-```
-
-### MiniAppTextInputCompletionSurface
-
-```ts
-export interface MiniAppTextInputCompletionSurface {
-    readonly id: string;
-    resolveContext: (request: MiniAppTextInputCompletionRequest) => Promise<readonly ContextContribution[]>;
-    actionable: (payload: MiniAppTextInputCompletionPayload, context: string) => boolean;
-    buildFragment: (payload: MiniAppTextInputCompletionPayload, context: string) => string;
-    instruction: (payload: MiniAppTextInputCompletionPayload) => string;
-    clean: (raw: string, payload: MiniAppTextInputCompletionPayload) => string;
 }
 ```
 
@@ -8650,7 +7879,6 @@ export interface MiniAppUiActionContext {
     userId: string;
     projectId: string;
     cwd: string;
-    sessionId?: string;
     viewId: string;
 }
 ```
@@ -8693,7 +7921,7 @@ export type MiniAppWakeOutcome = {
 ```ts
 export interface MiniAppWakeRequest {
     userId: string;
-    sessionId: string;
+    projectId: string;
     message: string;
     tools?: readonly string[];
     key?: string;
@@ -8764,16 +7992,6 @@ export interface ParsedLocalixResourceUri {
 }
 ```
 
-### ParsedResourceUri
-
-```ts
-export interface ParsedResourceUri {
-    provider: string;
-    rest: string;
-    segments: string[];
-}
-```
-
 ### PipedProcess
 
 ```ts
@@ -8782,49 +8000,6 @@ export interface PipedProcess {
     stderr: ReadableStream<Uint8Array>;
     exited: Promise<number>;
 }
-```
-
-### PostToolCallEvent
-
-```ts
-export interface PostToolCallEvent {
-    toolName: string;
-    input: unknown;
-    result: {
-        content: string;
-        details?: unknown;
-    };
-    sessionId: string;
-}
-```
-
-### PostToolCallHookResult
-
-```ts
-export type PostToolCallHookResult = void | {
-    appendContent?: string;
-    replaceContent?: string;
-};
-```
-
-### PreToolCallEvent
-
-```ts
-export interface PreToolCallEvent {
-    toolName: string;
-    input: unknown;
-    sessionId: string;
-}
-```
-
-### PreToolCallHookResult
-
-```ts
-export type PreToolCallHookResult = void | {
-    block: string;
-} | {
-    input: unknown;
-};
 ```
 
 ### Prerequisite
@@ -8897,177 +8072,6 @@ export interface RankedSearchResult<T> {
     item: T;
     score: number;
     matchedQueryIndexes: readonly number[];
-}
-```
-
-### ReadableResult
-
-```ts
-export interface ReadableResult {
-    text: string;
-    title?: string;
-}
-```
-
-### ResolveContext
-
-```ts
-export interface ResolveContext {
-    destination: ContextDestination;
-    userId: string;
-    projectId?: string;
-    sessionId?: string;
-    isolationId?: string;
-    workspace?: {
-        excludedRelativePaths?: string[];
-        isolationId?: string;
-        rootPath: string;
-    };
-    maxBytes: number;
-    maxTokens?: number;
-    maxItems?: number;
-    deadlineAtMs?: number;
-}
-```
-
-### ResourceBrowseGroup
-
-```ts
-export interface ResourceBrowseGroup {
-    id: string;
-    provider: string;
-    label: string;
-    resources: ResourceNode[];
-}
-```
-
-### ResourceBrowseResult
-
-```ts
-export interface ResourceBrowseResult {
-    version: 1;
-    partial: string;
-    parent: null | string;
-    provider: null | string;
-    segment: string;
-    groups: ResourceBrowseGroup[];
-    notices: ResourceNode[];
-    total: number;
-    truncated: boolean;
-}
-```
-
-### ResourceContextExpander
-
-```ts
-export interface ResourceContextExpander {
-    readonly provider?: string;
-    expand(userId: string, uri: string, scope?: {
-        sessionId?: string;
-    }): Promise<{
-        content?: string;
-        language?: string;
-        ok: boolean;
-    }>;
-}
-```
-
-### ResourceContextKind
-
-```ts
-export type ResourceContextKind = (language: string | undefined) => string;
-```
-
-### ResourceContextProviderSpec
-
-```ts
-export interface ResourceContextProviderSpec {
-    id: string;
-    version?: string;
-    provider?: string;
-    namespace: string;
-    expander: ResourceContextExpander;
-    kind?: ResourceContextKind;
-    accepts?: (uri: string) => boolean;
-    revisionPrefix?: string;
-    destinations?: readonly ContextDestination[];
-    sensitivity?: ContextSensitivity;
-    priority?: ((uri: string, language: string | undefined) => number) | number;
-    maxTokens?: number;
-    timeoutMs?: number;
-    defaultEnabled?: boolean;
-}
-```
-
-### ResourceExpansion
-
-```ts
-export interface ResourceExpansion {
-    ok: boolean;
-    content?: string;
-    language?: string;
-    error?: string;
-}
-```
-
-### ResourceNavTarget
-
-```ts
-export interface ResourceNavTarget {
-    parent: null | string;
-    segment: string;
-    provider: null | string;
-}
-```
-
-### ResourceNode
-
-```ts
-export interface ResourceNode extends AddressableResource {
-    actions?: ResourceNodeAction[];
-}
-```
-
-### ResourceNodeAction
-
-```ts
-export interface ResourceNodeAction {
-    id: string;
-    label: string;
-    kind: 'link';
-}
-```
-
-### ResourceProviderRegistry
-
-```ts
-export interface ResourceProviderRegistry {
-    register(provider: ResourceRefProvider): boolean;
-    unregister(provider: ResourceRefProvider | string): void;
-    get(provider: string): ResourceRefProvider | undefined;
-    list(): ResourceRefProvider[];
-    listChildren(userId: string, parentUri: null | string, query?: string, scope?: ResourceRefScope): Promise<ResourceNode[]>;
-    browse(userId: string, partial: string, scope?: ResourceRefScope): Promise<ResourceBrowseResult>;
-    expand(userId: string, uri: string, scope?: ResourceRefScope): Promise<ResourceExpansion>;
-}
-```
-
-### ResourceRefProvider
-
-```ts
-export interface ResourceRefProvider {
-    provider: string;
-    title: string;
-    listChildren(userId: string, parentUri: null | string, query?: string, scope?: ResourceRefScope): Promise<ResourceNode[]>;
-    expand(userId: string, uri: string, scope?: ResourceRefScope): Promise<ResourceExpansion>;
-}
-```
-
-### ResourceRefScope
-
-```ts
-export interface ResourceRefScope {
-    sessionId?: string;
 }
 ```
 
@@ -9259,7 +8263,6 @@ export interface SearchQuery {
     text: string;
     domains?: string[];
     limitPerProvider?: number;
-    sessionId?: null | string;
     projectId?: null | string;
     signal?: AbortSignal;
     semantic?: SemanticQuery;
@@ -9423,113 +8426,13 @@ export interface SemanticVectors {
 }
 ```
 
-### StaticContextProviderSpec
+### TableRef
 
 ```ts
-export interface StaticContextProviderSpec {
-    id: string;
-    content: string;
-    destinations?: readonly ContextDestination[];
-    version?: string;
-    kind?: string;
-    priority?: number;
-    sensitivity?: Exclude<ContextSensitivity, 'forbidden'>;
-    maxTokens?: number;
-    timeoutMs?: number;
+export interface TableRef {
+    userId: string;
+    projectId: string;
 }
-```
-
-### SubagentStopEvent
-
-```ts
-export interface SubagentStopEvent {
-    sessionId: string;
-    childSessionId: string;
-    status: 'completed' | 'failed' | 'stopped';
-    durationMs: number;
-    summary?: string;
-}
-```
-
-### TerminalRead
-
-```ts
-export interface TerminalRead {
-    screen(input: {
-        sessionId: null | string;
-        terminalId: string;
-    }): Promise<MiniAppScreenSnapshot | null>;
-    finalScreen(input: {
-        sessionId: null | string;
-        terminalId: string;
-    }): Promise<MiniAppScreenSnapshot | null>;
-    list(input: {
-        sessionId: null | string;
-    }): {
-        command?: string;
-        terminalId: string;
-    }[];
-    watch?(input: {
-        sessionId: null | string;
-        terminalId: string;
-    }, onEvent: (event: 'exit' | 'output') => void): (() => void) | null;
-}
-```
-
-### TerminalReadHost
-
-```ts
-export interface TerminalReadHost {
-    screen(input: {
-        sessionId: null | string;
-        terminalId: string;
-        userId: string;
-    }): Promise<MiniAppScreenSnapshot | null>;
-    finalScreen(input: {
-        sessionId: null | string;
-        terminalId: string;
-        userId: string;
-    }): Promise<MiniAppScreenSnapshot | null>;
-    list(input: {
-        sessionId: null | string;
-        userId: string;
-    }): {
-        command?: string;
-        terminalId: string;
-    }[];
-    watch?(input: {
-        sessionId: null | string;
-        terminalId: string;
-        userId: string;
-    }, onEvent: (event: 'exit' | 'output') => void): (() => void) | null;
-}
-```
-
-### ToolAvailability
-
-```ts
-export interface ToolAvailability {
-    requiredCapabilities: readonly string[];
-}
-```
-
-### ToolBackedItem
-
-```ts
-export type ToolBackedItem = CommandItem | FileChangeItem | McpCallItem | ToolCallItem;
-```
-
-### ToolCommandReplyOutcome
-
-```ts
-export type ToolCommandReplyOutcome = {
-    error: string;
-    noReply?: boolean;
-    ok: false;
-} | {
-    ok: true;
-    result: unknown;
-};
 ```
 
 ### ToolPathOptions
@@ -9543,20 +8446,10 @@ export interface ToolPathOptions {
 }
 ```
 
-### ToolSurface
-
-```ts
-export interface ToolSurface {
-    capabilities: readonly string[];
-    catalogs?: Readonly<Record<string, string>>;
-}
-```
-
 ### TurnGameState
 
 ```ts
 export interface TurnGameState {
-    opponent: Opponent | null;
     waiting?: AgentWait | null;
 }
 ```
@@ -9564,24 +8457,22 @@ export interface TurnGameState {
 ### TurnTable
 
 ```ts
-export type TurnTable<G extends TurnGameState, A = unknown> = ReturnType<typeof createTurnTable<G, A>>;
+export type TurnTable<G extends TurnGameState> = ReturnType<typeof createTurnTable<G>>;
 ```
 
 ### TurnTableHosts
 
 ```ts
 export interface TurnTableHosts {
-    resolveDir?: (userId: string, sessionId: string) => Promise<string>;
+    resolveDir?: (userId: string, projectId: string) => Promise<string>;
     wake?: Wake;
-    decisions?: DecisionHost;
 }
 ```
 
 ### TurnTableOptions
 
 ```ts
-export interface TurnTableOptions<G extends TurnGameState, A> extends TurnTableHosts {
-    miniApp: string;
+export interface TurnTableOptions<G extends TurnGameState> extends TurnTableHosts {
     noun: string;
     now: () => string;
     schema: z.ZodType<G>;
@@ -9593,12 +8484,6 @@ export interface TurnTableOptions<G extends TurnGameState, A> extends TurnTableH
         message: string;
         tools: string[];
     };
-    askDecision: (decisions: DecisionHost | undefined, chat: ChatRef, game: G, now: string) => Promise<A | {
-        waiting: AgentWait;
-    }>;
-    playDecision: (game: G, answer: A, at: string) => G;
-    maxDecisionTurns?: number;
-    refuse: (message: string) => Error;
 }
 ```
 
@@ -9683,24 +8568,6 @@ export interface UserEntityStoreOptions {
 }
 ```
 
-### UserMessageEvent
-
-```ts
-export interface UserMessageEvent {
-    sessionId: string;
-    messageId: string;
-    text: string;
-}
-```
-
-### UserMessageHookResult
-
-```ts
-export type UserMessageHookResult = void | {
-    text: string;
-};
-```
-
 ### Wake
 
 ```ts
@@ -9711,7 +8578,6 @@ export type Wake = (request: MiniAppWakeRequest) => Promise<MiniAppWakeOutcome>;
 
 ```ts
 export interface WorkspaceScopeHost {
-    resolveSessionRoot(userId: string, sessionId: string): Promise<null | string>;
     resolveProjectRoot(userId: string, projectId: string): Promise<null | string>;
 }
 ```
@@ -9726,10 +8592,6 @@ export interface WorkspacesHost {
         workingDirectory: null | string;
     }[]>;
     resolveProjectDirectory(userId: string, projectId: string): Promise<null | string>;
-    resolveSessionDirectory?(userId: string, sessionId: string): Promise<null | string>;
-    readSessionMetadata?(userId: string, sessionId: string): Promise<null | {
-        model?: null | string;
-    }>;
 }
 ```
 
@@ -9823,7 +8685,7 @@ export interface ZodIssueSummary {
 ### askAgent
 
 ```ts
-export declare function askAgent(ctx: Pick<MiniAppContext, 'host'>, request: JudgmentChat & {
+export declare function askAgent(ctx: Pick<MiniAppContext, 'host'>, request: JudgmentScope & {
     key?: string;
     message: string;
     tools?: readonly string[];
@@ -9833,25 +8695,11 @@ export declare function askAgent(ctx: Pick<MiniAppContext, 'host'>, request: Jud
 ### askAgentForTurn
 
 ```ts
-export declare function askAgentForTurn(wake: Wake | undefined, chat: ChatRef, turn: {
+export declare function askAgentForTurn(wake: Wake | undefined, table: TableRef, turn: {
     key: string;
     message: string;
     tools: string[];
 }, now: string): Promise<AgentWait>;
-```
-
-### askDecisionForTurn
-
-```ts
-export declare function askDecisionForTurn(decisions: DecisionHost | undefined, chat: ChatRef, turn: {
-    ask: DecisionAsk;
-    purpose: string;
-    question: string;
-}, now: string): Promise<{
-    answer: DecisionChoiceAnswer;
-} | {
-    waiting: AgentWait;
-}>;
 ```
 
 ### atomicWriteFile
@@ -9886,34 +8734,6 @@ export declare function awaitChildGone(child: ChildProcess, opts?: {
 export declare function bestFieldScore(fields: Array<null | string | undefined>, needle: string): number;
 ```
 
-### buildResourceUri
-
-```ts
-export declare function buildResourceUri(provider: string, segments?: readonly string[]): string;
-```
-
-### chatAnswer
-
-```ts
-export declare function chatAnswer<G, V = G>(options: {
-    missing: {
-        code: string;
-        message: string;
-    };
-    refused: {
-        code: string;
-        error: abstract new (...args: never[]) => Error;
-    };
-    view?: (game: G) => V;
-}): (c: Context<MiniAppRouteContext>, action: (chat: ChatRef) => Promise<G>) => Promise<(Response & import("hono").TypedResponse<never, import("hono/utils/http-status").ContentfulStatusCode, "json">) | (Response & import("hono").TypedResponse<{
-    error: {
-        code: string;
-        detail?: string | undefined;
-        message: string;
-    };
-}, 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503, "json">)>;
-```
-
 ### checkUrlSafety
 
 ```ts
@@ -9926,30 +8746,12 @@ export declare function checkUrlSafety(parsed: URL, resolve?: HostResolver): Pro
 export declare function classifyByAction(table: Readonly<Record<string, CallClass>>): (input: unknown) => CallClass;
 ```
 
-### cleanCompletionSuffix
-
-```ts
-export declare function cleanCompletionSuffix(raw: string, draft?: string, maxChars?: number): string;
-```
-
 ### collectionFileSchema
 
 ```ts
 export declare const collectionFileSchema: <T>(item: z.ZodType<T>) => z.ZodObject<{
     items: z.ZodArray<z.ZodType<T, unknown, z.core.$ZodTypeInternals<T, unknown>>>;
 }, z.core.$strip>;
-```
-
-### completionDraftTail
-
-```ts
-export declare function completionDraftTail(draft: string, maxBytes: number): string;
-```
-
-### confidentChoice
-
-```ts
-export declare function confidentChoice(answer: DecisionAnswer | undefined, confidence: number): null | string;
 ```
 
 ### createJsonStoreFeed
@@ -9970,28 +8772,10 @@ export declare function createManifestOAuthAdapter(providerId: string, spec: Man
 export declare function createMiniApp(ctx: MiniAppContext): MiniApp;
 ```
 
-### createResourceContextProvider
-
-```ts
-export declare function createResourceContextProvider(spec: ResourceContextProviderSpec): ContextProviderContribution;
-```
-
-### createResourceProviderRegistry
-
-```ts
-export declare function createResourceProviderRegistry(options?: ResourceProviderRegistryOptions): ResourceProviderRegistry;
-```
-
 ### createSearchProviderRegistry
 
 ```ts
 export declare function createSearchProviderRegistry(): SearchProviderRegistry;
-```
-
-### createStaticContextProvider
-
-```ts
-export declare function createStaticContextProvider(spec: StaticContextProviderSpec): ContextProviderContribution;
 ```
 
 ### createStoreChangeFeed
@@ -10001,7 +8785,7 @@ export declare function createStoreChangeFeed(options: {
     acceptPath?: (userId: string, path: string) => boolean;
     miniApp: string;
     onExternalChange?: (userId: string) => void;
-    resolveDir: (userId: string, sessionId: null | string) => Promise<null | string>;
+    resolveDir: (userId: string, projectId: null | string) => Promise<null | string>;
     subscribeWrites: (listener: (path: string) => void) => () => void;
     watchPath?: MiniAppPathWatch;
     windowMs?: number;
@@ -10014,18 +8798,15 @@ export declare function createStoreChangeFeed(options: {
 ### createTurnTable
 
 ```ts
-export declare function createTurnTable<G extends TurnGameState, A>(options: TurnTableOptions<G, A>): {
-    agentTurn: (chat: ChatRef, play: (game: G, at: string) => G) => Promise<{
+export declare function createTurnTable<G extends TurnGameState>(options: TurnTableOptions<G>): {
+    agentTurn: (table: TableRef, play: (game: G, at: string) => G) => Promise<{
         answered: boolean;
         game: G;
     }>;
-    agentUpdate: (chat: ChatRef, change: (game: G, at: string) => G) => Promise<G>;
-    personTurn: (chat: ChatRef, change: (game: G, at: string) => G) => Promise<G>;
-    read: (chat: ChatRef) => Promise<G>;
-    remind: (chat: ChatRef) => Promise<G>;
-    setOpponent: (chat: ChatRef, opponent: Opponent) => Promise<G>;
-    settled: () => Promise<void>;
-    update: (chat: ChatRef, change: (game: G, at: string) => G) => Promise<G>;
+    personTurn: (table: TableRef, change: (game: G, at: string) => G) => Promise<G>;
+    read: (table: TableRef) => Promise<G>;
+    remind: (table: TableRef) => Promise<G>;
+    update: (table: TableRef, change: (game: G, at: string) => G) => Promise<G>;
 };
 ```
 
@@ -10047,35 +8828,6 @@ export declare function createWsFrameConnection(registry: WsFrameRegistry, send:
 
 ```ts
 export declare function createWsFrameRegistry(): WsFrameRegistry;
-```
-
-### decide
-
-```ts
-export declare function decide<K extends string>(ctx: Pick<MiniAppContext, 'decisions' | 'host'>, request: JudgmentChat & {
-    confidence?: number;
-    deadlineMs?: number;
-    fallback: NoInfer<K>;
-    options: Record<K, string>;
-    purpose: string;
-    question: string;
-    state: Record<string, unknown>;
-}): Promise<DecisionResult<K>>;
-```
-
-### decisionTurns
-
-```ts
-export declare function decisionTurns(miniApp: string): {
-    start(chat: ChatRef, run: () => Promise<void>): void;
-    idle: () => Promise<void>;
-};
-```
-
-### decodeResourceSegment
-
-```ts
-export declare function decodeResourceSegment(segment: string): string;
 ```
 
 ### defaultErrorHandler
@@ -10116,12 +8868,6 @@ export declare function defineTypedError<Code extends string>(name: string, frie
 export declare function embeddedV4(bytes: number[]): null | string;
 ```
 
-### encodeResourceSegment
-
-```ts
-export declare const encodeResourceSegment: (segment: string) => string;
-```
-
 ### ensureParentDir
 
 ```ts
@@ -10146,12 +8892,6 @@ export declare function estimateTokens(text: string): number;
 
 ```ts
 export declare function fileExtension(path: string): string;
-```
-
-### flattenResourceBrowse
-
-```ts
-export declare function flattenResourceBrowse(result: ResourceBrowseResult): ResourceNode[];
 ```
 
 ### fnv1a32
@@ -10269,12 +9009,6 @@ export declare function jsonError(context: Context, status: JsonErrorStatus, cod
 }, 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503, "json">;
 ```
 
-### linkAction
-
-```ts
-export declare function linkAction(label: string): ResourceNodeAction[];
-```
-
 ### localixUriNamespace
 
 ```ts
@@ -10299,22 +9033,10 @@ export declare function mediaTypeForPath(path: string): string | undefined;
 export declare function mediaTypesFor(extensions: readonly string[]): Record<string, string>;
 ```
 
-### namespacedResourceKind
-
-```ts
-export declare function namespacedResourceKind(namespace: string): ResourceContextKind;
-```
-
 ### normalizeSearchText
 
 ```ts
 export declare function normalizeSearchText(value: string): string;
-```
-
-### noticeNode
-
-```ts
-export declare function noticeNode(parentUri: string, label: string, detail?: string): ResourceNode;
 ```
 
 ### observeMutations
@@ -10354,12 +9076,6 @@ export declare function openJsonStore<T>(options: {
 export declare function parseLocalixResourceUri(uri: string): ParsedLocalixResourceUri | null;
 ```
 
-### parseResourceUri
-
-```ts
-export declare function parseResourceUri(uri: string): ParsedResourceUri | null;
-```
-
 ### plural
 
 ```ts
@@ -10376,21 +9092,6 @@ export declare function pluralize(noun: string, count: number): string;
 
 ```ts
 export declare function pollDeviceCode<T>(options: DeviceCodePollOptions<T>): Promise<T>;
-```
-
-### providerSegments
-
-```ts
-export declare function providerSegments(provider: string, uri: string): null | string[];
-```
-
-### rankByMeaning
-
-```ts
-export declare function rankByMeaning<T>(ctx: Pick<MiniAppContext, 'host' | 'semantic'>, query: string, items: readonly T[], text: (item: T) => string): Promise<{
-    by: 'fallback' | 'model';
-    items: T[];
-}>;
 ```
 
 ### rankSearchCandidates
@@ -10462,30 +9163,6 @@ export declare function resolveTargetPath(filePath: string, cwd?: string, defaul
 export declare function resolveWithin(root: string, target: string): ContainedPath | null;
 ```
 
-### resourceBrowseFailureNotice
-
-```ts
-export declare function resourceBrowseFailureNotice(partial: string): ResourceNode;
-```
-
-### resourceDrillPartial
-
-```ts
-export declare function resourceDrillPartial(uri: string): string;
-```
-
-### resourceNav
-
-```ts
-export declare function resourceNav(partial: string): ResourceNavTarget;
-```
-
-### resourceParentPartial
-
-```ts
-export declare function resourceParentPartial(partial: string): string;
-```
-
 ### routeValidator
 
 ```ts
@@ -10546,6 +9223,28 @@ export declare function statIfExists(path: string): Promise<import("node:fs").St
 export declare function summarizeZodIssues(error: ZodIssueBearer): ZodIssueSummary;
 ```
 
+### tableAnswer
+
+```ts
+export declare function tableAnswer<G, V = G>(options: {
+    missing: {
+        code: string;
+        message: string;
+    };
+    refused: {
+        code: string;
+        error: abstract new (...args: never[]) => Error;
+    };
+    view?: (game: G) => V;
+}): (c: Context<MiniAppRouteContext>, action: (table: TableRef) => Promise<G>) => Promise<(Response & import("hono").TypedResponse<never, import("hono/utils/http-status").ContentfulStatusCode, "json">) | (Response & import("hono").TypedResponse<{
+    error: {
+        code: string;
+        detail?: string | undefined;
+        message: string;
+    };
+}, 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503, "json">)>;
+```
+
 ### toolEnv
 
 ```ts
@@ -10556,12 +9255,6 @@ export declare function toolEnv(extra?: Record<string, string | undefined>): Rec
 
 ```ts
 export declare function toolPath(options?: ToolPathOptions): string;
-```
-
-### truncationNotice
-
-```ts
-export declare function truncationNotice(parentUri: string, shown: number, total: number, what: string, query?: string): ResourceNode;
 ```
 
 ### widestCallClass
@@ -10578,10 +9271,10 @@ export declare function withTimeout<T>(promise: Promise<T>, ms: number, label?: 
 
 ## module @localixai/mini-app-sdk/backend/testing
 
-### TEST_CHAT
+### TEST_PROJECT
 
 ```ts
-export declare const TEST_CHAT = "test-chat";
+export declare const TEST_PROJECT = "test-project";
 ```
 
 ### TEST_USER
@@ -10594,7 +9287,7 @@ export declare const TEST_USER = "test-user";
 
 ```ts
 export declare function callTool(registration: MiniAppRegistration, name: string, input: unknown, options?: {
-    sessionId?: string;
+    projectId?: string;
 }): Promise<{
     isError: boolean;
     text: string;
@@ -10613,7 +9306,7 @@ export declare function fakeSemantic(): SemanticIndexHost & {
 
 ```ts
 export declare function requestRoute(registration: MiniAppRegistration, method: string, path: string, body?: unknown, options?: {
-    sessionId?: string;
+    projectId?: string;
 }): Promise<{
     json: unknown;
     status: number;
@@ -10628,6 +9321,31 @@ export declare function testMiniAppContext(options: {
     host?: Partial<NonNullable<MiniAppContext['host']>>;
     name: string;
 }): Promise<MiniAppContext & AsyncDisposable>;
+```
+
+## module @localixai/mini-app-sdk/backoff
+
+### BackoffPolicy
+
+```ts
+export interface BackoffPolicy {
+    baseMs: number;
+    maxMs: number;
+    factor?: number;
+    jitter?: number;
+}
+```
+
+### backoffMs
+
+```ts
+export declare function backoffMs(attempt: number, { baseMs, maxMs, factor, jitter }: BackoffPolicy, random?: () => number): number;
+```
+
+### sleep
+
+```ts
+export declare function sleep(ms: number, signal?: AbortSignal): Promise<void>;
 ```
 
 ## module @localixai/mini-app-sdk/bounded-cache
@@ -11140,7 +9858,7 @@ export declare const portraitSchema: z.ZodString;
 ### MINI_APP_API_VERSION
 
 ```ts
-export declare const MINI_APP_API_VERSION = 2;
+export declare const MINI_APP_API_VERSION = 3;
 ```
 
 ### MINI_APP_CATEGORIES
@@ -11550,7 +10268,7 @@ export declare function svgHoldsActiveContent(bytes: Uint8Array): boolean;
 ### MINI_APP_API_VERSION
 
 ```ts
-export declare const MINI_APP_API_VERSION = 2;
+export declare const MINI_APP_API_VERSION = 3;
 ```
 
 ### MINI_APP_CATEGORIES
@@ -12032,61 +10750,6 @@ export declare function settingsUiUri(tab?: string, options?: {
 }): string;
 ```
 
-## module @localixai/mini-app-sdk/opponent
-
-### DECISION_HOLDS_TURN
-
-```ts
-export declare const DECISION_HOLDS_TURN = "The decision model plays your side at this table. The user can switch the opponent back to you on the board.";
-```
-
-### OPPONENTS
-
-```ts
-export declare const OPPONENTS: readonly [
-    'agent',
-    'decision'
-];
-```
-
-### OTHER_OPPONENT
-
-```ts
-export declare const OTHER_OPPONENT: Record<Opponent, {
-    label: string;
-    opponent: Opponent;
-}>;
-```
-
-### Opponent
-
-```ts
-export type Opponent = (typeof OPPONENTS)[number];
-```
-
-### defaultOpponent
-
-```ts
-export declare function defaultOpponent(decisions: Pick<DecisionHost, 'available'> | undefined, userId: string): Promise<Opponent>;
-```
-
-### opponentName
-
-```ts
-export declare const opponentName: (table: {
-    opponent: Opponent | null;
-}) => "The agent" | "The decision model";
-```
-
-### opponentSchema
-
-```ts
-export declare const opponentSchema: z.ZodDefault<z.ZodNullable<z.ZodEnum<{
-    agent: "agent";
-    decision: "decision";
-}>>>;
-```
-
 ## module @localixai/mini-app-sdk/prerequisite
 
 ### Prerequisite
@@ -12135,236 +10798,6 @@ export declare function prerequisiteHint(prerequisite: Prerequisite): string;
 
 ```ts
 export declare function prerequisiteTitle(prerequisite: Prerequisite): string;
-```
-
-## module @localixai/mini-app-sdk/resource-refs
-
-### ParsedResourceUri
-
-```ts
-export interface ParsedResourceUri {
-    provider: string;
-    rest: string;
-    segments: string[];
-}
-```
-
-### RESOURCE_BROWSE_LIMIT
-
-```ts
-export declare const RESOURCE_BROWSE_LIMIT = 50;
-```
-
-### RESOURCE_EXPANSION_MAX_BYTES
-
-```ts
-export declare const RESOURCE_EXPANSION_MAX_BYTES: number;
-```
-
-### RESOURCE_PROVIDER_NODE_LIMIT
-
-```ts
-export declare const RESOURCE_PROVIDER_NODE_LIMIT = 1000;
-```
-
-### RESOURCE_PROVIDER_TIMEOUT_MS
-
-```ts
-export declare const RESOURCE_PROVIDER_TIMEOUT_MS = 5000;
-```
-
-### ResourceBrowseGroup
-
-```ts
-export interface ResourceBrowseGroup {
-    id: string;
-    provider: string;
-    label: string;
-    resources: ResourceNode[];
-}
-```
-
-### ResourceBrowseResult
-
-```ts
-export interface ResourceBrowseResult {
-    version: 1;
-    partial: string;
-    parent: null | string;
-    provider: null | string;
-    segment: string;
-    groups: ResourceBrowseGroup[];
-    notices: ResourceNode[];
-    total: number;
-    truncated: boolean;
-}
-```
-
-### ResourceExpansion
-
-```ts
-export interface ResourceExpansion {
-    ok: boolean;
-    content?: string;
-    language?: string;
-    error?: string;
-}
-```
-
-### ResourceNavTarget
-
-```ts
-export interface ResourceNavTarget {
-    parent: null | string;
-    segment: string;
-    provider: null | string;
-}
-```
-
-### ResourceNode
-
-```ts
-export interface ResourceNode extends AddressableResource {
-    actions?: ResourceNodeAction[];
-}
-```
-
-### ResourceNodeAction
-
-```ts
-export interface ResourceNodeAction {
-    id: string;
-    label: string;
-    kind: 'link';
-}
-```
-
-### ResourceProviderRegistry
-
-```ts
-export interface ResourceProviderRegistry {
-    register(provider: ResourceRefProvider): boolean;
-    unregister(provider: ResourceRefProvider | string): void;
-    get(provider: string): ResourceRefProvider | undefined;
-    list(): ResourceRefProvider[];
-    listChildren(userId: string, parentUri: null | string, query?: string, scope?: ResourceRefScope): Promise<ResourceNode[]>;
-    browse(userId: string, partial: string, scope?: ResourceRefScope): Promise<ResourceBrowseResult>;
-    expand(userId: string, uri: string, scope?: ResourceRefScope): Promise<ResourceExpansion>;
-}
-```
-
-### ResourceProviderRegistryOptions
-
-```ts
-export interface ResourceProviderRegistryOptions {
-    timeoutMs?: number;
-    maxNodesPerProvider?: number;
-    maxExpansionBytes?: number;
-    withDeadline?: <T>(promise: Promise<T>, timeoutMs: number, label: string) => Promise<T>;
-}
-```
-
-### ResourceRefProvider
-
-```ts
-export interface ResourceRefProvider {
-    provider: string;
-    title: string;
-    listChildren(userId: string, parentUri: null | string, query?: string, scope?: ResourceRefScope): Promise<ResourceNode[]>;
-    expand(userId: string, uri: string, scope?: ResourceRefScope): Promise<ResourceExpansion>;
-}
-```
-
-### ResourceRefScope
-
-```ts
-export interface ResourceRefScope {
-    sessionId?: string;
-}
-```
-
-### buildResourceUri
-
-```ts
-export declare function buildResourceUri(provider: string, segments?: readonly string[]): string;
-```
-
-### createResourceProviderRegistry
-
-```ts
-export declare function createResourceProviderRegistry(options?: ResourceProviderRegistryOptions): ResourceProviderRegistry;
-```
-
-### decodeResourceSegment
-
-```ts
-export declare function decodeResourceSegment(segment: string): string;
-```
-
-### encodeResourceSegment
-
-```ts
-export declare const encodeResourceSegment: (segment: string) => string;
-```
-
-### flattenResourceBrowse
-
-```ts
-export declare function flattenResourceBrowse(result: ResourceBrowseResult): ResourceNode[];
-```
-
-### linkAction
-
-```ts
-export declare function linkAction(label: string): ResourceNodeAction[];
-```
-
-### noticeNode
-
-```ts
-export declare function noticeNode(parentUri: string, label: string, detail?: string): ResourceNode;
-```
-
-### parseResourceUri
-
-```ts
-export declare function parseResourceUri(uri: string): ParsedResourceUri | null;
-```
-
-### providerSegments
-
-```ts
-export declare function providerSegments(provider: string, uri: string): null | string[];
-```
-
-### resourceBrowseFailureNotice
-
-```ts
-export declare function resourceBrowseFailureNotice(partial: string): ResourceNode;
-```
-
-### resourceDrillPartial
-
-```ts
-export declare function resourceDrillPartial(uri: string): string;
-```
-
-### resourceNav
-
-```ts
-export declare function resourceNav(partial: string): ResourceNavTarget;
-```
-
-### resourceParentPartial
-
-```ts
-export declare function resourceParentPartial(partial: string): string;
-```
-
-### truncationNotice
-
-```ts
-export declare function truncationNotice(parentUri: string, shown: number, total: number, what: string, query?: string): ResourceNode;
 ```
 
 ## module @localixai/mini-app-sdk/rich-text
@@ -12566,24 +10999,12 @@ export declare function hasSecretShape(input: string): boolean;
 export declare function redactSecrets(input: string): string;
 ```
 
-## module @localixai/mini-app-sdk/session-resource
-
-### sessionResourceAddress
-
-```ts
-export declare function sessionResourceAddress(provider: string, name: string): {
-    forSession: (sessionId: string) => string;
-    sessionOf: (candidate: string) => null | string | undefined;
-    uri: string;
-};
-```
-
 ## module @localixai/mini-app-sdk/store-changes
 
 ### STORE_FRAME_TAG
 
 ```ts
-export declare const STORE_FRAME_TAG = "c";
+export declare const STORE_FRAME_TAG = "d";
 ```
 
 ### StoreFrame
@@ -12607,7 +11028,7 @@ export declare const storeFeedCommands: (miniApp: string) => {
 export declare const storeFrameSchema: z.ZodObject<{
     live: z.ZodOptional<z.ZodBoolean>;
     miniApp: z.ZodString;
-    sessionId: z.ZodNullable<z.ZodString>;
+    projectId: z.ZodNullable<z.ZodString>;
 }, z.core.$strip>;
 ```
 
@@ -12680,7 +11101,7 @@ export type AcquireLocalixApi = () => MiniAppUiApi;
 
 ```ts
 export interface ActionContext {
-    sessionId: string;
+    projectId: string;
     surface: string;
     target: ActionTarget;
 }
@@ -12851,29 +11272,11 @@ export interface CommentAnchor {
 
 ```ts
 export interface CommentBatch {
-    sessionId: string;
+    projectId: string;
     title: string;
     summary: string;
     files: readonly string[];
 }
-```
-
-### ContextBindingIcon
-
-```ts
-export declare function ContextBindingIcon(props: MiniAppContextBindingIconProps): import("react").JSX.Element;
-```
-
-### ContextBindingPreview
-
-```ts
-export declare function ContextBindingPreview(props: MiniAppContextBindingPreviewProps): import("react").JSX.Element;
-```
-
-### ContextBindingPreviewKind
-
-```ts
-export type ContextBindingPreviewKind = 'image' | 'text';
 ```
 
 ### DOCX_CONTENT_TYPE
@@ -12950,7 +11353,7 @@ export interface FileEditorEnhancerProps extends FileEditorProps {
 ```ts
 export interface FileEditorProps {
     itemId?: string;
-    sessionId: string;
+    projectId: string;
     path: string;
     line?: number;
     column?: number;
@@ -12960,7 +11363,6 @@ export interface FileEditorProps {
     mediaId?: string;
     name?: string;
     title?: string;
-    publishMessageContext?: PublishMessageContext;
 }
 ```
 
@@ -12995,7 +11397,7 @@ export interface FileTreeDecoration {
 ```ts
 export interface FileTreeDecorationContribution extends MiniAppOwnedContribution {
     id: string;
-    useIndex: (sessionId: null | string) => FileTreeDecorationIndex;
+    useIndex: (projectId: null | string) => FileTreeDecorationIndex;
 }
 ```
 
@@ -13104,12 +11506,6 @@ export type IconComponent = ComponentType<{
 export declare function Input(props: MiniAppInputProps): import("react").JSX.Element;
 ```
 
-### LIVE_SNIPPET_CONTENT_MAX
-
-```ts
-export declare const LIVE_SNIPPET_CONTENT_MAX = 40000;
-```
-
 ### LocalixUiPrimitive
 
 ```ts
@@ -13120,30 +11516,6 @@ export type LocalixUiPrimitive = 'action' | 'command' | 'mini-app' | 'overlay' |
 
 ```ts
 export type LocalixUriPrimitive = 'resource' | 'ui';
-```
-
-### MESSAGE_BINDING_DRAG_MAX_BYTES
-
-```ts
-export declare const MESSAGE_BINDING_DRAG_MAX_BYTES: number;
-```
-
-### MESSAGE_BINDING_DRAG_VERSION
-
-```ts
-export declare const MESSAGE_BINDING_DRAG_VERSION = 1;
-```
-
-### MESSAGE_BINDING_KIND_MIME_PREFIX
-
-```ts
-export declare const MESSAGE_BINDING_KIND_MIME_PREFIX = "application/x-localix-message-binding-kind.";
-```
-
-### MESSAGE_BINDING_MIME
-
-```ts
-export declare const MESSAGE_BINDING_MIME = "application/x-localix-message-binding";
 ```
 
 ### MINI_APP_UI_BRIDGE_MARKER
@@ -13222,59 +11594,6 @@ export interface MenuSubmenuEntry {
 }
 ```
 
-### MessageBindingDraft
-
-```ts
-export type MessageBindingDraft = MessageAttachment | MessageContextBindingDraft;
-```
-
-### MessageBindingDragKind
-
-```ts
-export type MessageBindingDragKind = MessageBindingTargetKind;
-```
-
-### MessageBindingDragOptions
-
-```ts
-export interface MessageBindingDragOptions {
-    readonly previewLabel?: string;
-    readonly plainText?: string;
-}
-```
-
-### MessageBindingDragPayload
-
-```ts
-export type MessageBindingDragPayload = Extract<MessageBindingDraft, {
-    kind: 'context';
-}>;
-```
-
-### MessageBindingTargetKind
-
-```ts
-export type MessageBindingTargetKind = 'call' | 'file' | 'message' | 'project' | 'resource' | 'session' | 'snippet' | 'terminal';
-```
-
-### MessageContextBindingDraft
-
-```ts
-export interface MessageContextBindingDraft {
-    kind: 'context';
-    source: 'active-tab' | 'drag' | 'mini-app';
-    assets?: MessageAttachment[];
-    miniApp?: string;
-    target: {
-        attributes?: Record<string, boolean | number | string>;
-        kind: MessageBindingTargetKind;
-        label: string;
-        token: string;
-        uri?: string;
-    };
-}
-```
-
 ### MicrotaskHost
 
 ```ts
@@ -13307,15 +11626,6 @@ export interface MiniAppBridgeErrorPayload {
 }
 ```
 
-### MiniAppBridgeEventPayload
-
-```ts
-export interface MiniAppBridgeEventPayload {
-    name: string;
-    data?: unknown;
-}
-```
-
 ### MiniAppBridgeInvokePayload
 
 ```ts
@@ -13340,16 +11650,7 @@ export interface MiniAppBridgeMessage<P = unknown> {
 ### MiniAppBridgeMessageType
 
 ```ts
-export type MiniAppBridgeMessageType = 'error' | 'event' | 'invoke' | 'ready' | 'result' | 'theme';
-```
-
-### MiniAppBridgeSessionEventData
-
-```ts
-export interface MiniAppBridgeSessionEventData {
-    phase: MiniAppSessionPhase;
-    sessionId: string;
-}
+export type MiniAppBridgeMessageType = 'error' | 'invoke' | 'ready' | 'result' | 'theme';
 ```
 
 ### MiniAppBridgeThemePayload
@@ -13366,7 +11667,7 @@ export interface MiniAppBridgeThemePayload {
 
 ```ts
 export interface MiniAppCommandEvent {
-    sessionId: string;
+    projectId: string;
     active: boolean;
     payload: unknown;
     commandId: string;
@@ -13379,7 +11680,7 @@ export interface MiniAppCommandEvent {
 
 ```ts
 export interface MiniAppCommandFrame {
-    sessionId: string;
+    projectId: string;
     miniApp: string;
     channel: string;
     payload: unknown;
@@ -13396,119 +11697,6 @@ export interface MiniAppCommandReply {
     result?: unknown;
     error?: string;
 }
-```
-
-### MiniAppCompletionReference
-
-```ts
-export interface MiniAppCompletionReference {
-    kind: string;
-    token: string;
-    label: string;
-    uri?: string;
-    attributes?: Record<string, boolean | number | string>;
-    origin?: 'ambient' | 'linked';
-}
-```
-
-### MiniAppComposerInsert
-
-```ts
-export interface MiniAppComposerInsert {
-    text?: string;
-    bindings?: MessageBindingDraft[];
-    replace?: boolean;
-    submit?: boolean;
-    internal?: boolean;
-    sessionId: string;
-    buffer?: boolean;
-}
-```
-
-### MiniAppContextBindingIconProps
-
-```ts
-export interface MiniAppContextBindingIconProps {
-    binding: MessageContextBindingDraft;
-    className?: string;
-}
-```
-
-### MiniAppContextBindingPreviewProps
-
-```ts
-export interface MiniAppContextBindingPreviewProps {
-    binding: MessageContextBindingDraft;
-    sessionId: null | string;
-    className?: string;
-    onIntrinsicSize?: (size: {
-        height: number;
-        width: number;
-    }) => void;
-}
-```
-
-### MiniAppConversationImport
-
-```ts
-export interface MiniAppConversationImport {
-    title: string;
-    messages: readonly MiniAppTranscriptMessage[];
-    projectId?: null | string;
-}
-```
-
-### MiniAppEditPrediction
-
-```ts
-export interface MiniAppEditPrediction {
-    startLine: number;
-    endLine: number;
-    original: string;
-    replacement: string;
-}
-```
-
-### MiniAppEditPredictionRequest
-
-```ts
-export interface MiniAppEditPredictionRequest {
-    file: string;
-    content: string;
-    cursorLine: number;
-    cursorColumn?: number;
-    requestId: string;
-    documentVersion: number;
-    documentDigest: string;
-    contextFingerprint?: string;
-    language: string;
-    recentlyEditedRanges: Array<{
-        before?: string[];
-        endLine?: number;
-        lines: string[];
-        startLine?: number;
-    }>;
-    contextReferences?: MiniAppCompletionReference[];
-}
-```
-
-### MiniAppEditPredictionResult
-
-```ts
-export type MiniAppEditPredictionResult = {
-    diagnostic?: {
-        code: 'empty';
-        outcome: 'cancelled' | 'deadline_exceeded' | 'empty' | 'no_model' | 'provider_error';
-    } | {
-        code: 'stale_delivery';
-        mismatch: string;
-    };
-    edits: null;
-    outcome: 'empty' | 'stale_delivery';
-} | {
-    edits: MiniAppEditPrediction[];
-    outcome: 'predicted';
-};
 ```
 
 ### MiniAppEditorCompletionItem
@@ -13578,20 +11766,18 @@ export interface MiniAppFileContent {
 export interface MiniAppFileTabProps {
     itemId?: string;
     path: string;
-    sessionId: string;
+    projectId: string;
     line?: number;
     column?: number;
     endLine?: number;
     endColumn?: number;
     revealAt?: number;
     auxCompletionSource?: (text: string, position: MiniAppEditorPosition) => MiniAppEditorCompletionItem[] | Promise<MiniAppEditorCompletionItem[]>;
-    nextEditContextSource?: (request: MiniAppNextEditRequest) => MiniAppCompletionReference[];
     bottomPanel?: ReactNode;
     onRun?: (context: MiniAppEditorRunContext) => void;
     bindRunContext?: (get: () => MiniAppEditorRunContext) => void;
     extensions?: unknown[];
     formatText?: (text: string) => Promise<string> | string;
-    publishMessageContext?: PublishMessageContext;
 }
 ```
 
@@ -13603,24 +11789,11 @@ export type MiniAppInputProps = Omit<ComponentPropsWithoutRef<'input'>, 'size'> 
 };
 ```
 
-### MiniAppNextEditRequest
-
-```ts
-export interface MiniAppNextEditRequest {
-    content: string;
-    cursorLine: number;
-    cursorColumn: number;
-    documentVersion: number;
-    documentDigest: string;
-    requestId: string;
-}
-```
-
 ### MiniAppOpenDiffRequest
 
 ```ts
 export interface MiniAppOpenDiffRequest {
-    sessionId: string;
+    projectId: string;
     path: string;
     diff: string;
     title?: string;
@@ -13638,24 +11811,13 @@ export interface MiniAppOpenDiffRequest {
 
 ```ts
 export interface MiniAppOpenFileRequest {
-    sessionId: string;
+    projectId: string;
     path: string;
     line?: number;
     column?: number;
     endLine?: number;
     endColumn?: number;
     openWith?: 'builtin';
-}
-```
-
-### MiniAppOpenPreviewRequest
-
-```ts
-export interface MiniAppOpenPreviewRequest {
-    path: string;
-    title?: string;
-    sessionId: string;
-    root?: string;
 }
 ```
 
@@ -13667,19 +11829,6 @@ export interface MiniAppOwnedContribution {
 }
 ```
 
-### MiniAppPendingInteraction
-
-```ts
-export interface MiniAppPendingInteraction {
-    kind: string;
-    request: {
-        id: string;
-        payload: unknown;
-        title?: string;
-    };
-}
-```
-
 ### MiniAppProblemsOptions
 
 ```ts
@@ -13688,18 +11837,6 @@ export interface MiniAppProblemsOptions {
     sourceVisible?: boolean;
     onOpen?: (location: ProblemLocation) => void;
     actions?: readonly ProblemRecovery[];
-}
-```
-
-### MiniAppResourceBrowseResult
-
-```ts
-export interface MiniAppResourceBrowseResult {
-    parent: null | string;
-    nodes: MiniAppResourceNode[];
-    notices: MiniAppResourceNode[];
-    total: number;
-    truncated: boolean;
 }
 ```
 
@@ -13731,42 +11868,6 @@ export interface MiniAppSecretReference {
     label: string;
     reference: string;
 }
-```
-
-### MiniAppSession
-
-```ts
-export interface MiniAppSession {
-    id: string;
-    title: string;
-    projectId: null | string;
-    parentSessionId: null | string;
-    rootSessionId: null | string;
-    sessionKind: 'chat' | 'job' | 'subagent' | 'system';
-    agent: {
-        modelId: string;
-        name: string;
-        providerConnectionId: null | string;
-        reasoningEffort: string;
-    };
-    runtimeStatus: 'completed' | 'failed' | 'idle' | 'running' | 'stopped';
-    sourceToolCallId: null | string;
-    isRunning: boolean;
-    createdAt: number;
-    updatedAt: number;
-    messages: Array<{
-        createdAt?: string;
-        items?: AgentItem[];
-        role: string;
-    }>;
-    pendingInteraction: MiniAppPendingInteraction | null;
-}
-```
-
-### MiniAppSessionPhase
-
-```ts
-export type MiniAppSessionPhase = 'run-completed' | 'run-failed' | 'run-started';
 ```
 
 ### MiniAppStagedTableChanges
@@ -13822,37 +11923,6 @@ export interface MiniAppTableGridProps {
 }
 ```
 
-### MiniAppTextInputCompletion
-
-```ts
-export interface MiniAppTextInputCompletion {
-    suggestion: string;
-    accept: (unit?: 'all' | 'line' | 'word') => boolean;
-    dismiss: () => boolean;
-    request: () => boolean;
-    handleKeyDown: (event: ReactKeyboardEvent) => boolean;
-    handleCompositionStart: () => void;
-    handleCompositionEnd: () => void;
-}
-```
-
-### MiniAppTextInputCompletionInput
-
-```ts
-export interface MiniAppTextInputCompletionInput<TPayload = unknown> {
-    surface: string;
-    sessionId: null | string;
-    value: string;
-    setValue: (value: string) => void;
-    payload: TPayload;
-    contextKey: string;
-    enabled: boolean;
-    active: boolean;
-    focused: boolean;
-    caretAtEnd: boolean;
-}
-```
-
 ### MiniAppTextareaProps
 
 ```ts
@@ -13899,53 +11969,6 @@ export interface MiniAppToastOptions {
 }
 ```
 
-### MiniAppTranscriptAction
-
-```ts
-export interface MiniAppTranscriptAction {
-    label: string;
-    pendingLabel: string;
-    description?: string;
-    icon?: IconComponent;
-    errorLabel?: string;
-    run(): Promise<MiniAppTranscriptActionDestination | void>;
-}
-```
-
-### MiniAppTranscriptActionDestination
-
-```ts
-export interface MiniAppTranscriptActionDestination {
-    sessionId: string;
-    projectId: string;
-}
-```
-
-### MiniAppTranscriptInput
-
-```ts
-export interface MiniAppTranscriptInput {
-    sessionId: string;
-    id: string;
-    title: string;
-    messages: readonly MiniAppTranscriptMessage[];
-    foreignTools?: boolean;
-    action?: MiniAppTranscriptAction;
-    actions?: readonly MiniAppTranscriptAction[];
-}
-```
-
-### MiniAppTranscriptMessage
-
-```ts
-export interface MiniAppTranscriptMessage {
-    id: string;
-    role: 'assistant' | 'user';
-    content?: string;
-    items?: AgentItem[];
-}
-```
-
 ### MiniAppUiApi
 
 ```ts
@@ -13958,7 +11981,6 @@ export interface MiniAppUiApi {
     setState<T>(value: T): Promise<T>;
     getTheme(): 'dark' | 'light';
     onTheme(listener: (payload: MiniAppBridgeThemePayload) => void): () => void;
-    onEvent(listener: (payload: MiniAppBridgeEventPayload) => void): () => void;
 }
 ```
 
@@ -13968,8 +11990,6 @@ export interface MiniAppUiApi {
 export interface MiniAppUiComponents {
     FileTab: ComponentType<MiniAppFileTabProps>;
     TableGrid: ComponentType<MiniAppTableGridProps>;
-    ContextBindingIcon: ComponentType<MiniAppContextBindingIconProps>;
-    ContextBindingPreview: ComponentType<MiniAppContextBindingPreviewProps>;
     Input: ComponentType<MiniAppInputProps>;
     Textarea: ComponentType<MiniAppTextareaProps>;
     ProblemLine: ComponentType<MiniAppProblemLineProps>;
@@ -14011,14 +12031,11 @@ export interface MiniAppUiHost {
     fileFormats: {
         register(entries: Record<string, DedicatedViewerType>): void;
     };
-    sessionEvents: {
-        register(type: string, handler: (sessionId: string, event: unknown) => void): void;
-    };
     workItemSlots: {
         register(contribution: WorkItemSlotContribution): void;
     };
-    sessionSurfaces: {
-        register(contribution: SessionSurfaceContribution): void;
+    projectSurfaces: {
+        register(contribution: ProjectSurfaceContribution): void;
     };
     fileEditorEnhancers: {
         register(contribution: FileEditorEnhancerContribution): void;
@@ -14028,9 +12045,6 @@ export interface MiniAppUiHost {
     };
     statusItems: {
         register(contribution: StatusItemContribution): void;
-    };
-    toolCards: {
-        register(contribution: ToolCardContribution): void;
     };
     commentActions: {
         register(contribution: CommentActionContribution): void;
@@ -14057,33 +12071,29 @@ export interface MiniAppUiRuntime {
         openWorkItem(request: MiniAppWorkItemRequest): void;
         openFile(request: MiniAppOpenFileRequest): void;
         openDiff(request: MiniAppOpenDiffRequest): void;
-        openPreview(request: MiniAppOpenPreviewRequest): Promise<void>;
         closeWorkItems(prefix: string, options?: {
-            everyChat?: boolean;
-            session?: string;
+            everyProject?: boolean;
+            project?: string;
         }): void;
         focusWorkItem(id: string): void;
         openSidebarSection(sectionId: null | string): void;
         getSnapshot(): MiniAppWorkspaceSnapshot;
         subscribe(listener: () => void): () => void;
     };
-    composer: {
-        insert(request: MiniAppComposerInsert): void;
-    };
     terminal: {
-        openPanel(sessionId: string): void;
+        openPanel(projectId: string): void;
         paste(request: {
             command: string;
-            sessionId: string;
+            projectId: string;
         }): void;
         openJob(request: {
-            sessionId: string;
+            projectId: string;
             terminalId: string;
             title?: string;
         }): void;
         spawnCommand(request: {
             command: string;
-            sessionId: string;
+            projectId: string;
             title?: string;
         }): Promise<{
             terminalId: string;
@@ -14096,17 +12106,16 @@ export interface MiniAppUiRuntime {
         pickFiles(options?: {
             extensions?: readonly string[];
         }): Promise<string[]>;
-        bindingsFromFiles(files: readonly File[]): Promise<MessageBindingDraft[]>;
         droppedPaths(files: readonly File[]): Promise<null | {
             isDir: boolean;
             path: string;
         }[]>;
-        read(sessionId: string, path: string, options?: {
+        read(projectId: string, path: string, options?: {
             full?: boolean;
             knownHash?: string;
             signal?: AbortSignal;
         }): Promise<MiniAppFileContent>;
-        watchWorkspace(sessionId: string, handlers: MiniAppWorkspaceWatchHandlers): () => void;
+        watchWorkspace(projectId: string, handlers: MiniAppWorkspaceWatchHandlers): () => void;
     };
     secrets: {
         listReferences(): Promise<MiniAppSecretReference[]>;
@@ -14124,37 +12133,11 @@ export interface MiniAppUiRuntime {
             timeoutMs?: number;
         }): Promise<unknown>;
     };
-    sessions: {
-        list(): readonly MiniAppSession[];
-        subscribe(listener: () => void): () => void;
-        stop(sessionId: string): Promise<void>;
-        interact(requestId: string, action: string, payload: Record<string, unknown>): Promise<void>;
-        importConversation(input: MiniAppConversationImport): Promise<{
-            id: string;
-            projectId: string;
-        }>;
-        openTranscript(input: MiniAppTranscriptInput): void;
-    };
-    navigation: {
-        revealSession(sessionId: string, projectId?: string): void;
-        openBinding(binding: MessageContextBindingDraft, sessionId: null | string): Promise<boolean> | boolean;
-    };
-    resources: {
-        browse(partial: string, sessionId?: null | string): Promise<MiniAppResourceBrowseResult>;
-    };
     projects: {
         resolvePath(path: string): Promise<{
             id: string;
         }>;
         refresh(): Promise<void>;
-    };
-    editor: {
-        predictionEnabled(): boolean;
-        subscribe(listener: () => void): () => void;
-        predictNextEdit(sessionId: string, request: MiniAppEditPredictionRequest, signal?: AbortSignal): Promise<MiniAppEditPredictionResult>;
-    };
-    completion: {
-        useTextInput(input: MiniAppTextInputCompletionInput): MiniAppTextInputCompletion;
     };
     clipboard: {
         writeText(text: string): Promise<boolean>;
@@ -14192,7 +12175,7 @@ export interface MiniAppWorkItemRequest {
 
 ```ts
 export interface MiniAppWorkspaceChange {
-    sessionId: string;
+    projectId: string;
     paths: null | readonly string[];
 }
 ```
@@ -14221,12 +12204,6 @@ export interface MiniAppWorkspaceWatchHandlers {
 export declare const ODT_CONTENT_TYPE = "application/vnd.oasis.opendocument.text";
 ```
 
-### OS_FILES_DRAG_KIND
-
-```ts
-export declare const OS_FILES_DRAG_KIND = "files";
-```
-
 ### OwnedProblemReport
 
 ```ts
@@ -14247,12 +12224,6 @@ export declare const PDF_CONTENT_TYPE = "application/pdf";
 
 ```ts
 export declare const PPTX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
-```
-
-### PUBLISHED_MESSAGE_CONTEXT_MAX_BINDINGS
-
-```ts
-export declare const PUBLISHED_MESSAGE_CONTEXT_MAX_BINDINGS = 5;
 ```
 
 ### ParsedLocalixResourceUri
@@ -14398,18 +12369,26 @@ export interface ProblemSubject {
 }
 ```
 
-### PublishMessageContext
+### ProjectSurface
 
 ```ts
-export type PublishMessageContext = (context: PublishedMessageContext | null) => void;
+export type ProjectSurface = 'breadcrumb.trailing' | 'workspace.background';
 ```
 
-### PublishedMessageContext
+### ProjectSurfaceContribution
 
 ```ts
-export interface PublishedMessageContext {
-    strategy: 'append' | 'replace';
-    bindings: readonly PublishedMessageContextBindingDraft[];
+export interface ProjectSurfaceContribution extends MiniAppOwnedContribution {
+    surface: ProjectSurface;
+    Component: ComponentType<ProjectSurfaceProps>;
+}
+```
+
+### ProjectSurfaceProps
+
+```ts
+export interface ProjectSurfaceProps {
+    projectId: string;
 }
 ```
 
@@ -14471,18 +12450,11 @@ export type ResultCountStatusProps = Omit<ComponentPropsWithoutRef<'span'>, 'ari
 };
 ```
 
-### SESSION_EVENT_NAME
-
-```ts
-export declare const SESSION_EVENT_NAME: 'session';
-```
-
 ### STATUS_ITEM_PLACEMENTS
 
 ```ts
 export declare const STATUS_ITEM_PLACEMENTS: readonly [
     'titlebar',
-    'composer',
     'statusbar'
 ];
 ```
@@ -14603,50 +12575,13 @@ export type SegmentedRadioSize = 'lg' | 'sm';
 export type SegmentedVariant = 'ghost' | 'muted' | 'outlined' | 'raised';
 ```
 
-### SessionActivity
-
-```ts
-export interface SessionActivity {
-    activity?: string;
-    turnCount?: number;
-    toolCount?: number;
-}
-```
-
-### SessionSurfaceContribution
-
-```ts
-export interface SessionSurfaceContribution extends MiniAppOwnedContribution {
-    surface: string;
-    Component: ComponentType<any>;
-}
-```
-
-### SessionSurfaceProps
-
-```ts
-export interface SessionSurfaceProps {
-    sessionId: null | string;
-    context?: unknown;
-}
-```
-
-### SessionTreeNode
-
-```ts
-export interface SessionTreeNode {
-    id: string;
-    parentSessionId?: null | string;
-}
-```
-
 ### StatusItemContribution
 
 ```ts
 export interface StatusItemContribution extends MiniAppOwnedContribution {
     id: string;
     placement: string;
-    useItem: (sessionId: null | string) => StatusItemState | null;
+    useItem: (projectId: null | string) => StatusItemState | null;
 }
 ```
 
@@ -14740,31 +12675,6 @@ export declare function TableGrid(props: MiniAppTableGridProps): import("react")
 export declare function Textarea(props: MiniAppTextareaProps): import("react").JSX.Element;
 ```
 
-### ToolCardContribution
-
-```ts
-export interface ToolCardContribution extends MiniAppOwnedContribution {
-    tool: string;
-    presentation: ToolPresentation;
-    Component?: ComponentType<{
-        item: ToolCallItem;
-    }>;
-}
-```
-
-### ToolPresentation
-
-```ts
-export interface ToolPresentation {
-    label: string;
-    noun: string;
-    verb: string;
-    Icon: IconComponent;
-    stackable: boolean;
-    readOnly?: boolean;
-}
-```
-
 ### TrendChart
 
 ```ts
@@ -14774,18 +12684,6 @@ export declare function TrendChart({ points, formatValue, bucketLabel, emptyLabe
     formatValue: (value: number) => string;
     points: readonly ChartPoint[];
 }): import("react").JSX.Element;
-```
-
-### UI_AGENT_LOCATION_CATALOG_LIMIT
-
-```ts
-export declare const UI_AGENT_LOCATION_CATALOG_LIMIT = 128;
-```
-
-### UI_AGENT_LOCATION_CATALOG_VERSION
-
-```ts
-export declare const UI_AGENT_LOCATION_CATALOG_VERSION: 1;
 ```
 
 ### UI_LOCATION_DEFAULT_ARRAY_MAX
@@ -14804,30 +12702,6 @@ export declare const UI_LOCATION_DEFAULT_STRING_MAX = 512;
 
 ```ts
 export declare const UI_LOCATION_QUERY_ENTRY_LIMIT = 16;
-```
-
-### UiAgentLocationCatalogSnapshot
-
-```ts
-export interface UiAgentLocationCatalogSnapshot {
-    version: typeof UI_AGENT_LOCATION_CATALOG_VERSION;
-    revision: number;
-    locations: readonly UiAgentLocationDescriptor[];
-}
-```
-
-### UiAgentLocationDescriptor
-
-```ts
-export interface UiAgentLocationDescriptor {
-    uri: string;
-    title: string;
-    description: string;
-    aliases?: readonly string[];
-    group?: string;
-    surface: Exclude<UiSurfaceKind, 'action'>;
-    params: UiLocationParamSchema;
-}
 ```
 
 ### UiAnchorCommand
@@ -14857,7 +12731,7 @@ export interface UiAnchorContribution extends MiniAppOwnedContribution {
 ```ts
 export interface UiAnchorFile {
     kind: 'file';
-    session?: string;
+    project?: string;
     path: string;
     line?: number;
     column?: number;
@@ -14872,45 +12746,16 @@ export interface UiAnchorFile {
 export type UiAnchorInspector = {
     command?: string;
     kind: 'inspector';
-    sessionId?: string;
+    projectId?: string;
     target: 'terminal';
     terminalMode?: 'new' | 'reuse';
     title?: string;
 } | {
     kind: 'inspector';
-    messageId: string;
-    sessionId: string;
-    target: 'message-replay';
-} | {
-    kind: 'inspector';
     query?: string;
     searchScope?: string;
     target: 'global-search';
-} | {
-    kind: 'inspector';
-    target: 'stats';
 };
-```
-
-### UiAnchorMessage
-
-```ts
-export interface UiAnchorMessage {
-    kind: 'message';
-    sessionId: string;
-    messageId?: string;
-}
-```
-
-### UiAnchorModelPicker
-
-```ts
-export interface UiAnchorModelPicker {
-    kind: 'model-picker';
-    sessionId?: string;
-    query?: string;
-    providerId?: string;
-}
 ```
 
 ### UiAnchorNode
@@ -14922,7 +12767,7 @@ export type UiAnchorNode = AddressableResource;
 ### UiAnchorOpenResult
 
 ```ts
-export type UiAnchorOpenResult = UiAnchorCommand | UiAnchorFile | UiAnchorInspector | UiAnchorMessage | UiAnchorModelPicker | UiAnchorOverlay | UiAnchorProject | UiAnchorRailSection | UiAnchorSession | UiAnchorSettings | UiAnchorWorkItem | UiAnchorWorkItemFocus;
+export type UiAnchorOpenResult = UiAnchorCommand | UiAnchorFile | UiAnchorInspector | UiAnchorOverlay | UiAnchorProject | UiAnchorRailSection | UiAnchorSettings | UiAnchorWorkItem | UiAnchorWorkItemFocus;
 ```
 
 ### UiAnchorOverlay
@@ -14959,15 +12804,6 @@ export interface UiAnchorRailSection {
 }
 ```
 
-### UiAnchorSession
-
-```ts
-export interface UiAnchorSession {
-    kind: 'session';
-    sessionId: string;
-}
-```
-
 ### UiAnchorSettings
 
 ```ts
@@ -14989,7 +12825,6 @@ export interface UiAnchorWorkItem {
     id: string;
     title: string;
     payload?: Record<string, unknown>;
-    session?: string;
 }
 ```
 
@@ -15006,7 +12841,6 @@ export interface UiAnchorWorkItemFocus {
 
 ```ts
 export interface UiContextualExposure {
-    agent?: never;
     search?: never;
     palette?: never;
 }
@@ -15032,15 +12866,6 @@ export interface UiContextualSurfaceDeclaration {
 export type UiContextualSurfaceInput = Omit<UiContextualSurfaceDeclaration, 'kind'>;
 ```
 
-### UiLocationAgentMetadata
-
-```ts
-export interface UiLocationAgentMetadata {
-    description: string;
-    availability?: 'always' | 'runtime';
-}
-```
-
 ### UiLocationArgs
 
 ```ts
@@ -15064,7 +12889,6 @@ export interface UiLocationContribution<TParams extends UiLocationParamSchema = 
     Icon?: IconComponent;
     effect: UiLocationEffect;
     surface: UiSurfaceKind;
-    agent?: UiLocationAgentMetadata;
     params?: TParams;
     exposure: UiLocationExposure;
     present?(args: UiLocationArgs<TParams>): UiLocationPresentation;
@@ -15085,7 +12909,6 @@ export interface UiLocationDescriptor {
     icon?: string;
     effect: UiLocationEffect;
     surface: UiSurfaceKind;
-    agent?: UiLocationAgentMetadata;
     params: UiLocationParamSchema;
     exposure: UiLocationExposure;
 }
@@ -15153,8 +12976,7 @@ export interface UiLocationPresentation {
 ### UiMutationContribution
 
 ```ts
-export type UiMutationContribution<TParams extends UiLocationParamSchema> = Omit<UiLocationContribution<TParams>, 'agent' | 'effect' | 'params' | 'surface'> & {
-    agent?: never;
+export type UiMutationContribution<TParams extends UiLocationParamSchema> = Omit<UiLocationContribution<TParams>, 'effect' | 'params' | 'surface'> & {
     effect: 'write';
     params: TParams;
     surface: 'action';
@@ -15233,14 +13055,6 @@ export interface WorkItemAgentContext {
 }
 ```
 
-### WorkItemBindingContext
-
-```ts
-export interface WorkItemBindingContext {
-    session: null | string;
-}
-```
-
 ### WorkItemKindContribution
 
 ```ts
@@ -15249,11 +13063,9 @@ export interface WorkItemKindContribution extends MiniAppOwnedContribution {
     Component: ComponentType<any> | LazyExoticComponent<any>;
     Icon: IconComponent;
     restorable?: boolean;
-    scope?: 'global' | 'session';
+    scope?: 'global' | 'project';
     iconTint?: (item: WorkItemLike) => null | string | undefined;
     agentContext?: ((item: WorkItemLike) => WorkItemAgentContext) | WorkItemAgentContext;
-    toMessageBinding?: (item: WorkItemLike, context: WorkItemBindingContext) => MessageContextBindingDraft | null;
-    toMessageBindings?: (item: WorkItemLike, context: WorkItemBindingContext) => readonly MessageContextBindingDraft[];
     siblingGroupKey?: (item: WorkItemLike) => null | string;
     placement?: 'aux' | 'editor';
 }
@@ -15301,18 +13113,6 @@ export declare const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officed
 export declare function acknowledgeInline(error?: unknown): void;
 ```
 
-### allSessionActivityVersion
-
-```ts
-export declare function allSessionActivityVersion(): number;
-```
-
-### applySessionActivity
-
-```ts
-export declare function applySessionActivity(sessionId: string, next: SessionActivity): void;
-```
-
 ### assertMiniAppResponse
 
 ```ts
@@ -15349,12 +13149,6 @@ export declare function bindMiniAppUiTransport(next: MiniAppUiTransport): () => 
 export declare function buildPathTree<T>(items: ReadonlyArray<PathTreeItem<T>>, folders?: ReadonlyArray<string>): Array<PathTreeNode<T>>;
 ```
 
-### buildSessionChain
-
-```ts
-export declare function buildSessionChain<T extends SessionTreeNode>(active: T | null | undefined, all: readonly T[]): T[];
-```
-
 ### buildUiLocationUri
 
 ```ts
@@ -15377,64 +13171,10 @@ export declare function clamp(value: number, min: number, max: number): number;
 export declare function cleanMiniAppQuery(values?: Record<string, null | number | string | undefined>): Record<string, string>;
 ```
 
-### clearMessageBindingDragAvailability
-
-```ts
-export declare function clearMessageBindingDragAvailability(): void;
-```
-
-### clearSessionActivity
-
-```ts
-export declare function clearSessionActivity(sessionId: string): void;
-```
-
 ### cn
 
 ```ts
 export declare function cn(...inputs: ClassValue[]): string;
-```
-
-### composerDropHint
-
-```ts
-export declare function composerDropHint(kind: string): string;
-```
-
-### contextBindingFileName
-
-```ts
-export declare function contextBindingFileName(binding: MessageContextBindingDraft): null | string;
-```
-
-### contextBindingFilePath
-
-```ts
-export declare function contextBindingFilePath(binding: MessageContextBindingDraft): null | string;
-```
-
-### contextBindingFileType
-
-```ts
-export declare function contextBindingFileType(binding: MessageContextBindingDraft): null | string;
-```
-
-### contextBindingImageMimeType
-
-```ts
-export declare function contextBindingImageMimeType(binding: MessageContextBindingDraft): null | string;
-```
-
-### contextBindingMediaId
-
-```ts
-export declare function contextBindingMediaId(binding: MessageContextBindingDraft): null | string;
-```
-
-### contextBindingPreviewKind
-
-```ts
-export declare function contextBindingPreviewKind(binding: MessageContextBindingDraft): ContextBindingPreviewKind | null;
 ```
 
 ### copyText
@@ -15447,16 +13187,6 @@ export declare function copyText(text: string, label: string): Promise<boolean>;
 
 ```ts
 export declare function createBridgeRequests(): BridgeRequests;
-```
-
-### createMessageBindingDraft
-
-```ts
-export declare function createMessageBindingDraft(kind: MessageBindingTargetKind, id: string, label?: string, options?: {
-    content?: string;
-    language?: string;
-    source?: MessageBindingDragPayload['source'];
-}): MessageBindingDragPayload;
 ```
 
 ### defineContextualUiSurface
@@ -15501,12 +13231,6 @@ export declare function enqueueMicrotask(callback: VoidFunction, host?: Microtas
 export declare const errorMessage: (id: string, message: string) => MiniAppBridgeMessage<MiniAppBridgeErrorPayload>;
 ```
 
-### eventMessage
-
-```ts
-export declare const eventMessage: (name: string, data?: unknown) => MiniAppBridgeMessage<MiniAppBridgeEventPayload>;
-```
-
 ### fileExtension
 
 ```ts
@@ -15517,18 +13241,6 @@ export declare function fileExtension(path: string): string;
 
 ```ts
 export declare function folderPaths<T>(nodes: ReadonlyArray<PathTreeNode<T>>): string[];
-```
-
-### forwardableSessionPhase
-
-```ts
-export declare function forwardableSessionPhase(type: string): MiniAppSessionPhase | null;
-```
-
-### getSessionActivity
-
-```ts
-export declare function getSessionActivity(sessionId: null | string | undefined): SessionActivity;
 ```
 
 ### groupComments
@@ -15577,12 +13289,6 @@ export declare function isMessageFromWindow(win: unknown, source: unknown): bool
 export declare function isMiniAppBridgeMessage(data: unknown): data is MiniAppBridgeMessage;
 ```
 
-### isSessionEventData
-
-```ts
-export declare function isSessionEventData(data: unknown): data is MiniAppBridgeSessionEventData;
-```
-
 ### isUiNavigationAction
 
 ```ts
@@ -15599,12 +13305,6 @@ export declare function isUiNavigationOutput(value: unknown): value is UiNavigat
 
 ```ts
 export declare function isUiNavigationSuggestions(value: unknown): value is UiNavigationSuggestions;
-```
-
-### isValidUiLocationAgentMetadata
-
-```ts
-export declare function isValidUiLocationAgentMetadata(value: unknown): value is UiLocationAgentMetadata;
 ```
 
 ### isValidUiLocationParamSchema
@@ -15655,24 +13355,6 @@ export declare function localixUri(primitive: LocalixUriPrimitive, segments?: re
 export declare function localixUriNamespace(uri: string): null | string;
 ```
 
-### messageBindingDraft
-
-```ts
-export declare function messageBindingDraft(sessionId: string, messageId: string, content: string): MessageBindingDragPayload;
-```
-
-### messageBindingDragKind
-
-```ts
-export declare function messageBindingDragKind(types: readonly string[]): null | string;
-```
-
-### messageBindingToken
-
-```ts
-export declare function messageBindingToken(binding: MessageBindingDragPayload): string;
-```
-
 ### miniAppApiFetch
 
 ```ts
@@ -15703,32 +13385,6 @@ export declare const miniAppCommandBus: {
 };
 ```
 
-### miniAppCompletion
-
-```ts
-export declare const miniAppCompletion: {
-    useTextInput: (input: MiniAppTextInputCompletionInput) => MiniAppTextInputCompletion;
-};
-```
-
-### miniAppComposer
-
-```ts
-export declare const miniAppComposer: {
-    insert: (request: MiniAppComposerInsert) => void;
-};
-```
-
-### miniAppEditor
-
-```ts
-export declare const miniAppEditor: {
-    predictNextEdit: (sessionId: string, request: MiniAppEditPredictionRequest, signal?: AbortSignal) => Promise<MiniAppEditPredictionResult>;
-    predictionEnabled: () => boolean;
-    subscribe: (listener: () => void) => (() => void);
-};
-```
-
 ### miniAppErrorDetail
 
 ```ts
@@ -15748,7 +13404,6 @@ export declare const miniAppExternal: {
 ```ts
 export declare const miniAppFiles: {
     announceReloaded: (paths: readonly string[]) => void;
-    bindingsFromFiles: (files: readonly File[]) => Promise<MessageBindingDraft[]>;
     download: (path: string, filename: string) => Promise<void>;
     droppedPaths: (files: readonly File[]) => Promise<null | {
         isDir: boolean;
@@ -15757,25 +13412,16 @@ export declare const miniAppFiles: {
     pickFiles: (options?: {
         extensions?: readonly string[];
     }) => Promise<string[]>;
-    read: (sessionId: string, path: string, options?: {
+    read: (projectId: string, path: string, options?: {
         full?: boolean;
         knownHash?: string;
         signal?: AbortSignal;
     }) => Promise<MiniAppFileContent>;
     saveBlob: (filename: string, blob: Blob) => Promise<void>;
-    watchWorkspace: (sessionId: string, listener: (change: MiniAppWorkspaceChange) => void, options?: {
+    watchWorkspace: (projectId: string, listener: (change: MiniAppWorkspaceChange) => void, options?: {
         onLive?: (live: boolean) => void;
         windowMs?: number;
     }) => (() => void);
-};
-```
-
-### miniAppNavigation
-
-```ts
-export declare const miniAppNavigation: {
-    openBinding: (binding: MessageContextBindingDraft, sessionId: null | string) => Promise<boolean>;
-    revealSession: (sessionId: string, projectId?: string) => void;
 };
 ```
 
@@ -15810,14 +13456,6 @@ export declare const miniAppRealtime: {
 };
 ```
 
-### miniAppResources
-
-```ts
-export declare const miniAppResources: {
-    browse: (partial: string, sessionId?: null | string) => Promise<MiniAppResourceBrowseResult>;
-};
-```
-
 ### miniAppSecrets
 
 ```ts
@@ -15830,39 +13468,23 @@ export declare const miniAppSecrets: {
 };
 ```
 
-### miniAppSessions
-
-```ts
-export declare const miniAppSessions: {
-    importConversation: (input: MiniAppConversationImport) => Promise<{
-        id: string;
-        projectId: string;
-    }>;
-    interact: (requestId: string, action: string, payload: Record<string, unknown>) => Promise<void>;
-    list: () => readonly MiniAppSession[];
-    openTranscript: (input: MiniAppTranscriptInput) => void;
-    stop: (sessionId: string) => Promise<void>;
-    subscribe: (listener: () => void) => (() => void);
-};
-```
-
 ### miniAppTerminal
 
 ```ts
 export declare const miniAppTerminal: {
     openJob: (request: {
-        sessionId: string;
+        projectId: string;
         terminalId: string;
         title?: string;
     }) => void;
-    openPanel: (sessionId: string) => void;
+    openPanel: (projectId: string) => void;
     paste: (request: {
         command: string;
-        sessionId: string;
+        projectId: string;
     }) => void;
     spawnCommand: (request: {
         command: string;
-        sessionId: string;
+        projectId: string;
         title?: string;
     }) => Promise<{
         terminalId: string;
@@ -15875,36 +13497,17 @@ export declare const miniAppTerminal: {
 ```ts
 export declare const miniAppWorkspace: {
     closeWorkItems: (prefix: string, options?: {
-        everyChat?: boolean;
-        session?: string;
+        everyProject?: boolean;
+        project?: string;
     }) => void;
     focusWorkItem: (id: string) => void;
     getSnapshot: () => MiniAppWorkspaceSnapshot;
     openDiff: (request: MiniAppOpenDiffRequest) => void;
     openFile: (request: MiniAppOpenFileRequest) => void;
-    openPreview: (request: MiniAppOpenPreviewRequest) => Promise<void>;
     openSidebarSection: (sectionId: null | string) => void;
     openWorkItem: (request: MiniAppWorkItemRequest) => void;
     subscribe: (listener: () => void) => (() => void);
 };
-```
-
-### normalizePublishedMessageContext
-
-```ts
-export declare function normalizePublishedMessageContext(value: unknown): PublishedMessageContext | null;
-```
-
-### normalizeUiAgentLocationCatalogSnapshot
-
-```ts
-export declare function normalizeUiAgentLocationCatalogSnapshot(value: unknown): UiAgentLocationCatalogSnapshot | null;
-```
-
-### normalizeUiAgentLocationDescriptor
-
-```ts
-export declare function normalizeUiAgentLocationDescriptor(value: unknown): UiAgentLocationDescriptor | null;
 ```
 
 ### normalizeUiLocationBaseUri
@@ -15973,22 +13576,10 @@ export declare const problemSeverity: (problem: Problem) => ProblemSeverity;
 export declare const problemSubjectKey: (scope: string, subject: ProblemSubject) => string;
 ```
 
-### promptHasToken
-
-```ts
-export declare function promptHasToken(prompt: string, token: string): boolean;
-```
-
 ### readHostThemeVariables
 
 ```ts
 export declare function readHostThemeVariables(root?: Element): HostThemeVariables;
-```
-
-### readMessageBindingDrag
-
-```ts
-export declare function readMessageBindingDrag(dataTransfer: DataTransfer): MessageBindingDragPayload | null;
 ```
 
 ### readyMessage
@@ -15997,24 +13588,10 @@ export declare function readMessageBindingDrag(dataTransfer: DataTransfer): Mess
 export declare const readyMessage: () => MiniAppBridgeMessage<unknown>;
 ```
 
-### resourceMessageBindingDraft
-
-```ts
-export declare function resourceMessageBindingDraft(resource: Pick<AddressableResource, 'label' | 'uri'>, source?: MessageContextBindingDraft['source']): PublishedMessageContextBindingDraft;
-```
-
 ### resultMessage
 
 ```ts
 export declare const resultMessage: (id: string, value: unknown) => MiniAppBridgeMessage<unknown>;
-```
-
-### retainSessionActivity
-
-```ts
-export declare function retainSessionActivity(roster: readonly {
-    id: string;
-}[]): void;
 ```
 
 ### runMiniAppAction
@@ -16035,22 +13612,10 @@ export declare function saveJSON(key: string, value: unknown, storage?: StorageW
 export declare function saveString(key: string, value: null | string, storage?: StorageWriter): void;
 ```
 
-### sessionEventMessage
-
-```ts
-export declare const sessionEventMessage: (sessionId: string, phase: MiniAppSessionPhase) => MiniAppBridgeMessage<MiniAppBridgeEventPayload>;
-```
-
 ### setCompactDragImage
 
 ```ts
 export declare function setCompactDragImage(dt: DataTransfer, label: string): void;
-```
-
-### setMessageBindingDrag
-
-```ts
-export declare function setMessageBindingDrag(dataTransfer: DataTransfer, binding: MessageBindingDragPayload, options?: MessageBindingDragOptions): void;
 ```
 
 ### settingsEntityAnchor
@@ -16075,16 +13640,6 @@ export declare function settingsUiUri(tab?: string, options?: {
 }): string;
 ```
 
-### snippetMessageBindingDraft
-
-```ts
-export declare function snippetMessageBindingDraft(input: {
-    content: string;
-    label: string;
-    language?: string;
-}, source?: MessageContextBindingDraft['source']): PublishedMessageContextBindingDraft;
-```
-
 ### sortProblems
 
 ```ts
@@ -16095,18 +13650,6 @@ export declare function sortProblems(problems: readonly Problem[]): Problem[];
 
 ```ts
 export declare function statusMenuList<T>({ header, items, limit, row, onOverflow, overflowLabel, }: StatusMenuListOptions<T>): MenuEntry[];
-```
-
-### subscribeAllSessionActivity
-
-```ts
-export declare function subscribeAllSessionActivity(listener: () => void): () => void;
-```
-
-### subscribeSessionActivity
-
-```ts
-export declare function subscribeSessionActivity(sessionId: string, listener: () => void): () => void;
 ```
 
 ### themeMessage
@@ -16169,24 +13712,6 @@ export declare function useElementVisible<T extends Element>(): [
 export declare function useInfiniteScroll(onReach: () => void, enabled: boolean): (node: HTMLElement | null) => void;
 ```
 
-### useMiniAppEditPredictionEnabled
-
-```ts
-export declare function useMiniAppEditPredictionEnabled(): boolean;
-```
-
-### useMiniAppSessions
-
-```ts
-export declare function useMiniAppSessions(): readonly MiniAppSession[];
-```
-
-### useMiniAppTextInputCompletion
-
-```ts
-export declare function useMiniAppTextInputCompletion(input: MiniAppTextInputCompletionInput): MiniAppTextInputCompletion;
-```
-
 ### useProblemReport
 
 ```ts
@@ -16197,12 +13722,6 @@ export declare function useProblemReport(report: ProblemReport | null, options: 
 
 ```ts
 export declare function useScopeComments(scope: null | string | undefined): Comment[];
-```
-
-### useSessionActivity
-
-```ts
-export declare function useSessionActivity(sessionId: null | string | undefined): SessionActivity;
 ```
 
 ### useVisiblePolling
@@ -16314,7 +13833,6 @@ export interface CollectionView<T, Input> {
 ```ts
 export interface ScreenProps {
     active: boolean;
-    publishMessageContext: PublishMessageContext;
 }
 ```
 
@@ -16329,18 +13847,9 @@ export declare function screenUi(screen: {
     keywords: string[];
     label: string;
     loading: ReactNode;
-    scope?: 'app' | 'chat';
+    scope?: 'app' | 'project';
     title: string;
 }): (host: MiniAppUiHost) => void;
-```
-
-### useAgentContext
-
-```ts
-export declare function useAgentContext(publish: PublishMessageContext | undefined, active: boolean, context: null | {
-    content: string;
-    label: string;
-}): void;
 ```
 
 ### useCollection
@@ -16351,7 +13860,7 @@ export declare function useCollection<T, Input = Omit<T, 'id'>>(options: {
     app: string;
     item: z.ZodType<T>;
     name: string;
-    scope?: 'app' | 'chat';
+    scope?: 'app' | 'project';
 }): CollectionView<T, Input>;
 ```
 
@@ -16436,7 +13945,7 @@ export declare function cn(...inputs: ClassValue[]): string;
 
 ```ts
 export interface MiniAppCommandEvent {
-    sessionId: string;
+    projectId: string;
     active: boolean;
     payload: unknown;
     commandId: string;
@@ -16449,7 +13958,7 @@ export interface MiniAppCommandEvent {
 
 ```ts
 export interface MiniAppCommandFrame {
-    sessionId: string;
+    projectId: string;
     miniApp: string;
     channel: string;
     payload: unknown;
@@ -16529,18 +14038,6 @@ export declare function useScopeComments(scope: null | string | undefined): Comm
 
 ## module @localixai/mini-app-sdk/ui/components
 
-### ContextBindingIcon
-
-```ts
-export declare function ContextBindingIcon(props: MiniAppContextBindingIconProps): import("react").JSX.Element;
-```
-
-### ContextBindingPreview
-
-```ts
-export declare function ContextBindingPreview(props: MiniAppContextBindingPreviewProps): import("react").JSX.Element;
-```
-
 ### EditorRunContext
 
 ```ts
@@ -16557,29 +14054,6 @@ export declare function FileTab(props: MiniAppFileTabProps): import("react").JSX
 
 ```ts
 export declare function Input(props: MiniAppInputProps): import("react").JSX.Element;
-```
-
-### MiniAppContextBindingIconProps
-
-```ts
-export interface MiniAppContextBindingIconProps {
-    binding: MessageContextBindingDraft;
-    className?: string;
-}
-```
-
-### MiniAppContextBindingPreviewProps
-
-```ts
-export interface MiniAppContextBindingPreviewProps {
-    binding: MessageContextBindingDraft;
-    sessionId: null | string;
-    className?: string;
-    onIntrinsicSize?: (size: {
-        height: number;
-        width: number;
-    }) => void;
-}
 ```
 
 ### MiniAppEditorCompletionItem
@@ -16634,20 +14108,18 @@ export interface MiniAppEditorRunContext {
 export interface MiniAppFileTabProps {
     itemId?: string;
     path: string;
-    sessionId: string;
+    projectId: string;
     line?: number;
     column?: number;
     endLine?: number;
     endColumn?: number;
     revealAt?: number;
     auxCompletionSource?: (text: string, position: MiniAppEditorPosition) => MiniAppEditorCompletionItem[] | Promise<MiniAppEditorCompletionItem[]>;
-    nextEditContextSource?: (request: MiniAppNextEditRequest) => MiniAppCompletionReference[];
     bottomPanel?: ReactNode;
     onRun?: (context: MiniAppEditorRunContext) => void;
     bindRunContext?: (get: () => MiniAppEditorRunContext) => void;
     extensions?: unknown[];
     formatText?: (text: string) => Promise<string> | string;
-    publishMessageContext?: PublishMessageContext;
 }
 ```
 
@@ -16657,19 +14129,6 @@ export interface MiniAppFileTabProps {
 export type MiniAppInputProps = Omit<ComponentPropsWithoutRef<'input'>, 'size'> & {
     size?: 'lg' | 'md' | 'xl';
 };
-```
-
-### MiniAppNextEditRequest
-
-```ts
-export interface MiniAppNextEditRequest {
-    content: string;
-    cursorLine: number;
-    cursorColumn: number;
-    documentVersion: number;
-    documentDigest: string;
-    requestId: string;
-}
 ```
 
 ### MiniAppProblemLineProps
@@ -16762,8 +14221,6 @@ export type MiniAppTextareaProps = ComponentPropsWithoutRef<'textarea'> & {
 export interface MiniAppUiComponents {
     FileTab: ComponentType<MiniAppFileTabProps>;
     TableGrid: ComponentType<MiniAppTableGridProps>;
-    ContextBindingIcon: ComponentType<MiniAppContextBindingIconProps>;
-    ContextBindingPreview: ComponentType<MiniAppContextBindingPreviewProps>;
     Input: ComponentType<MiniAppInputProps>;
     Textarea: ComponentType<MiniAppTextareaProps>;
     ProblemLine: ComponentType<MiniAppProblemLineProps>;
@@ -16801,13 +14258,42 @@ export declare function Textarea(props: MiniAppTextareaProps): import("react").J
 export declare function bindMiniAppUiComponents(next: MiniAppUiComponents): () => void;
 ```
 
+## module @localixai/mini-app-sdk/ui/drag-image
+
+### WORKSPACE_TAB_DRAG_MIME
+
+```ts
+export declare const WORKSPACE_TAB_DRAG_MIME = "application/x-localix-tab";
+```
+
+### setCompactDragImage
+
+```ts
+export declare function setCompactDragImage(dt: DataTransfer, label: string): void;
+```
+
+### setElementDragImage
+
+```ts
+export declare function setElementDragImage(dt: DataTransfer, source: Element, point: {
+    clientX: number;
+    clientY: number;
+}): void;
+```
+
+### setNativeWindowDragImage
+
+```ts
+export declare function setNativeWindowDragImage(dt: DataTransfer): void;
+```
+
 ## module @localixai/mini-app-sdk/ui/file-resource-sync
 
 ### FileResourceSyncOptions
 
 ```ts
 export interface FileResourceSyncOptions<T> extends ResourceSyncReader<T> {
-    sessionId: null | string;
+    projectId: null | string;
     prefix: string;
     enabled?: boolean;
     resetKey?: unknown;
@@ -17073,146 +14559,6 @@ export declare function useCopied(resetMs?: number): {
 };
 ```
 
-## module @localixai/mini-app-sdk/ui/message-binding-drag
-
-### MESSAGE_BINDING_DRAG_MAX_BYTES
-
-```ts
-export declare const MESSAGE_BINDING_DRAG_MAX_BYTES: number;
-```
-
-### MESSAGE_BINDING_DRAG_VERSION
-
-```ts
-export declare const MESSAGE_BINDING_DRAG_VERSION = 1;
-```
-
-### MESSAGE_BINDING_KIND_MIME_PREFIX
-
-```ts
-export declare const MESSAGE_BINDING_KIND_MIME_PREFIX = "application/x-localix-message-binding-kind.";
-```
-
-### MESSAGE_BINDING_MIME
-
-```ts
-export declare const MESSAGE_BINDING_MIME = "application/x-localix-message-binding";
-```
-
-### MessageBindingDragKind
-
-```ts
-export type MessageBindingDragKind = MessageBindingTargetKind;
-```
-
-### MessageBindingDragOptions
-
-```ts
-export interface MessageBindingDragOptions {
-    readonly previewLabel?: string;
-    readonly plainText?: string;
-}
-```
-
-### MessageBindingDragPayload
-
-```ts
-export type MessageBindingDragPayload = Extract<MessageBindingDraft, {
-    kind: 'context';
-}>;
-```
-
-### OS_FILES_DRAG_KIND
-
-```ts
-export declare const OS_FILES_DRAG_KIND = "files";
-```
-
-### WORKSPACE_TAB_DRAG_MIME
-
-```ts
-export declare const WORKSPACE_TAB_DRAG_MIME = "application/x-localix-tab";
-```
-
-### clearMessageBindingDragAvailability
-
-```ts
-export declare function clearMessageBindingDragAvailability(): void;
-```
-
-### composerDropHint
-
-```ts
-export declare function composerDropHint(kind: string): string;
-```
-
-### createMessageBindingDraft
-
-```ts
-export declare function createMessageBindingDraft(kind: MessageBindingTargetKind, id: string, label?: string, options?: {
-    content?: string;
-    language?: string;
-    source?: MessageBindingDragPayload['source'];
-}): MessageBindingDragPayload;
-```
-
-### messageBindingDraft
-
-```ts
-export declare function messageBindingDraft(sessionId: string, messageId: string, content: string): MessageBindingDragPayload;
-```
-
-### messageBindingDragKind
-
-```ts
-export declare function messageBindingDragKind(types: readonly string[]): null | string;
-```
-
-### messageBindingToken
-
-```ts
-export declare function messageBindingToken(binding: MessageBindingDragPayload): string;
-```
-
-### promptHasToken
-
-```ts
-export declare function promptHasToken(prompt: string, token: string): boolean;
-```
-
-### readMessageBindingDrag
-
-```ts
-export declare function readMessageBindingDrag(dataTransfer: DataTransfer): MessageBindingDragPayload | null;
-```
-
-### setCompactDragImage
-
-```ts
-export declare function setCompactDragImage(dt: DataTransfer, label: string): void;
-```
-
-### setElementDragImage
-
-```ts
-export declare function setElementDragImage(dt: DataTransfer, source: Element, point: {
-    clientX: number;
-    clientY: number;
-}): void;
-```
-
-### setMessageBindingDrag
-
-```ts
-export declare function setMessageBindingDrag(dataTransfer: DataTransfer, binding: MessageBindingDragPayload, options?: MessageBindingDragOptions): void;
-```
-
-### setNativeWindowDragImage
-
-```ts
-export declare function setNativeWindowDragImage(dt: DataTransfer): void;
-```
-
 ## module @localixai/mini-app-sdk/ui/now
 
 ### useNow
@@ -17287,7 +14633,7 @@ export declare function prerequisiteProblem(prerequisite: Prerequisite, extra?: 
 ### prerequisiteRecovery
 
 ```ts
-export declare function prerequisiteRecovery(prerequisite: Prerequisite, sessionId: null | string): ProblemRecovery | null;
+export declare function prerequisiteRecovery(prerequisite: Prerequisite, projectId: null | string): ProblemRecovery | null;
 ```
 
 ### usePrerequisiteRecovery
@@ -17424,6 +14770,27 @@ export declare function sortProblems(problems: readonly Problem[]): Problem[];
 
 ```ts
 export declare function worstProblemSeverity(problems: readonly Problem[]): ProblemSeverity;
+```
+
+## module @localixai/mini-app-sdk/ui/project-game
+
+### projectGameUi
+
+```ts
+export declare function projectGameUi(game: {
+    Icon: IconComponent;
+    Workspace: ComponentType<{
+        active: boolean;
+    }>;
+    agentContext: WorkItemAgentContext;
+    isBoardUri: (uri: string) => boolean;
+    keywords: string[];
+    kind: string;
+    label: string;
+    loading: ReactNode;
+    miniApp: string;
+    title: string;
+}): (host: MiniAppUiHost) => void;
 ```
 
 ## module @localixai/mini-app-sdk/ui/realtime-feed
@@ -17592,96 +14959,6 @@ export declare function usePolledSnapshot<T>({ path, schema, intervalMs, active,
 
 ## module @localixai/mini-app-sdk/ui/runtime
 
-### MiniAppCompletionReference
-
-```ts
-export interface MiniAppCompletionReference {
-    kind: string;
-    token: string;
-    label: string;
-    uri?: string;
-    attributes?: Record<string, boolean | number | string>;
-    origin?: 'ambient' | 'linked';
-}
-```
-
-### MiniAppComposerInsert
-
-```ts
-export interface MiniAppComposerInsert {
-    text?: string;
-    bindings?: MessageBindingDraft[];
-    replace?: boolean;
-    submit?: boolean;
-    internal?: boolean;
-    sessionId: string;
-    buffer?: boolean;
-}
-```
-
-### MiniAppConversationImport
-
-```ts
-export interface MiniAppConversationImport {
-    title: string;
-    messages: readonly MiniAppTranscriptMessage[];
-    projectId?: null | string;
-}
-```
-
-### MiniAppEditPrediction
-
-```ts
-export interface MiniAppEditPrediction {
-    startLine: number;
-    endLine: number;
-    original: string;
-    replacement: string;
-}
-```
-
-### MiniAppEditPredictionRequest
-
-```ts
-export interface MiniAppEditPredictionRequest {
-    file: string;
-    content: string;
-    cursorLine: number;
-    cursorColumn?: number;
-    requestId: string;
-    documentVersion: number;
-    documentDigest: string;
-    contextFingerprint?: string;
-    language: string;
-    recentlyEditedRanges: Array<{
-        before?: string[];
-        endLine?: number;
-        lines: string[];
-        startLine?: number;
-    }>;
-    contextReferences?: MiniAppCompletionReference[];
-}
-```
-
-### MiniAppEditPredictionResult
-
-```ts
-export type MiniAppEditPredictionResult = {
-    diagnostic?: {
-        code: 'empty';
-        outcome: 'cancelled' | 'deadline_exceeded' | 'empty' | 'no_model' | 'provider_error';
-    } | {
-        code: 'stale_delivery';
-        mismatch: string;
-    };
-    edits: null;
-    outcome: 'empty' | 'stale_delivery';
-} | {
-    edits: MiniAppEditPrediction[];
-    outcome: 'predicted';
-};
-```
-
 ### MiniAppFileContent
 
 ```ts
@@ -17701,7 +14978,7 @@ export interface MiniAppFileContent {
 
 ```ts
 export interface MiniAppOpenDiffRequest {
-    sessionId: string;
+    projectId: string;
     path: string;
     diff: string;
     title?: string;
@@ -17719,49 +14996,13 @@ export interface MiniAppOpenDiffRequest {
 
 ```ts
 export interface MiniAppOpenFileRequest {
-    sessionId: string;
+    projectId: string;
     path: string;
     line?: number;
     column?: number;
     endLine?: number;
     endColumn?: number;
     openWith?: 'builtin';
-}
-```
-
-### MiniAppOpenPreviewRequest
-
-```ts
-export interface MiniAppOpenPreviewRequest {
-    path: string;
-    title?: string;
-    sessionId: string;
-    root?: string;
-}
-```
-
-### MiniAppPendingInteraction
-
-```ts
-export interface MiniAppPendingInteraction {
-    kind: string;
-    request: {
-        id: string;
-        payload: unknown;
-        title?: string;
-    };
-}
-```
-
-### MiniAppResourceBrowseResult
-
-```ts
-export interface MiniAppResourceBrowseResult {
-    parent: null | string;
-    nodes: MiniAppResourceNode[];
-    notices: MiniAppResourceNode[];
-    total: number;
-    truncated: boolean;
 }
 ```
 
@@ -17795,114 +15036,6 @@ export interface MiniAppSecretReference {
 }
 ```
 
-### MiniAppSession
-
-```ts
-export interface MiniAppSession {
-    id: string;
-    title: string;
-    projectId: null | string;
-    parentSessionId: null | string;
-    rootSessionId: null | string;
-    sessionKind: 'chat' | 'job' | 'subagent' | 'system';
-    agent: {
-        modelId: string;
-        name: string;
-        providerConnectionId: null | string;
-        reasoningEffort: string;
-    };
-    runtimeStatus: 'completed' | 'failed' | 'idle' | 'running' | 'stopped';
-    sourceToolCallId: null | string;
-    isRunning: boolean;
-    createdAt: number;
-    updatedAt: number;
-    messages: Array<{
-        createdAt?: string;
-        items?: AgentItem[];
-        role: string;
-    }>;
-    pendingInteraction: MiniAppPendingInteraction | null;
-}
-```
-
-### MiniAppTextInputCompletion
-
-```ts
-export interface MiniAppTextInputCompletion {
-    suggestion: string;
-    accept: (unit?: 'all' | 'line' | 'word') => boolean;
-    dismiss: () => boolean;
-    request: () => boolean;
-    handleKeyDown: (event: ReactKeyboardEvent) => boolean;
-    handleCompositionStart: () => void;
-    handleCompositionEnd: () => void;
-}
-```
-
-### MiniAppTextInputCompletionInput
-
-```ts
-export interface MiniAppTextInputCompletionInput<TPayload = unknown> {
-    surface: string;
-    sessionId: null | string;
-    value: string;
-    setValue: (value: string) => void;
-    payload: TPayload;
-    contextKey: string;
-    enabled: boolean;
-    active: boolean;
-    focused: boolean;
-    caretAtEnd: boolean;
-}
-```
-
-### MiniAppTranscriptAction
-
-```ts
-export interface MiniAppTranscriptAction {
-    label: string;
-    pendingLabel: string;
-    description?: string;
-    icon?: IconComponent;
-    errorLabel?: string;
-    run(): Promise<MiniAppTranscriptActionDestination | void>;
-}
-```
-
-### MiniAppTranscriptActionDestination
-
-```ts
-export interface MiniAppTranscriptActionDestination {
-    sessionId: string;
-    projectId: string;
-}
-```
-
-### MiniAppTranscriptInput
-
-```ts
-export interface MiniAppTranscriptInput {
-    sessionId: string;
-    id: string;
-    title: string;
-    messages: readonly MiniAppTranscriptMessage[];
-    foreignTools?: boolean;
-    action?: MiniAppTranscriptAction;
-    actions?: readonly MiniAppTranscriptAction[];
-}
-```
-
-### MiniAppTranscriptMessage
-
-```ts
-export interface MiniAppTranscriptMessage {
-    id: string;
-    role: 'assistant' | 'user';
-    content?: string;
-    items?: AgentItem[];
-}
-```
-
 ### MiniAppUiRuntime
 
 ```ts
@@ -17911,33 +15044,29 @@ export interface MiniAppUiRuntime {
         openWorkItem(request: MiniAppWorkItemRequest): void;
         openFile(request: MiniAppOpenFileRequest): void;
         openDiff(request: MiniAppOpenDiffRequest): void;
-        openPreview(request: MiniAppOpenPreviewRequest): Promise<void>;
         closeWorkItems(prefix: string, options?: {
-            everyChat?: boolean;
-            session?: string;
+            everyProject?: boolean;
+            project?: string;
         }): void;
         focusWorkItem(id: string): void;
         openSidebarSection(sectionId: null | string): void;
         getSnapshot(): MiniAppWorkspaceSnapshot;
         subscribe(listener: () => void): () => void;
     };
-    composer: {
-        insert(request: MiniAppComposerInsert): void;
-    };
     terminal: {
-        openPanel(sessionId: string): void;
+        openPanel(projectId: string): void;
         paste(request: {
             command: string;
-            sessionId: string;
+            projectId: string;
         }): void;
         openJob(request: {
-            sessionId: string;
+            projectId: string;
             terminalId: string;
             title?: string;
         }): void;
         spawnCommand(request: {
             command: string;
-            sessionId: string;
+            projectId: string;
             title?: string;
         }): Promise<{
             terminalId: string;
@@ -17950,17 +15079,16 @@ export interface MiniAppUiRuntime {
         pickFiles(options?: {
             extensions?: readonly string[];
         }): Promise<string[]>;
-        bindingsFromFiles(files: readonly File[]): Promise<MessageBindingDraft[]>;
         droppedPaths(files: readonly File[]): Promise<null | {
             isDir: boolean;
             path: string;
         }[]>;
-        read(sessionId: string, path: string, options?: {
+        read(projectId: string, path: string, options?: {
             full?: boolean;
             knownHash?: string;
             signal?: AbortSignal;
         }): Promise<MiniAppFileContent>;
-        watchWorkspace(sessionId: string, handlers: MiniAppWorkspaceWatchHandlers): () => void;
+        watchWorkspace(projectId: string, handlers: MiniAppWorkspaceWatchHandlers): () => void;
     };
     secrets: {
         listReferences(): Promise<MiniAppSecretReference[]>;
@@ -17978,37 +15106,11 @@ export interface MiniAppUiRuntime {
             timeoutMs?: number;
         }): Promise<unknown>;
     };
-    sessions: {
-        list(): readonly MiniAppSession[];
-        subscribe(listener: () => void): () => void;
-        stop(sessionId: string): Promise<void>;
-        interact(requestId: string, action: string, payload: Record<string, unknown>): Promise<void>;
-        importConversation(input: MiniAppConversationImport): Promise<{
-            id: string;
-            projectId: string;
-        }>;
-        openTranscript(input: MiniAppTranscriptInput): void;
-    };
-    navigation: {
-        revealSession(sessionId: string, projectId?: string): void;
-        openBinding(binding: MessageContextBindingDraft, sessionId: null | string): Promise<boolean> | boolean;
-    };
-    resources: {
-        browse(partial: string, sessionId?: null | string): Promise<MiniAppResourceBrowseResult>;
-    };
     projects: {
         resolvePath(path: string): Promise<{
             id: string;
         }>;
         refresh(): Promise<void>;
-    };
-    editor: {
-        predictionEnabled(): boolean;
-        subscribe(listener: () => void): () => void;
-        predictNextEdit(sessionId: string, request: MiniAppEditPredictionRequest, signal?: AbortSignal): Promise<MiniAppEditPredictionResult>;
-    };
-    completion: {
-        useTextInput(input: MiniAppTextInputCompletionInput): MiniAppTextInputCompletion;
     };
     clipboard: {
         writeText(text: string): Promise<boolean>;
@@ -18037,7 +15139,7 @@ export interface MiniAppWorkItemRequest {
 
 ```ts
 export interface MiniAppWorkspaceChange {
-    sessionId: string;
+    projectId: string;
     paths: null | readonly string[];
 }
 ```
@@ -18074,32 +15176,6 @@ export declare const miniAppClipboard: {
 };
 ```
 
-### miniAppCompletion
-
-```ts
-export declare const miniAppCompletion: {
-    useTextInput: (input: MiniAppTextInputCompletionInput) => MiniAppTextInputCompletion;
-};
-```
-
-### miniAppComposer
-
-```ts
-export declare const miniAppComposer: {
-    insert: (request: MiniAppComposerInsert) => void;
-};
-```
-
-### miniAppEditor
-
-```ts
-export declare const miniAppEditor: {
-    predictNextEdit: (sessionId: string, request: MiniAppEditPredictionRequest, signal?: AbortSignal) => Promise<MiniAppEditPredictionResult>;
-    predictionEnabled: () => boolean;
-    subscribe: (listener: () => void) => (() => void);
-};
-```
-
 ### miniAppExternal
 
 ```ts
@@ -18113,7 +15189,6 @@ export declare const miniAppExternal: {
 ```ts
 export declare const miniAppFiles: {
     announceReloaded: (paths: readonly string[]) => void;
-    bindingsFromFiles: (files: readonly File[]) => Promise<MessageBindingDraft[]>;
     download: (path: string, filename: string) => Promise<void>;
     droppedPaths: (files: readonly File[]) => Promise<null | {
         isDir: boolean;
@@ -18122,25 +15197,16 @@ export declare const miniAppFiles: {
     pickFiles: (options?: {
         extensions?: readonly string[];
     }) => Promise<string[]>;
-    read: (sessionId: string, path: string, options?: {
+    read: (projectId: string, path: string, options?: {
         full?: boolean;
         knownHash?: string;
         signal?: AbortSignal;
     }) => Promise<MiniAppFileContent>;
     saveBlob: (filename: string, blob: Blob) => Promise<void>;
-    watchWorkspace: (sessionId: string, listener: (change: MiniAppWorkspaceChange) => void, options?: {
+    watchWorkspace: (projectId: string, listener: (change: MiniAppWorkspaceChange) => void, options?: {
         onLive?: (live: boolean) => void;
         windowMs?: number;
     }) => (() => void);
-};
-```
-
-### miniAppNavigation
-
-```ts
-export declare const miniAppNavigation: {
-    openBinding: (binding: MessageContextBindingDraft, sessionId: null | string) => Promise<boolean>;
-    revealSession: (sessionId: string, projectId?: string) => void;
 };
 ```
 
@@ -18169,14 +15235,6 @@ export declare const miniAppRealtime: {
 };
 ```
 
-### miniAppResources
-
-```ts
-export declare const miniAppResources: {
-    browse: (partial: string, sessionId?: null | string) => Promise<MiniAppResourceBrowseResult>;
-};
-```
-
 ### miniAppSecrets
 
 ```ts
@@ -18189,39 +15247,23 @@ export declare const miniAppSecrets: {
 };
 ```
 
-### miniAppSessions
-
-```ts
-export declare const miniAppSessions: {
-    importConversation: (input: MiniAppConversationImport) => Promise<{
-        id: string;
-        projectId: string;
-    }>;
-    interact: (requestId: string, action: string, payload: Record<string, unknown>) => Promise<void>;
-    list: () => readonly MiniAppSession[];
-    openTranscript: (input: MiniAppTranscriptInput) => void;
-    stop: (sessionId: string) => Promise<void>;
-    subscribe: (listener: () => void) => (() => void);
-};
-```
-
 ### miniAppTerminal
 
 ```ts
 export declare const miniAppTerminal: {
     openJob: (request: {
-        sessionId: string;
+        projectId: string;
         terminalId: string;
         title?: string;
     }) => void;
-    openPanel: (sessionId: string) => void;
+    openPanel: (projectId: string) => void;
     paste: (request: {
         command: string;
-        sessionId: string;
+        projectId: string;
     }) => void;
     spawnCommand: (request: {
         command: string;
-        sessionId: string;
+        projectId: string;
         title?: string;
     }) => Promise<{
         terminalId: string;
@@ -18234,14 +15276,13 @@ export declare const miniAppTerminal: {
 ```ts
 export declare const miniAppWorkspace: {
     closeWorkItems: (prefix: string, options?: {
-        everyChat?: boolean;
-        session?: string;
+        everyProject?: boolean;
+        project?: string;
     }) => void;
     focusWorkItem: (id: string) => void;
     getSnapshot: () => MiniAppWorkspaceSnapshot;
     openDiff: (request: MiniAppOpenDiffRequest) => void;
     openFile: (request: MiniAppOpenFileRequest) => void;
-    openPreview: (request: MiniAppOpenPreviewRequest) => Promise<void>;
     openSidebarSection: (sectionId: null | string) => void;
     openWorkItem: (request: MiniAppWorkItemRequest) => void;
     subscribe: (listener: () => void) => (() => void);
@@ -18262,24 +15303,6 @@ export declare function useDebounced<T>(value: T, delay: number): T;
 export declare function useLatest<T>(value: T): RefObject<T>;
 ```
 
-### useMiniAppEditPredictionEnabled
-
-```ts
-export declare function useMiniAppEditPredictionEnabled(): boolean;
-```
-
-### useMiniAppSessions
-
-```ts
-export declare function useMiniAppSessions(): readonly MiniAppSession[];
-```
-
-### useMiniAppTextInputCompletion
-
-```ts
-export declare function useMiniAppTextInputCompletion(input: MiniAppTextInputCompletionInput): MiniAppTextInputCompletion;
-```
-
 ### useMiniAppWorkspace
 
 ```ts
@@ -18289,7 +15312,7 @@ export declare function useMiniAppWorkspace(): MiniAppWorkspaceSnapshot;
 ### useMiniAppWorkspaceChanges
 
 ```ts
-export declare function useMiniAppWorkspaceChanges(sessionId: null | string, onChange: (change: MiniAppWorkspaceChange) => void, options?: {
+export declare function useMiniAppWorkspaceChanges(projectId: null | string, onChange: (change: MiniAppWorkspaceChange) => void, options?: {
     enabled?: boolean;
     windowMs?: number;
 }): boolean | null;
@@ -18388,107 +15411,6 @@ export type SegmentedRadioSize = 'lg' | 'sm';
 
 ```ts
 export type SegmentedVariant = 'ghost' | 'muted' | 'outlined' | 'raised';
-```
-
-## module @localixai/mini-app-sdk/ui/session-activity
-
-### SessionActivity
-
-```ts
-export interface SessionActivity {
-    activity?: string;
-    turnCount?: number;
-    toolCount?: number;
-}
-```
-
-### allSessionActivityVersion
-
-```ts
-export declare function allSessionActivityVersion(): number;
-```
-
-### applySessionActivity
-
-```ts
-export declare function applySessionActivity(sessionId: string, next: SessionActivity): void;
-```
-
-### clearSessionActivity
-
-```ts
-export declare function clearSessionActivity(sessionId: string): void;
-```
-
-### getSessionActivity
-
-```ts
-export declare function getSessionActivity(sessionId: null | string | undefined): SessionActivity;
-```
-
-### retainSessionActivity
-
-```ts
-export declare function retainSessionActivity(roster: readonly {
-    id: string;
-}[]): void;
-```
-
-### subscribeAllSessionActivity
-
-```ts
-export declare function subscribeAllSessionActivity(listener: () => void): () => void;
-```
-
-### subscribeSessionActivity
-
-```ts
-export declare function subscribeSessionActivity(sessionId: string, listener: () => void): () => void;
-```
-
-### useSessionActivity
-
-```ts
-export declare function useSessionActivity(sessionId: null | string | undefined): SessionActivity;
-```
-
-## module @localixai/mini-app-sdk/ui/session-game
-
-### sessionGameUi
-
-```ts
-export declare function sessionGameUi(game: {
-    Icon: IconComponent;
-    Workspace: ComponentType<{
-        active: boolean;
-        publishMessageContext: PublishMessageContext;
-    }>;
-    agentContext: WorkItemAgentContext;
-    keywords: string[];
-    kind: string;
-    label: string;
-    loading: ReactNode;
-    miniApp: string;
-    sessionOf: (uri: string) => null | string | undefined;
-    title: string;
-}): (host: MiniAppUiHost) => void;
-```
-
-## module @localixai/mini-app-sdk/ui/session-tree
-
-### SessionTreeNode
-
-```ts
-export interface SessionTreeNode {
-    id: string;
-    parentSessionId?: null | string;
-}
-```
-
-### buildSessionChain
-
-```ts
-export declare function buildSessionChain<T extends SessionTreeNode>(active: T | null | undefined, all: readonly T[]): T[];
 ```
 
 ## module @localixai/mini-app-sdk/ui/shared-resource
@@ -18618,7 +15540,7 @@ export declare function saveString(key: string, value: null | string, storage?: 
 ### StoreScope
 
 ```ts
-export type StoreScope = Pick<StoreFrame, 'miniApp' | 'sessionId'>;
+export type StoreScope = Pick<StoreFrame, 'miniApp' | 'projectId'>;
 ```
 
 ### storeFeed
@@ -18627,7 +15549,7 @@ export type StoreScope = Pick<StoreFrame, 'miniApp' | 'sessionId'>;
 export declare const storeFeed: import("./realtime-feed").RealtimeFeed<StoreScope, {
     live?: boolean | undefined;
     miniApp: string;
-    sessionId: null | string;
+    projectId: null | string;
 }>;
 ```
 
@@ -18651,7 +15573,7 @@ export declare const STORE_BACKSTOP_POLL_MS: null;
 export declare const storeFeed: import("./realtime-feed").RealtimeFeed<StoreScope, {
     live?: boolean | undefined;
     miniApp: string;
-    sessionId: null | string;
+    projectId: null | string;
 }>;
 ```
 
@@ -18661,7 +15583,7 @@ export declare const storeFeed: import("./realtime-feed").RealtimeFeed<StoreScop
 export declare function useStoreSnapshot<T>(options: Parameters<typeof usePolledSnapshot<T>>[0] & {
     backstopMs?: null | number;
     miniApp: string;
-    sessionId: null | string;
+    projectId: null | string;
 }): PolledSnapshot<T> & {
     live: boolean;
 };
@@ -19092,667 +16014,35 @@ export declare function useVisiblePolling({ enabled, intervalMs, onTick, refresh
 export declare function useWorkItemVisible(): boolean;
 ```
 
-## module @localixai/mini-app-sdk/ui/work-item-session
+## module @localixai/mini-app-sdk/ui/work-item-project
 
-### WorkItemSessionProvider
+### WorkItemProjectProvider
 
 ```ts
-export declare function WorkItemSessionProvider({ sessionId, children, }: {
+export declare function WorkItemProjectProvider({ projectId, children, }: {
     children: ReactNode;
-    sessionId: null | string;
+    projectId: null | string;
 }): import("react").JSX.Element;
 ```
 
-### useWorkItemSessionId
+### useWorkItemProjectId
 
 ```ts
-export declare function useWorkItemSessionId(): null | string;
+export declare function useWorkItemProjectId(): null | string;
 ```
 
 ## Types the modules name
 
-### @localixai/agent/dist/agents/human-in-loop.d.ts#HumanInLoopPendingRequest
-
-```ts
-export interface HumanInLoopPendingRequest<TRequest extends HumanInLoopRequestBase = HumanInLoopRequestBase, TResponse extends HumanInLoopResponseBase = HumanInLoopResponseBase> {
-    request: TRequest;
-    resolve(response: TResponse): void;
-    reject(error: Error): void;
-}
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#HumanInLoopRecord
-
-```ts
-export interface HumanInLoopRecord<TRequest extends HumanInLoopRequestBase = HumanInLoopRequestBase, TResponse extends HumanInLoopResponseBase = HumanInLoopResponseBase> {
-    request: TRequest;
-    status: HumanInLoopRecordStatus;
-    response?: TResponse;
-    errorMessage?: string;
-    createdAt: number;
-    updatedAt: number;
-}
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#HumanInLoopRecordStatus
-
-```ts
-export type HumanInLoopRecordStatus = 'aborted' | 'dismissed' | 'expired' | 'pending' | 'rejected' | 'responded';
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#HumanInLoopRequestBase
-
-```ts
-export interface HumanInLoopRequestBase<TKind extends HumanInLoopRequestKind = HumanInLoopRequestKind, TPayload = unknown> {
-    id: string;
-    kind: TKind;
-    title?: string;
-    payload: TPayload;
-    createdAt: number;
-    expiresAt?: number;
-}
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#HumanInLoopRequestKind
-
-```ts
-export type HumanInLoopRequestKind = 'ask' | (string & {});
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#HumanInLoopResponseBase
-
-```ts
-export interface HumanInLoopResponseBase<TKind extends HumanInLoopRequestKind = HumanInLoopRequestKind, TPayload = unknown> {
-    requestId: string;
-    kind: TKind;
-    payload: TPayload;
-    respondedAt: number;
-}
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#TKind
-
-```ts
-TKind;
-HumanInLoopRequestKind = HumanInLoopRequestKind;
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#TPayload
-
-```ts
-TPayload = unknown;
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#TRequest
-
-```ts
-TRequest;
-HumanInLoopRequestBase = HumanInLoopRequestBase;
-```
-
-### @localixai/agent/dist/agents/human-in-loop.d.ts#TResponse
-
-```ts
-TResponse;
-HumanInLoopResponseBase = HumanInLoopResponseBase;
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#AgentItem
-
-```ts
-export type AgentItem = NarrativeItem | ToolBackedItem;
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#AgentItemBase
-
-```ts
-interface AgentItemBase {
-    id: string;
-    status: AgentItemStatus;
-    turnIndex?: number;
-    contentIndex?: number;
-    api?: string;
-    provider?: string;
-    model?: string;
-    providerThinkingLevel?: string;
-    startedAt?: number;
-    completedAt?: number;
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#AgentItemStatus
-
-```ts
-export type AgentItemStatus = 'aborted' | 'completed' | 'failed' | 'pending' | 'running';
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#CommandItem
-
-```ts
-export interface CommandItem extends ToolBackedBase {
-    type: 'command';
-    command: string;
-    cwd?: string;
-    output?: string;
-    exitCode?: number;
-    durationMs?: number;
-    terminalId?: string;
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#CommandJobStatus
-
-```ts
-export type CommandJobStatus = 'completed' | 'failed' | 'killed' | 'lost' | 'running' | 'timeout';
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#FileChange
-
-```ts
-export interface FileChange {
-    path: string;
-    kind: FileChangeKind;
-    diff?: string;
-    failed?: boolean;
-    failReason?: string;
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#FileChangeItem
-
-```ts
-export interface FileChangeItem extends ToolBackedBase {
-    type: 'file_change';
-    changes: FileChange[];
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#FileChangeKind
-
-```ts
-export type FileChangeKind = 'add' | 'delete' | 'modify' | 'rename';
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#McpCallItem
-
-```ts
-export interface McpCallItem extends ToolBackedBase {
-    type: 'mcp_call';
-    server: string;
-    tool: string;
-    result?: unknown;
-    durationMs?: number;
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#NarrativeItem
-
-```ts
-export type NarrativeItem = ReasoningItem | TextItem;
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#ReasoningItem
-
-```ts
-export interface ReasoningItem extends AgentItemBase {
-    type: 'reasoning';
-    text: string;
-    thinkingSignature?: string;
-    redacted?: boolean;
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#TextItem
-
-```ts
-export interface TextItem extends AgentItemBase {
-    type: 'text';
-    text: string;
-    textSignature?: string;
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#ToolBackedBase
-
-```ts
-interface ToolBackedBase extends AgentItemBase {
-    toolCallId: string;
-    name: string;
-    input?: unknown;
-    thoughtSignature?: string;
-    resultText?: string;
-    sources?: AgentSource[];
-    attachments?: ToolImageAttachment[];
-    isBackground?: boolean;
-    jobStatus?: CommandJobStatus;
-    errorText?: string;
-    error?: ToolErrorPayload;
-    supersedeKey?: string;
-    gate?: ToolGateProvenance;
-    standalone?: boolean;
-    presentation?: AgentToolPresentation;
-    actions?: ToolActionDescriptor[];
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#ToolCallItem
-
-```ts
-export interface ToolCallItem extends ToolBackedBase {
-    type: 'tool_call';
-    output?: unknown;
-    activeVerb: string;
-}
-```
-
-### @localixai/agent/dist/agents/item-model.d.ts#ToolImageAttachment
-
-```ts
-export type ToolImageAttachment = Extract<MessageAttachment, {
-    kind: 'image';
-}>;
-```
-
-### @localixai/agent/dist/agents/sources.d.ts#AgentSource
-
-```ts
-export interface AgentSource {
-    id: string;
-    kind: string;
-    title: string;
-    uri: string;
-    role: 'cited' | 'consulted' | 'discovered';
-    status: 'available' | 'failed';
-    provider?: string;
-    snippet?: string;
-    retrievedAt?: string;
-    metadata?: Record<string, boolean | number | string>;
-}
-```
-
-### @localixai/agent/dist/agents/tool-actions.d.ts#AsyncToolRegistry
-
-```ts
-export interface AsyncToolRegistry {
-    registerActions(toolCallId: string, actions: Record<string, ToolAction>, options?: {
-        jobId?: string;
-        kind?: 'monitor' | 'promoted';
-        label?: string;
-        notify?: boolean;
-    }): () => void;
-    getActions(toolCallId: string): Record<string, ToolAction> | undefined;
-    getBackgroundJobId?(toolCallId: string): string | undefined;
-    setBackgroundJobTerminalId?(toolCallId: string, terminalId: string): void;
-    emitBackground(toolCallId: string, output: string, opts?: {
-        details?: Record<string, unknown>;
-        done?: boolean;
-        exitCode?: number;
-        jobStatus?: string;
-        notify?: boolean;
-        stop?: {
-            by: 'agent' | 'person' | 'timeout';
-            timeoutSecs?: number;
-        };
-        wallTimeMs?: number;
-    }): void;
-    countBackgroundJobs?(): number;
-    abortSession?(): void;
-}
-```
-
-### @localixai/agent/dist/agents/tool-actions.d.ts#ToolAction
-
-```ts
-export interface ToolAction {
-    label: string;
-    icon?: string;
-    enabled?: boolean;
-    tone?: 'danger' | 'neutral';
-    execute(payload?: unknown): void;
-}
-```
-
-### @localixai/agent/dist/agents/tool-actions.d.ts#ToolActionDescriptor
-
-```ts
-export interface ToolActionDescriptor {
-    toolCallId: string;
-    action: string;
-    label: string;
-    icon?: string;
-    enabled?: boolean;
-    tone?: 'danger' | 'neutral';
-}
-```
-
-### @localixai/agent/dist/agents/tool-call-hooks.d.ts#ToolGateProvenance
-
-```ts
-export interface ToolGateProvenance {
-    decision: 'rule-allow' | 'session-grant' | 'user-approved';
-    detail?: string;
-}
-```
-
-### @localixai/agent/dist/agents/tool-definition.d.ts#AgentToolBehaviorHints
-
-```ts
-export interface AgentToolBehaviorHints {
-    readOnlyHint?: boolean;
-    destructiveHint?: boolean;
-    idempotentHint?: boolean;
-    openWorldHint?: boolean;
-}
-```
-
-### @localixai/agent/dist/agents/tool-definition.d.ts#AgentToolPresentation
-
-```ts
-export interface AgentToolPresentation {
-    transcript?: 'content' | 'hidden' | 'tool';
-    sealed?: AgentToolSealing;
-}
-```
-
-### @localixai/agent/dist/agents/tool-definition.d.ts#TDetails
+### @localixai/mini-app-sdk/dist/backend/agent-tool.d.ts#TDetails
 
 ```ts
 TDetails = unknown;
 ```
 
-### @localixai/agent/dist/agents/tool-definition.d.ts#TInput
+### @localixai/mini-app-sdk/dist/backend/agent-tool.d.ts#TInput
 
 ```ts
 TInput = unknown;
-```
-
-### @localixai/agent/dist/agents/tool-execution-context.d.ts#ToolSessionContext
-
-```ts
-export interface ToolSessionContext {
-    id: string;
-    scratchDir: string;
-    agent?: {
-        agentId: string;
-        name: string;
-    };
-    emitCommand?(miniApp: string, channel: string, payload: unknown): void;
-    emitCommandWithReply?(miniApp: string, channel: string, payload: unknown, timeoutMs?: number): Promise<ToolCommandReplyOutcome>;
-}
-```
-
-### @localixai/agent/dist/agents/tool-exposure.d.ts#ExposureLevel
-
-```ts
-export type ExposureLevel = 'default' | 'never' | 'opt-in';
-```
-
-### @localixai/agent/dist/agents/tool-exposure.d.ts#RunShape
-
-```ts
-export type RunShape = 'automation' | 'chat' | 'subagent';
-```
-
-### @localixai/agent/dist/agents/tool-exposure.d.ts#ToolExposure
-
-```ts
-export type ToolExposure = Readonly<Record<RunShape, ExposureLevel>>;
-```
-
-### @localixai/agent/dist/agents/tool-guards.d.ts#GuardVerdict
-
-```ts
-export type GuardVerdict<TDetails = unknown> = undefined | {
-    block: true;
-    result: AgentToolResult<TDetails>;
-};
-```
-
-### @localixai/agent/dist/agents/tool-guards.d.ts#TDetails
-
-```ts
-TDetails = unknown;
-```
-
-### @localixai/agent/dist/agents/tool-guards.d.ts#TInput
-
-```ts
-TInput = unknown;
-```
-
-### @localixai/agent/dist/agents/tool-guards.d.ts#ToolGuardContext
-
-```ts
-export interface ToolGuardContext<TInput = unknown> {
-    toolCallId: string;
-    input: TInput;
-    signal?: AbortSignal;
-}
-```
-
-### @localixai/agent/dist/agents/tool-guards.d.ts#ToolStreamGuard
-
-```ts
-export interface ToolStreamGuard<TDetails = unknown> {
-    requiredFields: string[];
-    evaluate(partialInput: Record<string, unknown>): GuardVerdict<TDetails> | Promise<GuardVerdict<TDetails>>;
-}
-```
-
-### @localixai/agent/dist/agents/tool-result.d.ts#AgentToolUpdateCallback
-
-```ts
-export type AgentToolUpdateCallback<TDetails = unknown> = (details: Partial<TDetails>) => void;
-```
-
-### @localixai/agent/dist/agents/tool-result.d.ts#TDetails
-
-```ts
-TDetails = unknown;
-```
-
-### @localixai/agent/dist/agents/tool-tags.d.ts#ToolRole
-
-```ts
-export type ToolRole = 'task-board';
-```
-
-### @localixai/agent/dist/agents/toolset.d.ts#TDetails
-
-```ts
-TDetails = unknown;
-```
-
-### @localixai/agent/dist/agents/toolset.d.ts#TInput
-
-```ts
-TInput = unknown;
-```
-
-### @localixai/agent/dist/chat.d.ts#MessageAttachment
-
-```ts
-export type MessageAttachment = {
-    contextRef?: boolean;
-    kind: 'text';
-    lineCount?: number;
-    name: string;
-    path?: string;
-    size: number;
-    spilled?: boolean;
-    text: string;
-} | {
-    data?: string;
-    durationMs?: number;
-    kind: 'audio';
-    mediaId?: string;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    data?: string;
-    kind: 'file';
-    mediaId?: string;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    data?: string;
-    kind: 'image';
-    mediaId?: string;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    data?: string;
-    kind: 'video';
-    mediaId?: string;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    kind: 'path';
-    mediaType: string;
-    name: string;
-    path: string;
-    size: number;
-};
-```
-
-### @localixai/agent/dist/chat.d.ts#MessageBinding
-
-```ts
-export type MessageBinding = MessageAttachment | MessageContextBinding | MessageInvocationBinding;
-```
-
-### @localixai/agent/dist/chat.d.ts#MessageBindingContribution
-
-```ts
-export interface MessageBindingContribution {
-    id: string;
-    providerId: string;
-    providerVersion: string;
-    scope: 'document' | 'global' | 'project' | 'session';
-    kind: string;
-    content: string;
-    revision?: string;
-    sensitivity: 'forbidden' | 'project' | 'public' | 'sensitive';
-}
-```
-
-### @localixai/agent/dist/chat.d.ts#MessageBindingSource
-
-```ts
-export type MessageBindingSource = 'active-tab' | 'drag' | 'mention' | 'mini-app' | 'slash' | 'system' | 'upload';
-```
-
-### @localixai/agent/dist/chat.d.ts#MessageBindingStatus
-
-```ts
-export type MessageBindingStatus = 'aborted' | 'deadline_exceeded' | 'denied' | 'empty' | 'error' | 'out_of_scope' | 'pending' | 'resolved' | 'timeout' | 'unsupported';
-```
-
-### @localixai/agent/dist/chat.d.ts#MessageContextBinding
-
-```ts
-export interface MessageContextBinding {
-    kind: 'context';
-    id: string;
-    source: MessageBindingSource;
-    assets?: MessageAttachment[];
-    miniApp?: string;
-    target: {
-        attributes?: Record<string, boolean | number | string>;
-        kind: string;
-        label: string;
-        token: string;
-        uri?: string;
-    };
-    resolution: {
-        capturedAt?: string;
-        contributions: MessageBindingContribution[];
-        status: MessageBindingStatus;
-    };
-}
-```
-
-### @localixai/agent/dist/chat.d.ts#MessageInvocationBinding
-
-```ts
-export interface MessageInvocationBinding {
-    kind: 'invocation';
-    id: string;
-    source: 'plugin' | 'slash' | 'system';
-    invocation: {
-        arguments?: string;
-        kind: 'plugin-command' | 'skill' | 'workflow' | (string & {});
-        lifetime: 'session' | 'turn';
-        name: string;
-    };
-    presentation: {
-        label: string;
-        token?: string;
-    };
-    instruction?: string;
-}
-```
-
-### @localixai/agent/dist/chat.d.ts#ToolErrorKind
-
-```ts
-export type ToolErrorKind = 'aborted' | 'blocked' | 'dismissed' | 'execution' | 'not_found' | 'provider' | 'timeout' | 'validation' | (string & {});
-```
-
-### @localixai/agent/dist/chat.d.ts#ToolErrorPayload
-
-```ts
-export interface ToolErrorPayload {
-    kind: ToolErrorKind;
-    message: string;
-    userMessage: string;
-    code?: string;
-    retryable?: boolean;
-    fatal?: boolean;
-    personMessage?: string;
-    refusal?: 'automatic' | 'human';
-}
-```
-
-### @localixai/agent/dist/types.d.ts#FileContent
-
-```ts
-export interface FileContent {
-    type: 'file';
-    mediaType: string;
-    data: string;
-    filename?: string;
-}
-```
-
-### @localixai/agent/dist/types.d.ts#ImageContent
-
-```ts
-export interface ImageContent {
-    type: 'image';
-    mediaType: 'image/gif' | 'image/jpeg' | 'image/png' | 'image/webp';
-    data: string;
-}
-```
-
-### @localixai/agent/dist/types.d.ts#ReasoningEffort
-
-```ts
-export type ReasoningEffort = 'high' | 'low' | 'max' | 'medium' | 'minimal' | 'off' | 'xhigh';
-```
-
-### @localixai/agent/dist/types.d.ts#TextContent
-
-```ts
-export interface TextContent {
-    type: 'text';
-    text: string;
-    textSignature?: string;
-}
 ```
 
 ### @localixai/mini-app-sdk/dist/backend/app.d.ts#S
@@ -19859,19 +16149,6 @@ T_2;
 ```
 
 ### @localixai/mini-app-sdk/dist/backend/json-store.d.ts#T
-
-```ts
-T;
-```
-
-### @localixai/mini-app-sdk/dist/backend/judgment.d.ts#K
-
-```ts
-K;
-string;
-```
-
-### @localixai/mini-app-sdk/dist/backend/judgment.d.ts#T
 
 ```ts
 T;
@@ -20042,12 +16319,6 @@ type UserMutationKeys<T> = {
 }[keyof T];
 ```
 
-### @localixai/mini-app-sdk/dist/backend/resource-ref-contracts.d.ts#T
-
-```ts
-T;
-```
-
 ### @localixai/mini-app-sdk/dist/backend/route-validator.d.ts#E
 
 ```ts
@@ -20123,12 +16394,6 @@ G;
 
 ```ts
 V = G;
-```
-
-### @localixai/mini-app-sdk/dist/backend/turn-table.d.ts#A
-
-```ts
-A;
 ```
 
 ### @localixai/mini-app-sdk/dist/backend/turn-table.d.ts#G
@@ -20341,16 +16606,6 @@ type UiLocationRequiredKeys<T extends UiLocationParamSchema> = {
 }[keyof T];
 ```
 
-### @localixai/mini-app-sdk/dist/ui/message-bindings.d.ts#PublishedMessageContextBindingDraft
-
-```ts
-export type PublishedMessageContextBindingDraft = MessageContextBindingDraft & {
-    target: MessageContextBindingDraft['target'] & {
-        kind: 'resource' | 'snippet';
-    };
-};
-```
-
 ### @localixai/mini-app-sdk/dist/ui/notifications.d.ts#MiniAppToastMethod
 
 ```ts
@@ -20392,12 +16647,6 @@ T;
 
 ```ts
 T;
-```
-
-### @localixai/mini-app-sdk/dist/ui/runtime-completion-payloads.d.ts#TPayload
-
-```ts
-TPayload = unknown;
 ```
 
 ### @localixai/mini-app-sdk/dist/ui/runtime-hooks.d.ts#A
@@ -20442,13 +16691,6 @@ type SegmentedRadioAccessibleName = {
 ```ts
 T;
 string;
-```
-
-### @localixai/mini-app-sdk/dist/ui/session-tree.d.ts#T
-
-```ts
-T;
-SessionTreeNode;
 ```
 
 ### @localixai/mini-app-sdk/dist/ui/shared-resource.d.ts#T
@@ -20526,11 +16768,8 @@ export declare const editorialSchema: z.ZodObject<{
         items: z.ZodArray<z.ZodObject<{
             id: z.ZodString;
             kind: z.ZodEnum<{
-                "mcp-server": "mcp-server";
                 "mini-app": "mini-app";
-                agent: "agent";
                 plugin: "plugin";
-                skill: "skill";
             }>;
         }, z.core.$strip>>;
         style: z.ZodEnum<{
@@ -21283,7 +17522,7 @@ type CommentAnchor = {
 ```ts
 type CommentBatch = {
     files: readonly string[];
-    sessionId: string;
+    projectId: string;
     summary: string;
     title: string;
 };
@@ -21303,15 +17542,6 @@ type IconComponent = React.ComponentClass<{
 
 ```ts
 type MessageAttachment = {
-    contextRef?: boolean | undefined;
-    kind: "text";
-    lineCount?: number | undefined;
-    name: string;
-    path?: string | undefined;
-    size: number;
-    spilled?: boolean | undefined;
-    text: string;
-} | {
     data?: string | undefined;
     durationMs?: number | undefined;
     kind: "audio";
@@ -21346,80 +17576,35 @@ type MessageAttachment = {
     name: string;
     path: string;
     size: number;
-};
-```
-
-### kit/context-links.d.ts#MessageAttachment
-
-```ts
-type MessageAttachment = {
-    contextRef?: boolean | undefined;
+} | {
     kind: "text";
     lineCount?: number | undefined;
     name: string;
     path?: string | undefined;
     size: number;
-    spilled?: boolean | undefined;
     text: string;
-} | {
-    data?: string | undefined;
-    durationMs?: number | undefined;
-    kind: "audio";
-    mediaId?: string | undefined;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    data?: string | undefined;
-    kind: "file";
-    mediaId?: string | undefined;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    data?: string | undefined;
-    kind: "image";
-    mediaId?: string | undefined;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    data?: string | undefined;
-    kind: "video";
-    mediaId?: string | undefined;
-    mediaType: string;
-    name: string;
-    size: number;
-} | {
-    kind: "path";
-    mediaType: string;
-    name: string;
-    path: string;
-    size: number;
 };
 ```
 
-### kit/context-links.d.ts#MessageBindingTargetKind
+### kit/context-links.d.ts#LinkTarget
 
 ```ts
-type MessageBindingTargetKind = "call" | "file" | "message" | "project" | "resource" | "session" | "snippet" | "terminal";
+type LinkTarget = {
+    attributes?: Record<string, string> | undefined;
+    kind: "file" | "resource";
+    label: string;
+    token: string;
+    uri?: string | undefined;
+};
 ```
 
-### kit/context-links.d.ts#MessageContextBindingDraft
+### kit/context-links.d.ts#TextLink
 
 ```ts
-type MessageContextBindingDraft = {
-    assets?: MessageAttachment[] | undefined;
+type TextLink = {
     kind: "context";
-    miniApp?: string | undefined;
-    source: "active-tab" | "drag" | "mini-app";
-    target: {
-        attributes?: Record<string, boolean | number | string> | undefined;
-        kind: MessageBindingTargetKind;
-        label: string;
-        token: string;
-        uri?: string | undefined;
-    };
+    source: "drag";
+    target: LinkTarget;
 };
 ```
 
@@ -22337,198 +18522,303 @@ type TabMenuItem<T extends string = string> = {
 type TabStripVariant = "compact" | "primary" | "underline";
 ```
 
-### kit/testing-context-contract.d.ts#AutomaticContextProvider
+### kit/testing.d.ts#BufferEdit
 
 ```ts
-type AutomaticContextProvider = {
-    destinations: readonly ContextDestination[];
+type BufferEdit = any;
+```
+
+### kit/testing.d.ts#CodeLocation
+
+```ts
+type CodeLocation = any;
+```
+
+### kit/testing.d.ts#CodeReference
+
+```ts
+type CodeReference = any;
+```
+
+### kit/testing.d.ts#ComposerTarget
+
+```ts
+type ComposerTarget = (insert: ComposerInsert) => boolean;
+```
+
+### kit/testing.d.ts#DiffConflictActions
+
+```ts
+type DiffConflictActions = {
+    diskContent: string;
+    diskHash: string;
+    editPath: string;
+    edits: string;
+    projectId: string;
+};
+```
+
+### kit/testing.d.ts#DiffProvenanceRequest
+
+```ts
+type DiffProvenanceRequest = {
+    createdAt: string;
+    model?: string | undefined;
+    projectId: null | string;
+    rationale?: string | undefined;
+};
+```
+
+### kit/testing.d.ts#DirListing
+
+```ts
+type DirListing = any;
+```
+
+### kit/testing.d.ts#DraftPart
+
+```ts
+type DraftPart = any;
+```
+
+### kit/testing.d.ts#FileContentResponse
+
+```ts
+type FileContentResponse = any;
+```
+
+### kit/testing.d.ts#FileContentSearchResult
+
+```ts
+type FileContentSearchResult = any;
+```
+
+### kit/testing.d.ts#FileDeleteResponse
+
+```ts
+type FileDeleteResponse = any;
+```
+
+### kit/testing.d.ts#FileEntryResponse
+
+```ts
+type FileEntryResponse = any;
+```
+
+### kit/testing.d.ts#FileSearchMode
+
+```ts
+type FileSearchMode = any;
+```
+
+### kit/testing.d.ts#FileSearchResult
+
+```ts
+type FileSearchResult = any;
+```
+
+### kit/testing.d.ts#FileSearchType
+
+```ts
+type FileSearchType = any;
+```
+
+### kit/testing.d.ts#FileUndoResponse
+
+```ts
+type FileUndoResponse = any;
+```
+
+### kit/testing.d.ts#FileWriteResponse
+
+```ts
+type FileWriteResponse = any;
+```
+
+### kit/testing.d.ts#Handler
+
+```ts
+type Handler = (request: InspectorRequest) => void;
+```
+
+### kit/testing.d.ts#LspCodeAction
+
+```ts
+type LspCodeAction = any;
+```
+
+### kit/testing.d.ts#LspColorInfo
+
+```ts
+type LspColorInfo = any;
+```
+
+### kit/testing.d.ts#LspCompletionItem
+
+```ts
+type LspCompletionItem = any;
+```
+
+### kit/testing.d.ts#LspDocumentHighlight
+
+```ts
+type LspDocumentHighlight = any;
+```
+
+### kit/testing.d.ts#LspDocumentSymbol
+
+```ts
+type LspDocumentSymbol = any;
+```
+
+### kit/testing.d.ts#LspHoverInfo
+
+```ts
+type LspHoverInfo = any;
+```
+
+### kit/testing.d.ts#LspInlayHint
+
+```ts
+type LspInlayHint = any;
+```
+
+### kit/testing.d.ts#LspPosition
+
+```ts
+type LspPosition = any;
+```
+
+### kit/testing.d.ts#LspRange
+
+```ts
+type LspRange = any;
+```
+
+### kit/testing.d.ts#LspSignatureHelp
+
+```ts
+type LspSignatureHelp = any;
+```
+
+### kit/testing.d.ts#OpenDiffRequest
+
+```ts
+type OpenDiffRequest = {
+    conflict?: DiffConflictActions | undefined;
+    deleted?: boolean | undefined;
+    diff: string;
+    ephemeral?: boolean | undefined;
+    languagePath?: string | undefined;
+    multiFile?: boolean | undefined;
+    path: string;
+    projectId: string;
+    provenance?: DiffProvenanceRequest | undefined;
+    rootPath?: string | undefined;
+    staging?: unknown;
+    title?: string | undefined;
+    truncated?: boolean | undefined;
+};
+```
+
+### kit/testing.d.ts#OpenFileRequest
+
+```ts
+type OpenFileRequest = {
+    column?: number | undefined;
+    endColumn?: number | undefined;
+    endLine?: number | undefined;
+    ephemeral?: boolean | undefined;
+    line?: number | undefined;
+    openWith?: "builtin" | undefined;
+    path: string;
+    projectId: string;
+    replace?: boolean | undefined;
+};
+```
+
+### kit/testing.d.ts#OpenPreviewRequest
+
+```ts
+type OpenPreviewRequest = {
+    frameBlocked?: boolean | undefined;
+    previewId?: string | undefined;
+    projectId: string;
+    rootDir?: string | undefined;
+    servedFile?: string | undefined;
+    title?: string | undefined;
+    url: string;
+    version: number;
+};
+```
+
+### kit/testing.d.ts#OpenWorkItemRequest
+
+```ts
+type OpenWorkItemRequest = {
+    activate?: boolean | undefined;
+    ephemeral?: boolean | undefined;
     id: string;
-    provide: (req: AutomaticContextRequest, signal: AbortSignal) => Promise<ContextContribution[]>;
-    sensitivity: ContextSensitivity;
-    version: string;
+    payload?: Record<string, unknown> | undefined;
+    replace?: boolean | undefined;
+    scope: null | string;
+    title: string;
+    workKind: string;
 };
 ```
 
-### kit/testing-context-contract.d.ts#AutomaticContextRequest
+### kit/testing.d.ts#OpenedPreview
 
 ```ts
-type AutomaticContextRequest = {
-    cursor?: undefined | {
-        character: number;
-        line: number;
-    };
-    deadlineAtMs?: number | undefined;
-    destination: ContextDestination;
-    document?: undefined | {
-        content: string;
-        languageId: string;
-        revision: string;
-        uri: string;
-    };
-    editHistory?: undefined | {
-        before?: string[] | undefined;
-        endLine?: number | undefined;
-        lines: string[];
-        startLine?: number | undefined;
-    }[];
-    isolationId?: string | undefined;
-    maxBytes: number;
-    maxItems?: number | undefined;
-    maxTokens?: number | undefined;
-    projectId?: string | undefined;
-    selection?: undefined | {
-        end: {
-            character: number;
-            line: number;
-        };
-        start: {
-            character: number;
-            line: number;
-        };
-    };
-    sessionId?: string | undefined;
-    userId: string;
-    workspace?: undefined | {
-        excludedRelativePaths?: string[] | undefined;
-        isolationId?: string | undefined;
-        rootPath: string;
-    };
+type OpenedPreview = {
+    frameBlocked: boolean;
+    previewId: string;
+    rootDir?: string | undefined;
+    servedFile?: string | undefined;
+    title: string;
+    url: string;
+    version: number;
 };
 ```
 
-### kit/testing-context-contract.d.ts#ContextContribution
+### kit/testing.d.ts#RenamePrepare
 
 ```ts
-type ContextContribution = {
-    content: string;
+type RenamePrepare = any;
+```
+
+### kit/testing.d.ts#RenameResult
+
+```ts
+type RenameResult = any;
+```
+
+### kit/testing.d.ts#ResolvedPreviewEndpoint
+
+```ts
+type ResolvedPreviewEndpoint = {
+    injectUrl?: string | undefined;
+    previewId: string;
+    url: string;
+};
+```
+
+### kit/testing.d.ts#SystemToggleState
+
+```ts
+type SystemToggleState = {
+    available: boolean;
+    description?: string | undefined;
+    enabled: boolean;
     id: string;
-    kind: string;
-    priority: number;
-    providerId: string;
-    providerVersion: string;
-    range?: undefined | {
-        end: {
-            character: number;
-            line: number;
-        };
-        start: {
-            character: number;
-            line: number;
-        };
-    };
-    relevanceHints?: undefined | {
-        explicit?: boolean | undefined;
-        recency?: number | undefined;
-        symbols?: string[] | undefined;
-    };
-    revision?: string | undefined;
-    scope: ContextScope;
-    sensitivity: ContextSensitivity;
-    source?: undefined | {
-        path: string;
-    };
-    ttlMs?: number | undefined;
-    uri?: string | undefined;
+    title: string;
 };
 ```
 
-### kit/testing-context-contract.d.ts#ContextDestination
+### kit/testing.d.ts#WorkspaceSymbol
 
 ```ts
-type ContextDestination = "chat" | "edit-prediction" | "inline-completion" | "recommendation" | "subagent" | "title-generation";
-```
-
-### kit/testing-context-contract.d.ts#ContextEstimate
-
-```ts
-type ContextEstimate = {
-    bytes: number;
-    revision?: string | undefined;
-    tokens?: number | undefined;
-};
-```
-
-### kit/testing-context-contract.d.ts#ContextProviderContribution
-
-```ts
-type ContextProviderContribution = {
-    activation: "automatic" | "explicit";
-    defaultEnabled: boolean;
-    destinations: readonly ContextDestination[];
-    fallback?: boolean | undefined;
-    maxTokens: number;
-    provider: AutomaticContextProvider | ContextResolver;
-    sensitivity: ContextSensitivity;
-    timeoutMs: number;
-};
-```
-
-### kit/testing-context-contract.d.ts#ContextReference
-
-```ts
-type ContextReference = {
-    attributes?: Readonly<Record<string, boolean | number | string>> | undefined;
-    freshness: "resolve-at-send" | "snapshot";
-    id: string;
-    kind: string;
-    presentation: {
-        label: string;
-        token?: string | undefined;
-    };
-    scope: {
-        isolationId?: string | undefined;
-        projectId?: string | undefined;
-        sessionId?: string | undefined;
-        userId: string;
-    };
-    uri?: string | undefined;
-    version: 1;
-};
-```
-
-### kit/testing-context-contract.d.ts#ContextResolver
-
-```ts
-type ContextResolver = {
-    estimate: (ref: ContextReference, ctx: ResolveContext, signal: AbortSignal) => Promise<ContextEstimate>;
-    id: string;
-    resolve: (ref: ContextReference, ctx: ResolveContext, signal: AbortSignal) => Promise<ContextContribution[]>;
-    supports: (ref: ContextReference, destination: ContextDestination) => boolean;
-    version: string;
-};
-```
-
-### kit/testing-context-contract.d.ts#ContextScope
-
-```ts
-type ContextScope = "document" | "global" | "project" | "session";
-```
-
-### kit/testing-context-contract.d.ts#ContextSensitivity
-
-```ts
-type ContextSensitivity = "forbidden" | "project" | "public" | "sensitive";
-```
-
-### kit/testing-context-contract.d.ts#ResolveContext
-
-```ts
-type ResolveContext = {
-    deadlineAtMs?: number | undefined;
-    destination: ContextDestination;
-    isolationId?: string | undefined;
-    maxBytes: number;
-    maxItems?: number | undefined;
-    maxTokens?: number | undefined;
-    projectId?: string | undefined;
-    sessionId?: string | undefined;
-    userId: string;
-    workspace?: undefined | {
-        excludedRelativePaths?: string[] | undefined;
-        isolationId?: string | undefined;
-        rootPath: string;
-    };
-};
+type WorkspaceSymbol = any;
 ```
 
 ### kit/theme.d.ts#ResolvedTheme
@@ -22550,350 +18840,6 @@ type ThemeChangeOrigin = {
 
 ```ts
 type ThemeMode = "dark" | "light" | "system";
-```
-
-### kit/tool-card.d.ts#AgentItem
-
-```ts
-type AgentItem = NarrativeItem | ToolBackedItem;
-```
-
-### kit/tool-card.d.ts#AgentItemStatus
-
-```ts
-type AgentItemStatus = "aborted" | "completed" | "failed" | "pending" | "running";
-```
-
-### kit/tool-card.d.ts#AgentSource
-
-```ts
-type AgentSource = {
-    id: string;
-    kind: string;
-    metadata?: Record<string, boolean | number | string> | undefined;
-    provider?: string | undefined;
-    retrievedAt?: string | undefined;
-    role: "cited" | "consulted" | "discovered";
-    snippet?: string | undefined;
-    status: "available" | "failed";
-    title: string;
-    uri: string;
-};
-```
-
-### kit/tool-card.d.ts#AgentToolPresentation
-
-```ts
-type AgentToolPresentation = {
-    sealed?: AgentToolSealing | undefined;
-    transcript?: "content" | "hidden" | "tool" | undefined;
-};
-```
-
-### kit/tool-card.d.ts#AgentToolSealing
-
-```ts
-type AgentToolSealing = {
-    input?: readonly string[] | undefined;
-    result?: boolean | undefined;
-};
-```
-
-### kit/tool-card.d.ts#CommandItem
-
-```ts
-type CommandItem = {
-    actions?: ToolActionDescriptor[] | undefined;
-    api?: string | undefined;
-    attachments?: undefined | {
-        data?: string | undefined;
-        kind: "image";
-        mediaId?: string | undefined;
-        mediaType: string;
-        name: string;
-        size: number;
-    }[];
-    command: string;
-    completedAt?: number | undefined;
-    contentIndex?: number | undefined;
-    cwd?: string | undefined;
-    durationMs?: number | undefined;
-    error?: ToolErrorPayload | undefined;
-    errorText?: string | undefined;
-    exitCode?: number | undefined;
-    gate?: ToolGateProvenance | undefined;
-    id: string;
-    input?: unknown;
-    isBackground?: boolean | undefined;
-    jobStatus?: CommandJobStatus | undefined;
-    model?: string | undefined;
-    name: string;
-    output?: string | undefined;
-    presentation?: AgentToolPresentation | undefined;
-    provider?: string | undefined;
-    providerThinkingLevel?: string | undefined;
-    resultText?: string | undefined;
-    sources?: AgentSource[] | undefined;
-    standalone?: boolean | undefined;
-    startedAt?: number | undefined;
-    status: AgentItemStatus;
-    supersedeKey?: string | undefined;
-    terminalId?: string | undefined;
-    thoughtSignature?: string | undefined;
-    toolCallId: string;
-    turnIndex?: number | undefined;
-    type: "command";
-};
-```
-
-### kit/tool-card.d.ts#CommandJobStatus
-
-```ts
-type CommandJobStatus = "completed" | "failed" | "killed" | "lost" | "running" | "timeout";
-```
-
-### kit/tool-card.d.ts#FileChange
-
-```ts
-type FileChange = {
-    diff?: string | undefined;
-    failReason?: string | undefined;
-    failed?: boolean | undefined;
-    kind: FileChangeKind;
-    path: string;
-};
-```
-
-### kit/tool-card.d.ts#FileChangeItem
-
-```ts
-type FileChangeItem = {
-    actions?: ToolActionDescriptor[] | undefined;
-    api?: string | undefined;
-    attachments?: undefined | {
-        data?: string | undefined;
-        kind: "image";
-        mediaId?: string | undefined;
-        mediaType: string;
-        name: string;
-        size: number;
-    }[];
-    changes: FileChange[];
-    completedAt?: number | undefined;
-    contentIndex?: number | undefined;
-    error?: ToolErrorPayload | undefined;
-    errorText?: string | undefined;
-    gate?: ToolGateProvenance | undefined;
-    id: string;
-    input?: unknown;
-    isBackground?: boolean | undefined;
-    jobStatus?: CommandJobStatus | undefined;
-    model?: string | undefined;
-    name: string;
-    presentation?: AgentToolPresentation | undefined;
-    provider?: string | undefined;
-    providerThinkingLevel?: string | undefined;
-    resultText?: string | undefined;
-    sources?: AgentSource[] | undefined;
-    standalone?: boolean | undefined;
-    startedAt?: number | undefined;
-    status: AgentItemStatus;
-    supersedeKey?: string | undefined;
-    thoughtSignature?: string | undefined;
-    toolCallId: string;
-    turnIndex?: number | undefined;
-    type: "file_change";
-};
-```
-
-### kit/tool-card.d.ts#FileChangeKind
-
-```ts
-type FileChangeKind = "add" | "delete" | "modify" | "rename";
-```
-
-### kit/tool-card.d.ts#McpCallItem
-
-```ts
-type McpCallItem = {
-    actions?: ToolActionDescriptor[] | undefined;
-    api?: string | undefined;
-    attachments?: undefined | {
-        data?: string | undefined;
-        kind: "image";
-        mediaId?: string | undefined;
-        mediaType: string;
-        name: string;
-        size: number;
-    }[];
-    completedAt?: number | undefined;
-    contentIndex?: number | undefined;
-    durationMs?: number | undefined;
-    error?: ToolErrorPayload | undefined;
-    errorText?: string | undefined;
-    gate?: ToolGateProvenance | undefined;
-    id: string;
-    input?: unknown;
-    isBackground?: boolean | undefined;
-    jobStatus?: CommandJobStatus | undefined;
-    model?: string | undefined;
-    name: string;
-    presentation?: AgentToolPresentation | undefined;
-    provider?: string | undefined;
-    providerThinkingLevel?: string | undefined;
-    result?: unknown;
-    resultText?: string | undefined;
-    server: string;
-    sources?: AgentSource[] | undefined;
-    standalone?: boolean | undefined;
-    startedAt?: number | undefined;
-    status: AgentItemStatus;
-    supersedeKey?: string | undefined;
-    thoughtSignature?: string | undefined;
-    tool: string;
-    toolCallId: string;
-    turnIndex?: number | undefined;
-    type: "mcp_call";
-};
-```
-
-### kit/tool-card.d.ts#NarrativeItem
-
-```ts
-type NarrativeItem = ReasoningItem | TextItem;
-```
-
-### kit/tool-card.d.ts#ReasoningItem
-
-```ts
-type ReasoningItem = {
-    api?: string | undefined;
-    completedAt?: number | undefined;
-    contentIndex?: number | undefined;
-    id: string;
-    model?: string | undefined;
-    provider?: string | undefined;
-    providerThinkingLevel?: string | undefined;
-    redacted?: boolean | undefined;
-    startedAt?: number | undefined;
-    status: AgentItemStatus;
-    text: string;
-    thinkingSignature?: string | undefined;
-    turnIndex?: number | undefined;
-    type: "reasoning";
-};
-```
-
-### kit/tool-card.d.ts#TextItem
-
-```ts
-type TextItem = {
-    api?: string | undefined;
-    completedAt?: number | undefined;
-    contentIndex?: number | undefined;
-    id: string;
-    model?: string | undefined;
-    provider?: string | undefined;
-    providerThinkingLevel?: string | undefined;
-    startedAt?: number | undefined;
-    status: AgentItemStatus;
-    text: string;
-    textSignature?: string | undefined;
-    turnIndex?: number | undefined;
-    type: "text";
-};
-```
-
-### kit/tool-card.d.ts#ToolActionDescriptor
-
-```ts
-type ToolActionDescriptor = {
-    action: string;
-    enabled?: boolean | undefined;
-    icon?: string | undefined;
-    label: string;
-    tone?: "danger" | "neutral" | undefined;
-    toolCallId: string;
-};
-```
-
-### kit/tool-card.d.ts#ToolBackedItem
-
-```ts
-type ToolBackedItem = CommandItem | FileChangeItem | McpCallItem | ToolCallItem;
-```
-
-### kit/tool-card.d.ts#ToolCallItem
-
-```ts
-type ToolCallItem = {
-    actions?: ToolActionDescriptor[] | undefined;
-    activeVerb: string;
-    api?: string | undefined;
-    attachments?: undefined | {
-        data?: string | undefined;
-        kind: "image";
-        mediaId?: string | undefined;
-        mediaType: string;
-        name: string;
-        size: number;
-    }[];
-    completedAt?: number | undefined;
-    contentIndex?: number | undefined;
-    error?: ToolErrorPayload | undefined;
-    errorText?: string | undefined;
-    gate?: ToolGateProvenance | undefined;
-    id: string;
-    input?: unknown;
-    isBackground?: boolean | undefined;
-    jobStatus?: CommandJobStatus | undefined;
-    model?: string | undefined;
-    name: string;
-    output?: unknown;
-    presentation?: AgentToolPresentation | undefined;
-    provider?: string | undefined;
-    providerThinkingLevel?: string | undefined;
-    resultText?: string | undefined;
-    sources?: AgentSource[] | undefined;
-    standalone?: boolean | undefined;
-    startedAt?: number | undefined;
-    status: AgentItemStatus;
-    supersedeKey?: string | undefined;
-    thoughtSignature?: string | undefined;
-    toolCallId: string;
-    turnIndex?: number | undefined;
-    type: "tool_call";
-};
-```
-
-### kit/tool-card.d.ts#ToolErrorKind
-
-```ts
-type ToolErrorKind = "aborted" | "blocked" | "dismissed" | "execution" | "not_found" | "provider" | "timeout" | "validation" | (string & {});
-```
-
-### kit/tool-card.d.ts#ToolErrorPayload
-
-```ts
-type ToolErrorPayload = {
-    code?: string | undefined;
-    fatal?: boolean | undefined;
-    kind: ToolErrorKind;
-    message: string;
-    personMessage?: string | undefined;
-    refusal?: "automatic" | "human" | undefined;
-    retryable?: boolean | undefined;
-    userMessage: string;
-};
-```
-
-### kit/tool-card.d.ts#ToolGateProvenance
-
-```ts
-type ToolGateProvenance = {
-    decision: "rule-allow" | "session-grant" | "user-approved";
-    detail?: string | undefined;
-};
 ```
 
 ### kit/tooltip.d.ts#Boundary
@@ -22934,25 +18880,10 @@ type Typeahead = {
 ```ts
 type SettingsActions = {
     applyBackendProfile: (profile: {
-        agentSettings: null | {
-            agentModelChoices?: undefined | {
-                agentId: string;
-                effort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-                modelId?: string | undefined;
-                providerConnectionId?: null | string | undefined;
-            }[];
-            agentModelSettings?: undefined | {
-                agentId: string;
-                contextLimit?: "full" | number | undefined;
-                effort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-                maxTurns?: number | undefined;
-                modelId: string;
-                providerId: string;
-            }[];
+        editorSettings: null | {
             bracketPairColorization?: undefined | {
                 enabled: boolean;
             };
-            contextExclusions?: string[] | undefined;
             editorSave?: undefined | {
                 ensureFinalNewline?: boolean | undefined;
                 formatOnSave?: boolean | undefined;
@@ -22964,27 +18895,6 @@ type SettingsActions = {
             gitBlame?: undefined | {
                 enabled: boolean;
             };
-            maxTurns?: number | undefined;
-            modelRouting?: Partial<Record<"inlineCompletion" | "session" | "sessionRecap" | "titleGeneration", {
-                enabled?: boolean | undefined;
-                modelId?: string | undefined;
-                providerConnectionId?: string | undefined;
-                reasoningEffort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-                reasoningPreferences?: undefined | {
-                    effort: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh";
-                    modelId: string;
-                    providerId: string;
-                }[];
-            }>> | undefined;
-            outputStyle?: string | undefined;
-            research?: undefined | {
-                allowPrivate?: boolean | undefined;
-            };
-            schemaVersion?: 1 | undefined;
-            storage?: undefined | {
-                retentionDays?: number | undefined;
-            };
-            toolBudgetWarn?: number | undefined;
         };
         uiSettings: null | {
             codeFont?: "fira-code" | "fragment-mono" | "jetbrains-mono" | "system-mono" | undefined;
@@ -23009,25 +18919,10 @@ type SettingsActions = {
 type SettingsState = {
     _debounceTimer: Timeout | null;
     _pending: Partial<UserSettings>;
-    _pendingAgentSettingsPatch: {
-        agentModelChoices?: null | undefined | {
-            agentId: string;
-            effort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-            modelId?: string | undefined;
-            providerConnectionId?: null | string | undefined;
-        }[];
-        agentModelSettings?: null | undefined | {
-            agentId: string;
-            contextLimit?: "full" | number | undefined;
-            effort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-            maxTurns?: number | undefined;
-            modelId: string;
-            providerId: string;
-        }[];
+    _pendingEditorSettingsPatch: {
         bracketPairColorization?: null | undefined | {
             enabled: boolean;
         };
-        contextExclusions?: null | string[] | undefined;
         editorSave?: null | undefined | {
             ensureFinalNewline?: boolean | undefined;
             formatOnSave?: boolean | undefined;
@@ -23039,27 +18934,6 @@ type SettingsState = {
         gitBlame?: null | undefined | {
             enabled: boolean;
         };
-        maxTurns?: null | number | undefined;
-        modelRouting?: Partial<Record<"inlineCompletion" | "session" | "sessionRecap" | "titleGeneration", {
-            enabled?: boolean | undefined;
-            modelId?: string | undefined;
-            providerConnectionId?: string | undefined;
-            reasoningEffort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-            reasoningPreferences?: undefined | {
-                effort: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh";
-                modelId: string;
-                providerId: string;
-            }[];
-        }>> | null | undefined;
-        outputStyle?: null | string | undefined;
-        research?: null | undefined | {
-            allowPrivate?: boolean | undefined;
-        };
-        schemaVersion?: 1 | null | undefined;
-        storage?: null | undefined | {
-            retentionDays?: number | undefined;
-        };
-        toolBudgetWarn?: null | number | undefined;
     };
     _pendingUiSettingsPatch: {
         codeFont?: "fira-code" | "fragment-mono" | "jetbrains-mono" | "system-mono" | null | undefined;
@@ -23096,25 +18970,10 @@ type UseBoundStore<S = any> = any;
 
 ```ts
 type UserSettings = {
-    agentSettings: {
-        agentModelChoices?: undefined | {
-            agentId: string;
-            effort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-            modelId?: string | undefined;
-            providerConnectionId?: null | string | undefined;
-        }[];
-        agentModelSettings?: undefined | {
-            agentId: string;
-            contextLimit?: "full" | number | undefined;
-            effort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-            maxTurns?: number | undefined;
-            modelId: string;
-            providerId: string;
-        }[];
+    editorSettings: {
         bracketPairColorization?: undefined | {
             enabled: boolean;
         };
-        contextExclusions?: string[] | undefined;
         editorSave?: undefined | {
             ensureFinalNewline?: boolean | undefined;
             formatOnSave?: boolean | undefined;
@@ -23126,27 +18985,6 @@ type UserSettings = {
         gitBlame?: undefined | {
             enabled: boolean;
         };
-        maxTurns?: number | undefined;
-        modelRouting?: Partial<Record<"inlineCompletion" | "session" | "sessionRecap" | "titleGeneration", {
-            enabled?: boolean | undefined;
-            modelId?: string | undefined;
-            providerConnectionId?: string | undefined;
-            reasoningEffort?: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh" | undefined;
-            reasoningPreferences?: undefined | {
-                effort: "high" | "low" | "max" | "medium" | "minimal" | "off" | "xhigh";
-                modelId: string;
-                providerId: string;
-            }[];
-        }>> | undefined;
-        outputStyle?: string | undefined;
-        research?: undefined | {
-            allowPrivate?: boolean | undefined;
-        };
-        schemaVersion?: 1 | undefined;
-        storage?: undefined | {
-            retentionDays?: number | undefined;
-        };
-        toolBudgetWarn?: number | undefined;
     };
     uiSettings: {
         codeFont?: "fira-code" | "fragment-mono" | "jetbrains-mono" | "system-mono" | undefined;

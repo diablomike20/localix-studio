@@ -4,8 +4,8 @@ import publicNav from '../../../docs/public-nav.json' with { type: 'json' };
 // The docs are the repository's own, in docs/, and so is their table of contents:
 // docs/public-nav.json lists the pages the site publishes, by section and, in Features, by
 // category. This file only gives it the template's shape: a group for each section, and for each
-// category of a section that has them. A page's name is its path under docs/ (`features/agents`),
-// reached at /docs/features--agents.
+// category of a section that has them. A page's name is its path under docs/ (`features/workspace`),
+// reached at /docs/features--workspace.
 type Group = { title: string; blurb: string; pages: string[] };
 type Section = { title: string; blurb?: string; pages?: string[]; categories?: Group[] };
 
@@ -25,7 +25,6 @@ const docs: DocsConfig = {
   // Everything else under docs/ is read in the checkout or on GitHub.
   unlisted: {
     'README.md': 'the docs’ index on GitHub; the site makes its own at /docs',
-    'adr/': 'decision records, for the people who change Localix',
     'assets/': 'the captures’ own notes',
     'internals/': 'contributor notes; the public ones are listed under Contributors',
   },

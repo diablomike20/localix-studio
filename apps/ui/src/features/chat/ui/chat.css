@@ -1,0 +1,32 @@
+/*
+ * The shared chat's ui takes its colours and faces from `--vscode-*` variables (its tokens.css);
+ * here they are Studio's theme, so the chat follows Studio's light, dark and glass themes. Set on
+ * :root because the chat's `--lx-*` tokens are computed there.
+ * Its stylesheet styles only the chat (`.lx-app`), so it sits beside Studio's own unlayered.
+ */
+@import '@localix-code/ui/styles.css';
+
+:root {
+  --vscode-font-family: var(--font-sans);
+  --vscode-editor-font-family: var(--font-mono);
+  --vscode-sideBar-background: transparent;
+  --vscode-editor-background: transparent;
+  --vscode-foreground: var(--foreground);
+  --vscode-descriptionForeground: var(--muted-foreground);
+  --vscode-widget-border: var(--border);
+  --vscode-input-background: var(--card);
+  --vscode-input-foreground: var(--foreground);
+  --vscode-input-border: var(--border);
+  --vscode-editorWidget-background: var(--popover);
+  --vscode-editorWidget-foreground: var(--popover-foreground);
+  --vscode-editorWidget-border: var(--border);
+  --vscode-focusBorder: var(--ring);
+  --vscode-button-background: var(--primary);
+  --vscode-button-foreground: var(--primary-foreground);
+}
+
+.lx-studio-chat {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}

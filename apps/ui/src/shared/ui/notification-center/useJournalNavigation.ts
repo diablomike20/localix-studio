@@ -8,7 +8,7 @@ import {
   executeNotificationCommand,
   notificationCommandAvailable,
 } from '@/shared/lib/notifications/commandRegistry'
-import { originSession } from '@/shared/lib/notifications/origin'
+import { originProject } from '@/shared/lib/notifications/origin'
 import { recordClientFact } from '@/shared/lib/notifications/clientFacts'
 import { addEventTraceStep } from '@/shared/lib/notifications/trace'
 import type {
@@ -33,19 +33,16 @@ export function useJournalNavigation({
 }) {
   const nav = useRoutedNavigation()
   // The centre is not inside a conversation, so destinations resolve without one.
-  const navigation = useUiNavigation({ sessionId: null })
+  const navigation = useUiNavigation({ projectId: null })
 
   const openOrigin = useCallback(
     (origin: NotificationOrigin, entryId: string) => {
-      const target = originSession(origin)
-      if (!target) return
+      const projectId = originProject(origin)
+      if (!projectId) return
       markRead(entryId)
       onRequestClose()
       requestEventFocus(origin)
-      nav.goToSession(
-        target.sessionId,
-        target.projectId ? { project: target.projectId } : undefined,
-      )
+      nav.switchProject(projectId)
     },
     [markRead, nav, onRequestClose],
   )
@@ -58,7 +55,7 @@ export function useJournalNavigation({
   const runAction = useCallback(
     async (entry: NotificationEntry, action: NotificationAction) => {
       if (!notificationCommandAvailable(action)) return
-      const origin = action.target ?? entry.origin
+      const origin = entry.origin
       const traceId = `event-action:${entry.id}:${action.id}:${Date.now().toString(36)}`
       const step = (phase: 'started' | 'succeeded' | 'failed', errorType?: string) =>
         addEventTraceStep({
@@ -77,7 +74,6 @@ export function useJournalNavigation({
       step('started')
       try {
         if (action.kind === 'navigate') {
-          const target = action.target
           if (action.uri) {
             // The same resolver the transcript's recovery buttons use, so a recovery opens one
             // place whichever surface offered it. An unresolvable URI is a failed action, not a
@@ -86,12 +82,6 @@ export function useJournalNavigation({
             if (!navigateUi(action.uri, navigation)) {
               throw new Error(`Nothing can open ${action.uri} here`)
             }
-          } else if (target) {
-            onRequestClose()
-            nav.goToSession(
-              target.sessionId,
-              target.projectId ? { project: target.projectId } : undefined,
-            )
           } else openSource(entry)
         } else if (action.kind === 'invoke') {
           if (action.onClick) await action.onClick()
@@ -113,7 +103,7 @@ export function useJournalNavigation({
         })
       }
     },
-    [markRead, nav, navigation, onRequestClose, openSource],
+    [markRead, navigation, onRequestClose, openSource],
   )
 
   return { openOrigin, openSource, runAction }

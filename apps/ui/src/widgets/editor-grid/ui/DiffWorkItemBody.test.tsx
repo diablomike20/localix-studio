@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
 import type { WorkItem } from '@/shared/lib/workItem'
 import { DiffWorkItemBody } from './DiffWorkItemBody'
 
@@ -28,9 +28,9 @@ test('diff work-item header actions use managed hints without native titles', ()
 
   // As the grid renders a tab body: inside its chat's session provider.
   const html = renderToStaticMarkup(
-    <WorkItemSessionProvider sessionId="s1">
+    <WorkItemProjectProvider projectId="s1">
       <DiffWorkItemBody item={item} />
-    </WorkItemSessionProvider>,
+    </WorkItemProjectProvider>,
   )
   const disclosure = html.match(
     /<button[^>]*aria-label="Collapse src\/deep\/example\.ts\. 1 addition, 1 deletion"[^>]*>/,

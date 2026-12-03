@@ -3,7 +3,7 @@ import { Check, Copy, SquareTerminal, FileCode2 } from 'lucide-react'
 import { terminal as terminalBus } from '@/shared/lib/terminalBus'
 import { codeSnippet, useCodeSnippetAvailable, snippetExtFor } from '@/shared/lib/codeSnippetBus'
 import { useCopied } from '@localixai/mini-app-sdk/ui/interactions'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { ContributedActions } from '../ContributedActions'
 import { IconButton } from '@localixai/kit/icon-button'
 import { WorkbenchToolbar, WorkbenchToolbarSection } from '@localixai/kit/workbench-toolbar'
@@ -110,18 +110,18 @@ export const CodeBlock = memo(function CodeBlock({
   // Both actions act on the chat this block belongs to (the transcript or tab rendering it): a
   // command pasted into whichever terminal was last active landed in another chat's shell, in
   // another chat's directory. Outside a chat neither action exists, so neither button renders.
-  const sessionId = useWorkItemSessionId()
+  const projectId = useWorkItemProjectId()
 
   // Shell snippets get a "Run" action that pastes the command into the inspector
   // terminal (no trailing newline — the user reviews on the prompt and hits Enter).
   const isShell =
-    sessionId !== null &&
+    projectId !== null &&
     Boolean(language) &&
     /^(bash|sh|shell|zsh|console|shellscript)$/i.test(language!)
   const handleRun = useCallback(() => {
     // The bus strips the trailing newline (no auto-execute).
-    if (sessionId) terminalBus.run({ sessionId, command: normalizedCode })
-  }, [sessionId, normalizedCode])
+    if (projectId) terminalBus.run({ projectId, command: normalizedCode })
+  }, [projectId, normalizedCode])
 
   // A code block whose language maps to a dedicated editor extension gets an "Open" action
   // that materializes it as a temp scratch file and opens it in the editor (e.g. a SQL block
@@ -129,11 +129,11 @@ export const CodeBlock = memo(function CodeBlock({
   // registered a handler (i.e. inside the workspace), so it's never a dead button in docs.
   const snippetExt = snippetExtFor(language)
   const openerReady = useCodeSnippetAvailable()
-  const canOpenSnippet = Boolean(snippetExt) && openerReady && sessionId !== null
+  const canOpenSnippet = Boolean(snippetExt) && openerReady && projectId !== null
   const handleOpenSnippet = useCallback(() => {
-    if (snippetExt && sessionId)
-      codeSnippet.open({ sessionId, ext: snippetExt, code: normalizedCode })
-  }, [sessionId, snippetExt, normalizedCode])
+    if (snippetExt && projectId)
+      codeSnippet.open({ projectId, ext: snippetExt, code: normalizedCode })
+  }, [projectId, snippetExt, normalizedCode])
 
   return (
     <figure

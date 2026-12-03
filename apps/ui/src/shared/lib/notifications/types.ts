@@ -7,30 +7,17 @@ export type NotificationActionKind = 'navigate' | 'invoke' | 'callback'
 /** Serializable registry key; command ownership lives outside the Event Center UI. */
 export type NotificationCommand = string
 
-export interface SessionCoordinates {
-  sessionId: string
-  projectId: string | null
-}
-
-export interface SessionTarget extends SessionCoordinates {
-  kind: 'session'
-}
-
 /** Typed provenance. It is data, never reconstructed from display text. */
 export type NotificationOrigin =
-  | (SessionTarget & { label?: string })
-  | (SessionCoordinates & {
+  | { kind: 'project'; projectId: string; label?: string }
+  | {
       kind: 'resource'
+      projectId: string
       resourceKind: string
       resourceId: string
       label?: string
-    })
+    }
   | { kind: 'application'; label?: string }
-
-export interface NotificationTarget extends SessionTarget {
-  /** Lets the destination emphasize the pending interaction instead of merely opening the chat. */
-  focus?: 'interaction'
-}
 
 export type TraceAttributeValue = string | number | boolean | null
 
@@ -57,16 +44,12 @@ export interface NotificationAction {
   label: string
   kind: NotificationActionKind
   command?: NotificationCommand
-  target?: NotificationTarget
   /**
-   * A `localix://` destination for a `navigate` action that is not a conversation — a settings
-   * section, a sign-in. Recovery actions on conditions and failed runs carry one; without it the
-   * button had nothing to open and did nothing.
+   * The `localix://` destination of a `navigate` action: a settings section, the store.
    */
   uri?: string
+  /** What an `invoke` acts on (the mini app to retry installing). */
   requestId?: string
-  /** The run a `retry_run` command was offered for; Retry refuses once it is no longer the latest. */
-  runId?: string
   onClick?: () => void | Promise<void>
   available: boolean
   /**

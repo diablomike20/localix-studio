@@ -1,5 +1,3 @@
-import { makeAbortError } from '@localixai/agent'
-
 import { ApiError } from '../internal'
 import { emitRpcRequestEvent } from './observers'
 import { pendingRequests, release, settlePending } from './refcount'
@@ -13,20 +11,12 @@ import { retain } from './transport'
 
 const REQUEST_TIMEOUT_MS = 30_000
 
-// Cancellation is matched by NAME (`error.name === 'AbortError'`), never by class — so the
-// shape is minted by its owner, `makeAbortError` in @localixai/agent, rather than re-typed
-// here as a `DOMException` literal. That literal was an invisible coupling: the agent
-// loop's `classifyAgentError` decides cancel-vs-fatal off that exact string, nothing
-// type-checks it, and a drift on either side silently turns a user's Stop into a fatal
-// error. The owner returns a plain `Error`, which satisfies every consumer of these
-// rejections (all catch generically; no `instanceof DOMException` check exists anywhere).
+// Cancellation is matched by NAME (`error.name === 'AbortError'`), the platform's own abort shape.
 const ABORT_MESSAGE = 'Realtime request was aborted'
 
 const RPC_ATTRIBUTE_KEYS = [
-  'sessionId',
-  'toolCallId',
+  'projectId',
   'terminalId',
-  'requestId',
   'commandId',
   'miniAppName',
   'action',
@@ -63,7 +53,7 @@ export function request<T = unknown>(
   return new Promise<T>((resolve, reject) => {
     if (options?.signal?.aborted) {
       release()
-      reject(makeAbortError(ABORT_MESSAGE))
+      reject(new DOMException(ABORT_MESSAGE, 'AbortError'))
       return
     }
     const cancel = (error: unknown) => {
@@ -102,8 +92,12 @@ export function request<T = unknown>(
     const text = JSON.stringify({ ...payload, id })
     if (isOpen(conn.socket)) conn.socket.send(text)
     else conn.outbound.push(text)
-    options?.signal?.addEventListener('abort', () => cancel(makeAbortError(ABORT_MESSAGE)), {
-      once: true,
-    })
+    options?.signal?.addEventListener(
+      'abort',
+      () => cancel(new DOMException(ABORT_MESSAGE, 'AbortError')),
+      {
+        once: true,
+      },
+    )
   })
 }

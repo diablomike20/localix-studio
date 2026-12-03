@@ -1,10 +1,10 @@
 import { useState, type KeyboardEvent } from 'react'
+import { inlineFailure } from '@/shared/lib/notifications/inlineReport'
 import type { ConfigValue, ListingConfig } from '@localixai/store'
 import { Button } from '@localixai/kit/button'
 import { DIVIDED_LIST } from '@localixai/kit/divided-list'
 import { Field } from '@localixai/kit/field'
 import { isPrimaryModifier } from '@/shared/lib/keybindings'
-import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import {
   changedKeys,
   changesToSave,
@@ -62,7 +62,7 @@ export function ConfigForm({
       setRevision((current) => current + 1)
       setShown(false)
     } catch (error) {
-      setFailure(errorMessage(error, 'The settings could not be saved'))
+      setFailure(inlineFailure(error, 'The settings could not be saved'))
     } finally {
       setBusy(false)
     }

@@ -8,11 +8,11 @@ import type { PtyBackend } from './pty-backend'
 export interface TerminalServiceDeps {
   backend: PtyBackend
   /**
-   * Resolve the absolute cwd a new terminal should open in: the session's workspace dir,
+   * Resolve the absolute cwd a new terminal should open in: the project's folder,
    * REJECTING for a session the user does not own. There is no session-less default — a
    * terminal always belongs to a session (see `createTerminalRequestSchema`).
    */
-  resolveCwd: (userId: string, sessionId: string) => Promise<string>
+  resolveCwd: (userId: string, projectId: string) => Promise<string>
   /**
    * Login shell for interactive panes; defaults to `$SHELL`. Also used to pick
    * the shell-integration rc (bash/zsh).
@@ -27,7 +27,7 @@ export interface TerminalServiceDeps {
   /** Publish chat-scoped volatile lifecycle without coupling this feature to chat internals. */
   publishLifecycle?: (
     userId: string,
-    sessionId: string,
+    projectId: string,
     event:
       | {
           type: 'terminal.input'
@@ -59,7 +59,7 @@ export interface TerminalServiceDeps {
    */
   publishState?: (
     userId: string,
-    sessionId: string,
+    projectId: string,
     event: {
       type: 'terminal.state'
       terminalId: string
@@ -72,7 +72,7 @@ export interface TerminalServiceDeps {
 
 export interface CreateTerminalInput {
   /** The session the pane belongs to — required: an unbound pane was nobody's to list or close. */
-  sessionId: string
+  projectId: string
   cwd?: string
   cols?: number
   rows?: number

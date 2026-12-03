@@ -61,14 +61,14 @@ Panel headers, default toolbars, compact breadcrumbs, and primary editor tabs us
 `--workbench-gutter`. This physical inset stays aligned when typography changes. Panel and editor
 headers remain 36px; the status row is 24px. Workbench list rows use 28px for dense rows, 32px for
 compact rows, and a 40px minimum for rows with descriptions. These are minimums so larger text can
-grow a content row. Session rows retain their own 32px measure.
+grow a content row.
 
 Local-service startup and failure use a compact indicator at the right of the existing titlebar
 (mobile: the header). Once ready, it releases its width so no empty slot remains after the
 notification button; the editor grid stays in place. Startup shows the activity orb with a status
 tooltip; failures show an alert action with Retry or Restart Localix. The same message is announced
 through a polite live region. The implementation is
-`apps/ui/src/pages/chat/ui/WorkspaceConnectionStatus.tsx`; captures show
+`apps/ui/src/pages/workspace/ui/WorkspaceConnectionStatus.tsx`; captures show
 [startup](../assets/screenshots/workspace/service-starting--2026-09-30.png) and
 [runtime failure](../assets/screenshots/workspace/service-error--2026-09-30.png).
 
@@ -153,7 +153,7 @@ and Settings are drawn with these.
 | A pane-wide search and filter row                   | `workbench-filter-bar` with `search-input`           | A `flex-wrap` div of a field and chips                 |
 | A chip that filters, pressed or not                 | `toggle-pill`                                        | `ChipButton` (it acts, it holds no state)              |
 | A pill for a count or label                         | `chip` (`Chip`)                                      | A `rounded-full` span                                  |
-| A pill that acts: a tag, a category to browse       | `chip` (`ChipButton`)                                | `composer-chip` (the glass pill of the composer)       |
+| A pill that acts: a tag, a category to browse       | `chip` (`ChipButton`)                                | A `rounded-full` button with its own hover             |
 | A notice above content, with actions                | `workbench-notice-bar` (set `role`; `icon` optional) | A bordered `div` with an icon and two buttons          |
 | Nothing here, or a failure with a retry             | `empty-hint`, `state-notice`                         | A centred `<p>`                                        |
 | The Localix bird in flight (an empty chat)          | `empty-hint` (`LocalixBird`)                         | A masked logo with hand-placed wind lines              |
@@ -283,10 +283,10 @@ field look like a field, and `CONTROL_INVALID` is the one invalid state.
 
 Everything over the window is one of two things, and the two never mix.
 
-**On the glass: an ink fill.** A control that sits on the window (a composer chip, a secondary
-button, a field, a list row) is a veil of `--foreground` over whatever is under it, never an outline
-and never a ground. Its states are one ladder of densities in `window-material.css`, and each step
-must be denser than the last (`scripts/raised-surface-guard.test.ts` reads them):
+**On the glass: an ink fill.** A control that sits on the window (a chip, a secondary button, a
+field, a list row) is a veil of `--foreground` over whatever is under it, never an outline and never
+a ground. Its states are one ladder of densities in `window-material.css`, and each step must be
+denser than the last (`scripts/raised-surface-guard.test.ts` reads them):
 
 | Step     | Token                                                      | Dark | Light |
 | -------- | ---------------------------------------------------------- | ---- | ----- |
@@ -301,9 +301,7 @@ selected row inside a dark sheet is a soft lift of that sheet, not a grey bar. F
 one `focus-ring` recipe on top of whatever fill the control has. Disabled keeps the rest fill at 50%
 opacity and loses hover. An inactive window changes nothing: selection is already neutral, never
 accent, so there is no emphasis to withdraw. A chip's counter badge (`Chip size="counter"`) is the
-same logic one step up: an `active` chip inside a composer chip is a denser fill, not a coloured
-dot. Composer chips share one metric (`COMPOSER_CHIP`: `text-xs`, `gap-1.5`, a `size-3.5` icon,
-`ComposerChipChevron` at `size-3`).
+same logic one step up: an `active` counter inside a chip is a denser fill, not a coloured dot.
 
 **Raised: one opaque recipe.** A menu, popover, tooltip, dialog, palette or sheet hides what it
 covers. It is `--popover` (in dark, one small step above the window's ground and never a mid grey),
@@ -361,23 +359,23 @@ focused one carries the focus ring, which is what WCAG 1.4.11 measures.
 
 ### A pick is a menu, not a form
 
-Choosing among a few options, such as a mode, an agent, a version or a level, is a kit
+Choosing among a few options, such as a project, a language, a version or a level, is a kit
 `DropdownMenu` (or `ContextMenu`) built from `MenuEntries`, the same family every menu in the app
-uses, so spacing, colour and keyboard behaviour cannot drift between pickers. The plan's Approve
-menu (`apps/ui/src/entities/chat/ui/plan/ApprovePlanPopover.tsx`) and the composer's mode menu
-(`apps/ui/src/entities/chat/ui/prompt-input/PermissionModeControl.tsx`) are the reference.
+uses, so spacing, colour and keyboard behaviour cannot drift between pickers. The settings header
+pick (`apps/ui/src/features/settings/ui/HeaderPickMenu.tsx`) and the editor status bar's language
+menu (`apps/ui/src/features/inspector/ui/EditorStatusBar.tsx`) are the reference.
 
 - An option row is `selected` (a radio: its icon stays in the leading slot, a ✓ sits at the end),
   never `checked`, which is a checkbox for a real multi-select or an on/off toggle. Both are drawn
   the same way, so only the role differs and the choice is by meaning. What an option means is its
   `description`, a line under the label, never a paragraph beside the control.
 - A second dimension is a submenu row whose `hint` shows the current pick. Its options are
-  `keepOpen`, so choosing returns to the parent level, and an action row (Approve, Apply) closes the
+  `keepOpen`, so choosing returns to the parent level, and an action row (Apply, Save) closes the
   menu.
 - The trigger is the quiet control already in place, an icon or a short label and a chevron. The
-  menu opens away from the composer (`side="top"`) when the trigger sits on it.
-- Icons and tones come from the one presentation map of the concept (for example
-  `permissionModeIcons.ts`), so the same option looks the same in every list.
+  menu opens away from the edge (`side="top"`) when the trigger sits at the bottom of the window.
+- Icons and tones come from the one presentation map of the concept (one map per concept, never an
+  icon picked at each use), so the same option looks the same in every list.
 - Not for picks: segmented controls inside popovers, chip grids, framed `Select` fields in a header,
   or a free-text field whose `@mentions` stand in for a choice. A `Select` is for a value in a form
   that is saved with other fields.
@@ -386,14 +384,15 @@ menu (`apps/ui/src/entities/chat/ui/plan/ApprovePlanPopover.tsx`) and the compos
 
 A surface with one expected next step marks it with the kit `Button`'s `recommended` flag, a
 travelling accent turned down so the person finds the step without anything shouting. Mark one step
-per surface, and only a safe one: never a permission grant (Allow or Approve on a confirm card),
-never a destructive action, and never while the run is busy. The flag follows the state, so it is
-gone once the step is taken.
+per surface, and only a safe one: never a permission grant (Allow on a confirm card), never a
+destructive action, and never while the work is busy. The flag follows the state, so it is gone once
+the step is taken.
 
-The plan's Approve menu is the reference: the trigger is recommended while a version waits with no
-open comments, and Request changes takes the mark instead when there are some. A menu's action row
-can carry the flag too (`recommended` on the `MenuActionEntry`), so Approve marks both its trigger
-and its own row in the menu it opens.
+A problem report's primary action (Install Docker, Start Docker;
+`apps/ui/src/shared/ui/problem-report/ProblemState.tsx`) and the comments manager's submit
+(`apps/ui/src/shared/ui/comments/CommentsManager.tsx`) are the reference. A menu's action row can
+carry the flag too (`recommended` on the `MenuActionEntry`), so a recommended trigger and its own
+row in the menu it opens are marked together.
 
 ### Rules are enforced, not documented
 
@@ -468,12 +467,10 @@ change behaviour rather than paint:
   arrow-key model instead of the shared `command.tsx`; cmdk's filtering and focus model differ.
 - The workspace shell's mobile sidebar (`widgets/workspace-shell/ui/WorkspaceShell.tsx`) draws its
   own drawer and scrim instead of the kit's `overlays/drawer.tsx`; vaul would add drag-to-dismiss.
-- `CollapsibleStrip` animates `max-height` rather than the grid-rows reveal the other disclosures
-  use, because the same value caps the strip's scrollable list.
 
 ## Related guides
 
-- [SDK](sdk.md) — how a mini app reaches these primitives.
+- [Build workbench UI](../extending/mini-app-ui.md) — how a mini app reaches these primitives.
 - [Architecture](architecture.md) — where the UI layers sit.
 
 ## Source of truth

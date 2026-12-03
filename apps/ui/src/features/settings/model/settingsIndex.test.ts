@@ -34,10 +34,7 @@ const CONTROL_FILES = [
   'ThemeField.tsx',
   'EditorSettings.tsx',
   'typography/TypographySection.tsx',
-  'ContextExclusionsSection.tsx',
-  'ResearchSection.tsx',
   'NotificationsSection.tsx',
-  'IslandSection.tsx',
 ] as const
 const normalizeTitle = (title: string) =>
   title

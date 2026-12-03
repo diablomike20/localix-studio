@@ -3,8 +3,7 @@
  * endpoint. A provider owns a DOMAIN (e.g. `sessions`) and turns a text query into a
  * flat list of ranked hits over ONE existing feature service via a narrow port.
  *
- * Mirrors the resource-ref registry (`resource-refs.ts`): the core learns NOTHING about any
- * concrete domain — the search service fans a query out to the registered providers
+ * The core learns NOTHING about any concrete domain — the search service fans a query out to the registered providers
  * and merges / ranks / groups the results. Registering ONE provider adds a whole new
  * searchable domain with no core edits. Lives in the SDK, free of the host's
  * `features/*` value-imports; a concrete provider lives in its own feature and is
@@ -51,7 +50,7 @@ export interface SearchHit {
   subtitle?: string
   /** Optional longer match context (e.g. an FTS snippet with `[match]` markers). */
   snippet?: string
-  /** Icon hint the UI maps to a glyph (reuses the composer `RESOURCE_ICONS` vocabulary). */
+  /** Icon hint the UI maps to a glyph (a built-in one, or a mini app's `resourceRefIcons`). */
   icon?: string
   /** Provider-local relevance in [0,1]; higher = better. The service sorts on it. */
   score: number
@@ -70,8 +69,6 @@ export interface SearchQuery {
   domains?: string[]
   /** Soft cap per provider so one noisy domain can't starve the merged page. */
   limitPerProvider?: number
-  /** Active session — the file provider resolves its cwd from this; others may scope by it. */
-  sessionId?: string | null
   /** Active project — domain providers may scope by it. */
   projectId?: string | null
   /** Cancellation for slow (CLI / live-connection) providers. */
@@ -149,8 +146,7 @@ export interface SearchProvider {
 
 export interface SearchProviderRegistry {
   /** Register a provider. A DUPLICATE id is rejected and the first registration wins —
-   *  the rule every sibling contribution registry already enforces (context-fabric's
-   *  `tryRegister`, ws-frame-registry's by-construction reject). Re-registering the same
+   *  the rule ws-frame-registry enforces by construction too. Re-registering the same
    *  object is idempotent: the host re-runs `register` for already-wired backends when the
    *  registry is attached. Returns false when the id was already taken by someone else. */
   register(provider: SearchProvider): boolean

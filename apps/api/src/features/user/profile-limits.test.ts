@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  agentSettingsPatchSchema,
-  agentSettingsSchema,
-  normalizeAgentSettings,
+  editorSettingsPatchSchema,
+  editorSettingsSchema,
+  normalizeEditorSettings,
   normalizeUiSettings,
   uiSettingsPatchSchema,
   updateUserProfileRequestSchema,
 } from './contracts'
 import {
-  AGENT_SETTINGS_MAX_SERIALIZED_CHARS,
+  EDITOR_SETTINGS_MAX_SERIALIZED_CHARS,
   UI_SETTINGS_MAX_SERIALIZED_CHARS,
-  isAgentSettingsWithinIngressBudget,
+  isEditorSettingsWithinIngressBudget,
 } from './profile-limits'
 
 describe('profile ingress budgets', () => {
@@ -30,32 +30,32 @@ describe('profile ingress budgets', () => {
   })
 
   test('the ingress budget rejects a pathological blob, and ordinary settings pass', () => {
-    const ordinary = { contextExclusions: ['**/.env'], maxTurns: 100 }
-    expect(updateUserProfileRequestSchema.safeParse({ agentSettings: ordinary }).success).toBe(true)
-    expect(agentSettingsSchema.safeParse(ordinary).success).toBe(true)
-    expect(isAgentSettingsWithinIngressBudget(ordinary)).toBe(true)
+    const ordinary = { gitBlame: { enabled: true }, editorSave: { formatOnSave: false } }
+    expect(updateUserProfileRequestSchema.safeParse({ editorSettings: ordinary }).success).toBe(
+      true,
+    )
+    expect(editorSettingsSchema.safeParse(ordinary).success).toBe(true)
+    expect(isEditorSettingsWithinIngressBudget(ordinary)).toBe(true)
 
     // Checked against the budget FUNCTION rather than through the request schema, because
-    // every field the canonical schema still accepts is individually bounded — the unbounded
-    // one, `disabledTools`, moved to `capability_policy`. The cap therefore cannot currently
-    // be reached through a valid parse, and asserting that it can would be asserting a lie.
-    // It is still the guard that stops a future unbounded field, so it is still tested.
+    // every field the canonical schema accepts is a bounded flag, so the cap cannot be reached
+    // through a valid parse. It is still the guard that stops a future unbounded field.
     expect(
-      isAgentSettingsWithinIngressBudget({
-        contextExclusions: ['x'.repeat(AGENT_SETTINGS_MAX_SERIALIZED_CHARS)],
+      isEditorSettingsWithinIngressBudget({
+        future: 'x'.repeat(EDITOR_SETTINGS_MAX_SERIALIZED_CHARS),
       }),
     ).toBe(false)
   })
 
-  test('agent-settings patches delete with null and cannot drift from the canonical shape', () => {
-    expect(agentSettingsPatchSchema.parse({ contextExclusions: null })).toEqual({
-      contextExclusions: null,
-    })
-    expect(agentSettingsPatchSchema.safeParse({ retiredFlag: true }).success).toBe(false)
+  test('editor-settings patches delete with null and cannot drift from the canonical shape', () => {
+    expect(editorSettingsPatchSchema.parse({ gitBlame: null })).toEqual({ gitBlame: null })
+    expect(editorSettingsPatchSchema.safeParse({ retiredFlag: true }).success).toBe(false)
+    // A key the agent era wrote is not a setting any more: a patch naming it is refused.
+    expect(editorSettingsPatchSchema.safeParse({ contextExclusions: null }).success).toBe(false)
     expect(
       updateUserProfileRequestSchema.safeParse({
-        agentSettings: { contextExclusions: ['**/.env'] },
-        agentSettingsPatch: { contextExclusions: null },
+        editorSettings: { gitBlame: { enabled: true } },
+        editorSettingsPatch: { gitBlame: null },
       }).success,
     ).toBe(false)
   })
@@ -80,38 +80,17 @@ describe('profile ingress budgets', () => {
   })
 })
 
-describe('stored agent settings normalization', () => {
+describe('stored editor settings normalization', () => {
   test('strips unknown legacy keys and rejects invalid known values', () => {
-    expect(normalizeAgentSettings({ contextExclusions: ['**/.env'], retiredFlag: true })).toEqual({
-      contextExclusions: ['**/.env'],
-    })
-    expect(normalizeAgentSettings({ maxTurns: -1 })).toBeNull()
-    expect(normalizeAgentSettings('not-an-object')).toBeNull()
-  })
-
-  test('removed workloads are stripped without discarding current model routes', () => {
     expect(
-      normalizeAgentSettings({
-        modelRouting: {
-          autocomplete: { enabled: false },
-          retiredCompletion: { enabled: true },
-          inlineCompletion: {
-            enabled: true,
-            providerConnectionId: 'codex',
-            modelId: 'openai-codex/gpt-5.6-luna',
-          },
-        },
-        aux: { retiredLegacyData: true },
+      normalizeEditorSettings({
+        gitBlame: { enabled: true },
+        modelRouting: { inlineCompletion: { enabled: true } },
+        retiredFlag: true,
       }),
-    ).toEqual({
-      modelRouting: {
-        inlineCompletion: {
-          enabled: true,
-          providerConnectionId: 'codex',
-          modelId: 'openai-codex/gpt-5.6-luna',
-        },
-      },
-    })
+    ).toEqual({ gitBlame: { enabled: true } })
+    expect(normalizeEditorSettings({ gitBlame: { enabled: 'yes' } })).toBeNull()
+    expect(normalizeEditorSettings('not-an-object')).toBeNull()
   })
 })
 

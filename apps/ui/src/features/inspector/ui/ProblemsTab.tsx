@@ -3,8 +3,8 @@ import { CircleAlert, TriangleAlert, ChevronRight, CornerDownRight, Focus } from
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@localixai/kit/context-menu'
 import { MenuEntries } from '@localixai/kit/menu-entries'
 import { problemMenu } from './problemMenu'
-import { useChatStore } from '@/entities/chat/model/store'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useProjectDiagnostics, useProjectLspServers } from '@/entities/project'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { useActiveFilePath } from '../model/fileNav'
 import { openFileInGrid } from '@/shared/lib/recentFiles'
 import { fileIcon } from '@/shared/ui/file-icon/fileIcon'
@@ -35,26 +35,21 @@ interface FileGroup {
 }
 
 /**
- * Aggregates LSP diagnostics across every file the agent has touched this session
- * (they stream into `session.lspDiagnostics` keyed by absolute path) into one
- * click-to-jump list — the "Problems" view an agent IDE needs to verify its own
- * edits. Read-only; no backend call (the data is already in the store). Rows show
+ * Aggregates a project's LSP diagnostics (keyed by absolute path, as the workspace stream
+ * delivers them) into one click-to-jump list. Read-only; no backend call (the data is already in the store). Rows show
  * the `source(code)` rule id (e.g. `ts(2304)`); a header text filter + severity
  * toggles narrow a noisy list.
  */
 export function ProblemsTab() {
-  // The chat this Problems tab BELONGS to (its grid scope). Reading the chat on screen instead
-  // made a kept-alive Problems tab of chat A list chat B's diagnostics, quick-fix against B's
-  // language server and open B's files the moment the person switched chats.
-  const sessionId = useWorkItemSessionId()
-  const diagnosticsByFile = useChatStore((s) => {
-    const sess = sessionId ? s.allSessions.find((x) => x.id === sessionId) : undefined
-    return sess?.lspDiagnostics
-  })
+  // The project this Problems tab BELONGS to (its grid scope). Reading the project on screen
+  // instead made a kept-alive Problems tab of project A list B's diagnostics after a switch.
+  const projectId = useWorkItemProjectId()
+  const diagnosticsByFile = useProjectDiagnostics(projectId)
+  const servers = useProjectLspServers(projectId)
   const openFile = (path: string, range: LspRange) => {
-    if (!sessionId) return
+    if (!projectId) return
     openFileInGrid({
-      sessionId,
+      projectId,
       path,
       line: range.start.line + 1,
       column: range.start.character,
@@ -76,19 +71,8 @@ export function ProblemsTab() {
   const toggleSeverity = (bucket: number) => setHidden((cur) => toggleInSet(cur, bucket))
   // Server-reported project-wide totals (separate from the per-open-file diagnostics
   // above) — used to explain an empty panel when the server still reports problems.
-  // Selectors return NUMBERS (stable primitives) — no fresh-ref render-loop risk.
-  const serverErrors = useChatStore((s) =>
-    (s.allSessions.find((x) => x.id === sessionId)?.lspServers ?? []).reduce(
-      (n, v) => n + v.errorCount,
-      0,
-    ),
-  )
-  const serverWarnings = useChatStore((s) =>
-    (s.allSessions.find((x) => x.id === sessionId)?.lspServers ?? []).reduce(
-      (n, v) => n + v.warningCount,
-      0,
-    ),
-  )
+  const serverErrors = servers.reduce((n, v) => n + v.errorCount, 0)
+  const serverWarnings = servers.reduce((n, v) => n + v.warningCount, 0)
 
   // Total counts per severity bucket across ALL open-file diagnostics (drives the
   // toggle-chip badges — independent of the active filter).
@@ -312,9 +296,9 @@ export function ProblemsTab() {
                                     {line + 1}
                                   </span>
                                 </button>
-                                {sessionId && (
+                                {projectId && (
                                   <QuickFixMenu
-                                    sessionId={sessionId}
+                                    projectId={projectId}
                                     file={group.file}
                                     range={d.range}
                                     className="lx-hover-actions mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"

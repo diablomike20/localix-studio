@@ -1,3 +1,4 @@
+import { matchingLspServers } from './lsp-server-match'
 import { createLspClient, type LspDiagnostic } from './lsp-client'
 import { getServersForFile, type LspServerDef } from './lsp-servers'
 import { createLspManagerQueries } from './lsp-manager-queries'
@@ -6,9 +7,6 @@ import type { ManagedClient } from './lsp-managed-client'
 import { createIdleEviction } from './lsp-idle-eviction'
 import { createProjectOperations } from './lsp-project-operations'
 import { createProjectDiagnostics } from './lsp-project-diagnostics'
-import { createDiagnosticsWait, SILENT_COOLDOWN_MS } from './lsp-diagnostics-wait'
-import { matchingLspServers } from './lsp-server-match'
-import { buildInlineDiagnostics } from './diagnostics-report'
 import { notifyWatchedFiles } from './lsp-watched-files'
 import type { LspManager, LspServerState } from './lsp-manager-types'
 import type { LspHealthObserver } from '../notifications/conditions/lsp'
@@ -23,19 +21,18 @@ export const LSP_IDLE_TIMEOUT_MS = 5 * 60_000
 
 interface LspManagerOptions {
   idleTimeoutMs?: number
-  /** Test seam for the silent-project cooldown; production keeps SILENT_COOLDOWN_MS. */
-  silentCooldownMs?: number
   createClient?: typeof createLspClient
   /** A server that crashed or failed to start, as a standing Event Center row until it is ready. */
   health?: LspHealthObserver
   /** Fetches a built-in server on first use when nothing local provides it. */
   installer?: LspInstaller
+  /** The servers to choose from; the built-in catalogue unless a test gives its own. */
+  servers?: readonly LspServerDef[]
   now?: () => number
 }
 
 export function createLspManager(options: LspManagerOptions = {}): LspManager {
   const idleTimeoutMs = options.idleTimeoutMs ?? LSP_IDLE_TIMEOUT_MS
-  const silentCooldownMs = options.silentCooldownMs ?? SILENT_COOLDOWN_MS
   const createClient = options.createClient ?? createLspClient
   // projectRoot → key → ManagedClient
   const byProject = new Map<string, Map<string, ManagedClient>>()
@@ -45,8 +42,6 @@ export function createLspManager(options: LspManagerOptions = {}): LspManager {
   // these separately lets dispose kill them immediately rather than waiting for a
   // hung initialize timeout to return a client handle.
   const startingProcesses = new Map<string, { pid?: number; exitCode?: number | null }>()
-  // projectRoot → plugin-contributed server defs (CC lspServers, enabled plugins only)
-  const pluginServers = new Map<string, LspServerDef[]>()
   const updateHandlers = new Set<(projectRoot: string, states: LspServerState[]) => void>()
   let disposed = false
 
@@ -61,13 +56,11 @@ export function createLspManager(options: LspManagerOptions = {}): LspManager {
     notifyUpdate,
   })
 
-  /** Built-in servers for a file, then any plugin-contributed servers registered for this root. */
-  function candidateServers(filePath: string, projectRoot: string): LspServerDef[] {
-    const builtins = getServersForFile(filePath)
-    const extra = pluginServers.get(projectRoot)
-    if (!extra?.length) return builtins
-    const matched = matchingLspServers(extra, filePath)
-    return [...builtins, ...matched]
+  /** The servers for a file, in catalogue order. */
+  function candidateServers(filePath: string): LspServerDef[] {
+    return options.servers
+      ? matchingLspServers(options.servers, filePath)
+      : getServersForFile(filePath)
   }
 
   function projectClients(projectRoot: string): Map<string, ManagedClient> {
@@ -104,9 +97,8 @@ export function createLspManager(options: LspManagerOptions = {}): LspManager {
     now: options.now ?? Date.now,
   })
 
-  // Write-path twin of withReadyClient: start the server if needed, run a
+  // Editor-buffer twin of withReadyClient: start the server if needed, run a
   // document-push call once it's ready, then refresh cached diagnostics + notify.
-  // The touch (disk) and sync (editor buffer) paths differ only in the client call.
   async function pushDocument<T>(
     filePath: string,
     projectRoot: string,
@@ -130,8 +122,6 @@ export function createLspManager(options: LspManagerOptions = {}): LspManager {
     }
     return undefined
   }
-
-  const touchAndWait = createDiagnosticsWait(pushDocument, silentCooldownMs)
 
   /** Push EDITOR buffer content for a file and wait for diagnostics (editor path). */
   async function syncDocument(
@@ -172,17 +162,6 @@ export function createLspManager(options: LspManagerOptions = {}): LspManager {
   })
 
   return {
-    async reportFileDiagnostics(filePaths, projectRoot) {
-      // Touch every changed file in parallel and wait for diagnostics to settle.
-      // Files of a type with no language server resolve immediately (no server).
-      await Promise.all(filePaths.map((fp) => touchAndWait(fp, projectRoot).catch(() => {})))
-      return buildInlineDiagnostics(
-        filePaths,
-        collectDiagnostics(projectRoot, { forReport: true }),
-        projectRoot,
-      )
-    },
-
     getFileDiagnostics(projectRoot, filePath) {
       return collectDiagnostics(projectRoot)[filePath] ?? []
     },
@@ -214,11 +193,6 @@ export function createLspManager(options: LspManagerOptions = {}): LspManager {
       return () => updateHandlers.delete(handler)
     },
 
-    setPluginServers(projectRoot, defs) {
-      if (defs.length === 0) pluginServers.delete(projectRoot)
-      else pluginServers.set(projectRoot, defs)
-    },
-
     dispose() {
       disposed = true
       for (const process of startingProcesses.values())
@@ -236,7 +210,6 @@ export function createLspManager(options: LspManagerOptions = {}): LspManager {
       }
       byProject.clear()
       startingMap.clear()
-      pluginServers.clear()
       updateHandlers.clear()
     },
   }

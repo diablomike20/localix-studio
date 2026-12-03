@@ -3,8 +3,7 @@
  *
  * `Buffer.byteLength` is the obvious way to count UTF-8 bytes in Bun/Node, but the
  * bare `Buffer` identifier makes bundlers inject a ~27KB polyfill into any browser
- * bundle that reaches this graph (`resource-refs` is deliberately browser-safe and
- * is imported by the UI composer through `@localixai/api/context-refs`). `TextEncoder`
+ * bundle that reaches this graph. `TextEncoder`
  * is a WHATWG global present in browsers, Bun, Node 18+ and edge runtimes, so it
  * measures the same bytes with zero polyfill and zero dependencies.
  *

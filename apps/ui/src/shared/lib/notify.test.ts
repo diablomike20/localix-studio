@@ -55,26 +55,26 @@ describe('notification compatibility publisher', () => {
     expect(toast.error('Could not save', { id: 'save-error' })).toBe('save-error')
   })
 
-  it('attaches the authoritative React Router session to a generic UI error', () => {
-    setActiveEventRoute('/project/PRJ-1/LOCALIX-17')
+  it('attaches the authoritative React Router project to a generic UI error', () => {
+    setActiveEventRoute('/project/PRJ-1')
     toast.error('“Stop stream” is no longer available.')
 
     expect(entries()[0]).toMatchObject({
       title: '“Stop stream” is no longer available.',
-      origin: { kind: 'session', sessionId: 'LOCALIX-17', projectId: 'PRJ-1' },
+      origin: { kind: 'project', projectId: 'PRJ-1' },
     })
   })
 
   // A mini app's row used to read "System". Its label must name the mini app WITHOUT replacing the
-  // origin the row would get, or it would stop filing under the chat it happened in.
+  // origin the row would get, or it would stop filing under the project it happened in.
   it('labels the derived origin with the source instead of replacing it', () => {
-    setActiveEventRoute('/project/PRJ-1/LOCALIX-19')
+    setActiveEventRoute('/project/PRJ-1')
     toast.error('Could not connect', { source: 'Database' })
     toast.error('Could not save')
 
     expect(entries().map((entry) => entry.origin)).toEqual([
-      { kind: 'session', sessionId: 'LOCALIX-19', projectId: 'PRJ-1' },
-      { kind: 'session', sessionId: 'LOCALIX-19', projectId: 'PRJ-1', label: 'Database' },
+      { kind: 'project', projectId: 'PRJ-1' },
+      { kind: 'project', projectId: 'PRJ-1', label: 'Database' },
     ])
   })
 

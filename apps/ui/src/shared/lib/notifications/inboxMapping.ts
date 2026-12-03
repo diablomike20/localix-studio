@@ -75,10 +75,8 @@ function serializableAction(action: NotificationAction): InboxAction | null {
     label: action.label,
     kind: action.kind,
     ...(action.command ? { command: action.command } : {}),
-    ...(action.target ? { target: action.target } : {}),
     ...(action.uri ? { uri: action.uri } : {}),
     ...(action.requestId ? { requestId: action.requestId } : {}),
-    ...(action.runId ? { runId: action.runId } : {}),
     available: action.available,
   }
 }

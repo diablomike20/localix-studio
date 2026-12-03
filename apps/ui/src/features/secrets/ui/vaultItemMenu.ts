@@ -23,7 +23,7 @@ export interface VaultItemMenuOps {
 }
 
 export function vaultItemMenu(item: SecretMeta, ops: VaultItemMenuOps): MenuEntry[] {
-  const managed = item.source === 'provider' || item.source === 'system'
+  const managed = item.source === 'system'
   return [
     {
       id: 'copy-reference',

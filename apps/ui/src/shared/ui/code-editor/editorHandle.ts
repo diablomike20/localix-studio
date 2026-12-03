@@ -1,6 +1,5 @@
 import type * as Monaco from 'monaco-editor'
 import { isSuggestionDrifted } from './suggestionDecorations'
-import { survivingEditsAfterApply } from './nextEditPrediction'
 import type { EditorSuggestion } from './types'
 import type { MonacoApi } from './monaco/runtime'
 
@@ -11,13 +10,7 @@ export interface EditorHandle {
   setText: (text: string) => void
   formatDocument: () => Promise<void>
   getScrollState: () => { percent: number }
-  acceptNextEdit: (hunk?: EditorSuggestion) => void
   acceptSuggestion: (suggestion: EditorSuggestion) => void
-}
-
-export interface EditorHandleSources {
-  nextEdit?: EditorSuggestion[] | null
-  onNextEdit?: (suggestions: EditorSuggestion[] | null) => void
 }
 
 function suggestionRange(
@@ -34,7 +27,6 @@ export function createEditorHandle(
   monaco: MonacoApi,
   editor: Monaco.editor.IStandaloneCodeEditor,
   model: Monaco.editor.ITextModel,
-  getSources: () => EditorHandleSources,
   flashLine?: (lineNumber: number) => void,
 ): EditorHandle {
   const apply = (suggestion: EditorSuggestion): boolean => {
@@ -86,17 +78,6 @@ export function createEditorHandle(
     getScrollState() {
       const max = Math.max(editor.getScrollHeight() - editor.getLayoutInfo().height, 0)
       return { percent: max > 0 ? editor.getScrollTop() / max : 0 }
-    },
-    acceptNextEdit(hunk) {
-      const { nextEdit, onNextEdit } = getSources()
-      const target = hunk ?? nextEdit?.[0]
-      if (!target || !nextEdit || !apply(target)) return
-      const rest = survivingEditsAfterApply(
-        nextEdit.filter((suggestion) => suggestion.id !== target.id),
-        target,
-        model.getValue(),
-      )
-      onNextEdit?.(rest.length ? rest : null)
     },
     acceptSuggestion(suggestion) {
       apply(suggestion)

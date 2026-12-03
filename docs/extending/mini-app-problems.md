@@ -28,11 +28,11 @@ detail, request and prerequisite into a problem.
 When the failure is an external program that is missing or stopped, say so as a `Prerequisite`
 (`@localixai/mini-app-sdk/prerequisite`) instead of a sentence with a Retry under it:
 
-| State        | Headline                   | Primary action | What it does                              |
-| ------------ | -------------------------- | -------------- | ----------------------------------------- |
-| `missing`    | `Docker is not installed`  | Install Docker | Opens `installUrl`                        |
-| `stopped`    | `Docker is not running`    | Start Docker   | Pastes `command` into the chat's terminal |
-| `signed-out` | `Not signed in to GitHub…` | Sign in        | Pastes `command` into the chat's terminal |
+| State        | Headline                   | Primary action | What it does                                 |
+| ------------ | -------------------------- | -------------- | -------------------------------------------- |
+| `missing`    | `Docker is not installed`  | Install Docker | Opens `installUrl`                           |
+| `stopped`    | `Docker is not running`    | Start Docker   | Pastes `command` into the project's terminal |
+| `signed-out` | `Not signed in to GitHub…` | Sign in        | Pastes `command` into the project's terminal |
 
 ## How it works
 
@@ -67,9 +67,10 @@ a hint but has no primary recovery action. The recovery helper already marks its
 
 ## Limits
 
-- Command recovery sends text to the chat's active terminal, opening its tab and waiting for a pane
-  when needed. The channel strips trailing line feeds but preserves interior newlines; use a
-  single-line command for review before Enter. Without a chat, the helper attempts clipboard copy.
+- Command recovery sends text to the project's active terminal, opening its tab and waiting for a
+  pane when needed. The channel strips trailing line feeds but preserves interior newlines; use a
+  single-line command for review before Enter. Without a project, the helper attempts clipboard
+  copy.
 - Recovery does not automatically retry the failed operation or prove a service is ready. Retry
   after installing, starting, or signing in, then clear the report when the operation succeeds.
 - Host executable lookup uses the current PATH plus existing supported install directories. A

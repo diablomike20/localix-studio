@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@localixai/kit/confirm-dialog'
 import { useKeybindingMatcher } from '@/shared/lib/keybindings'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@localixai/kit/context-menu'
 import { MenuEntries } from '@localixai/kit/menu-entries'
-import { useChatStore } from '@/entities/chat/model/store'
+import { useProjectStore } from '@/entities/project'
 import { cn } from '@localixai/mini-app-sdk/ui/classes'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { useFileTree } from './useFileTree'
@@ -33,14 +33,14 @@ const copy = (text: string, label: string) => void copyText(text, label)
 
 /** Lazy project file tree. Directories load their children on first expand; files open in the inspector panel. */
 export function FileTreeSidebar() {
-  const sessionId = useChatStore((s) => s.activeSessionId)
+  const projectId = useProjectStore((s) => s.activeProjectId)
   // Remount at BOTH ownership boundaries: the workspace owning the tree's paths, selection, edit
   // dialog and clipboard, and the decoration provider, whose `useIndex` is a runtime-chosen hook.
-  const scope = useFileTreeScopeKey(sessionId)
-  return <SessionFileTreeSidebar key={scope} sessionId={sessionId} />
+  const scope = useFileTreeScopeKey(projectId)
+  return <SessionFileTreeSidebar key={scope} projectId={projectId} />
 }
 
-function SessionFileTreeSidebar({ sessionId }: { sessionId: string | null }) {
+function SessionFileTreeSidebar({ projectId }: { projectId: string | null }) {
   const matchesKey = useKeybindingMatcher()
   const {
     activeFilePath,
@@ -82,7 +82,7 @@ function SessionFileTreeSidebar({ sessionId }: { sessionId: string | null }) {
     confirmDelete,
     reveal,
     isSessionCurrent,
-  } = useFileTree(sessionId)
+  } = useFileTree(projectId)
 
   // Directory-row toggle: fold-aware when compaction is on (cascades a single-child
   // chain open in one click), plain expand/collapse otherwise.
@@ -92,10 +92,10 @@ function SessionFileTreeSidebar({ sessionId }: { sessionId: string | null }) {
   // folders containing one, so you see what an agent touched without opening its panel. CONTRIBUTED
   // — the tree knows a letter, a colour and a tooltip, never what makes a file interesting. Nothing
   // registered means every lookup returns undefined and the tree renders plain rows.
-  const decorations = useFileTreeDecorations(sessionId)
+  const decorations = useFileTreeDecorations(projectId)
   // "Select for Compare" pick — drives the "Compare with Selected" menu item.
   const compareSelectedPath = useCompareSelection((s) =>
-    selectedComparePathForSession(s.selectedSessionId, s.selectedPath, sessionId),
+    selectedComparePathForSession(s.selectedSessionId, s.selectedPath, projectId),
   )
 
   // Right-click "add to the ignore list" — the provider owns where that list lives, which entry a
@@ -134,7 +134,7 @@ function SessionFileTreeSidebar({ sessionId }: { sessionId: string | null }) {
     rowRef: searchRowRef,
     openSearch,
     close: closeSearch,
-  } = useTreeSearch(sessionId, root, childrenByPath)
+  } = useTreeSearch(projectId, root, childrenByPath)
   const filterQuery = filter ? query : ''
 
   // In-tree move/copy: the drag protocol (multi-selection payload, Alt = copy, the
@@ -323,7 +323,7 @@ function SessionFileTreeSidebar({ sessionId }: { sessionId: string | null }) {
                 dnd.isRootOver && DROP_TARGET_INSET_ACTIVE,
               )}
             >
-              {!sessionId ? (
+              {!projectId ? (
                 <EmptyHint className="pointer-events-none px-3 text-xs">
                   No active session.
                 </EmptyHint>
@@ -341,7 +341,7 @@ function SessionFileTreeSidebar({ sessionId }: { sessionId: string | null }) {
                     rows={rows}
                     entryOrder={entryOrder}
                     virtualizer={virtualizer}
-                    sessionId={sessionId}
+                    projectId={projectId}
                     activeFilePath={activeFilePath}
                     editError={editError}
                     filterQuery={filterQuery}

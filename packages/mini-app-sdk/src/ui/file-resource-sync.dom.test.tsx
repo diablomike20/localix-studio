@@ -22,7 +22,7 @@ test('live file sync has no periodic reads, queues invalidation during reads, an
   let released = 0
   const unbind = bindMiniAppUiRuntime({
     files: {
-      watchWorkspace: (_session, handlers) => {
+      watchWorkspace: (_project, handlers) => {
         watcher = handlers
         handlers.onLive(true)
         return () => {
@@ -39,7 +39,7 @@ test('live file sync has no periodic reads, queues invalidation during reads, an
   let aborted = false
   function Probe() {
     useFileResourceSync({
-      sessionId: 's',
+      projectId: 's',
       prefix: '.localix/notes',
       windowMs: 0,
       fallbackMs: 20,

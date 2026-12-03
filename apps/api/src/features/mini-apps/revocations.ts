@@ -92,5 +92,3 @@ export function createMiniAppRevocations(deps: { db: Kysely<AppDatabase>; instal
     },
   }
 }
-
-export type MiniAppRevocations = ReturnType<typeof createMiniAppRevocations>

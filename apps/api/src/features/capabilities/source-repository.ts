@@ -4,21 +4,15 @@ import { sql, type Kysely } from 'kysely'
 
 import type { AppDatabase } from '../../db'
 import type { CapabilityKind } from './resolve'
-import { announceSourceRemoved } from './removal-notice'
 import { recordCoreChanges } from '../changes/core-entities'
 import { SEMANTIC_GLOBAL_SCOPE } from '@localixai/mini-app-sdk/backend'
 
 /**
  * The `capability_source` rows of ONE kind, read and written.
  *
- * This used to be three files — `plugins/repository.ts`, `agents/repository.ts`,
- * and one for agent providers — identical but for the table name, plus a shared
- * upsert that already carried a union of the three. One table means one repository,
- * parameterised by kind.
- *
  * What it does NOT hold is availability. A row says what is installed and how it is
- * configured; whether it may run is a rule in `capability_rule`, composed across global,
- * project and agent (see `availability.ts`).
+ * configured; whether it may run is a rule in the person's `capability_rule` list (see
+ * `availability.ts`).
  */
 export interface CapabilitySourceRecord {
   id: string
@@ -118,18 +112,14 @@ export function createCapabilitySourceRepository(
   const ofKind = () => db.selectFrom('capability_source').selectAll().where('kind', '=', kind)
 
   /**
-   * A settings write, and for a mini app its `mini-app` notice in the same transaction (C1): the
-   * mini apps feature owns them, and every surface showing one re-reads it on that notice.
+   * A settings write, and its `mini-app` notice in the same transaction (C1): the mini apps
+   * feature owns the rows, and every surface showing one re-reads it on that notice.
    */
   const announced = async (
     projectId: string,
     name: string,
     write: (trx: Kysely<AppDatabase>) => Promise<unknown>,
   ): Promise<void> => {
-    if (kind !== 'mini-app') {
-      await write(db)
-      return
-    }
     const run = async (trx: Kysely<AppDatabase>) => {
       await write(trx)
       await recordCoreChanges(trx, {
@@ -238,17 +228,13 @@ export function createCapabilitySourceRepository(
 
     async remove(userId, projectId, name) {
       const remove = async (trx: Kysely<AppDatabase>) => {
-        const rows = await trx
+        await trx
           .deleteFrom('capability_source')
           .where('kind', '=', kind)
           .where('user_id', '=', userId)
           .where('project_id', '=', projectId)
           .where('name', '=', name)
-          .returning(['id', 'name', 'project_id'])
           .execute()
-        // An agent's removal is announced by the agents service, which knows its handle.
-        if (kind === 'plugin' || kind === 'mcp')
-          for (const row of rows) await announceSourceRemoved(trx, kind, row)
       }
       await (db.isTransaction ? remove(db) : db.transaction().execute(remove))
     },
@@ -259,11 +245,10 @@ export function createCapabilitySourceRepository(
 /**
  * A stored `config` narrowed to the scalars a settings FORM can produce.
  *
- * The table's `config` is opaque JSON because MCP keeps a command array and a header
- * object in there. A plugin's and a provider's declared config is a flat scalar map, and
- * their resolvers say so in their types — so the narrowing happens here, once, instead of
- * as a cast at each of nine call sites. A non-scalar value is dropped rather than
- * coerced: a form never wrote it, so something else did, and guessing would be worse.
+ * The table's `config` is opaque JSON; a mini app's declared config is a flat scalar map, so the
+ * narrowing happens here, once, instead of as a cast at each call site. A non-scalar value is
+ * dropped rather than coerced: a form never wrote it, so something else did, and guessing would
+ * be worse.
  */
 export function scalarConfig(
   config: Record<string, unknown> | undefined,

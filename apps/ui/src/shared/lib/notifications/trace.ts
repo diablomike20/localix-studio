@@ -64,13 +64,13 @@ export function eventTraceSnapshot(
       : steps.filter((step) => {
           if (
             step.origin.kind === 'application' ||
-            step.origin.sessionId !== origin.sessionId ||
+            step.origin.projectId !== origin.projectId ||
             step.origin.projectId !== origin.projectId
           ) {
             return false
           }
           if (origin.kind !== 'resource') return true
-          return step.origin.kind === 'session' || sameOrigin(step.origin, origin)
+          return step.origin.kind === 'project' || sameOrigin(step.origin, origin)
         })
   const now = Date.now()
   const recent = relevant.filter((step) => now - step.ts <= TRACE_CONTEXT_MS)
@@ -114,7 +114,7 @@ export function correlatedFailureOrigin(
     if (fallback.kind === 'application') return true
     return (
       step.origin.kind !== 'application' &&
-      step.origin.sessionId === fallback.sessionId &&
+      step.origin.projectId === fallback.projectId &&
       step.origin.projectId === fallback.projectId
     )
   })

@@ -190,18 +190,18 @@ describe('virtualized content-search results', () => {
     const { inspector } = await import('@/shared/lib/inspectorBus')
     const open = spyOn(inspector, 'openFile').mockImplementation(() => {})
     const matches = largeCorpus(0).slice(0, 1)
-    const owned = await mount(search(matches, { sessionId: 'search-owner' }))
+    const owned = await mount(search(matches, { projectId: 'search-owner' }))
     try {
       const line = owned.host.querySelector<HTMLElement>(`[title="${matches[0]!.path}:1"]`)!
       await owned.act(async () => line.click())
       expect(open.mock.calls).toEqual([
-        [{ sessionId: 'search-owner', path: `/workspace/${matches[0]!.path}`, line: 1 }],
+        [{ projectId: 'search-owner', path: `/workspace/${matches[0]!.path}`, line: 1 }],
       ])
     } finally {
       await owned.unmount()
     }
     // No session: the click used to fall through to the chat on screen; now it opens nothing.
-    const orphan = await mount(search(matches, { sessionId: null }))
+    const orphan = await mount(search(matches, { projectId: null }))
     try {
       const line = orphan.host.querySelector<HTMLElement>(`[title="${matches[0]!.path}:1"]`)!
       await orphan.act(async () => line.click())

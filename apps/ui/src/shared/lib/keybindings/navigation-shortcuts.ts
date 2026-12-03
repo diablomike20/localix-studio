@@ -43,7 +43,7 @@ export const NAVIGATION_SHORTCUTS: ShortcutCommand[] = [
   {
     id: CMD.newChat,
     label: 'New chat',
-    description: 'Start a new global chat session.',
+    description: 'Start a new chat in the open project.',
     category: 'navigation',
     defaultChord: 'mod+alt+n',
   },
@@ -53,13 +53,6 @@ export const NAVIGATION_SHORTCUTS: ShortcutCommand[] = [
     description: 'Open the go-to-file palette to jump to any file.',
     category: 'navigation',
     defaultChord: 'mod+p',
-  },
-  {
-    id: CMD.switchSession,
-    label: 'Switch session',
-    description: 'Open the session switcher palette.',
-    category: 'navigation',
-    defaultChord: 'mod+k',
   },
   {
     id: CMD.switchProject,
@@ -103,22 +96,6 @@ export const NAVIGATION_SHORTCUTS: ShortcutCommand[] = [
     description: 'Move forward again through your navigation history.',
     category: 'navigation',
     defaultChord: 'alt+arrowright',
-    when: '!inputFocus && !menuOpen',
-  },
-  {
-    id: CMD.prevPrompt,
-    label: 'Previous prompt',
-    description: 'Scroll the transcript to the previous user prompt.',
-    category: 'navigation',
-    defaultChord: 'alt+arrowup',
-    when: '!inputFocus && !menuOpen',
-  },
-  {
-    id: CMD.nextPrompt,
-    label: 'Next prompt',
-    description: 'Scroll the transcript to the next user prompt.',
-    category: 'navigation',
-    defaultChord: 'alt+arrowdown',
     when: '!inputFocus && !menuOpen',
   },
 ]

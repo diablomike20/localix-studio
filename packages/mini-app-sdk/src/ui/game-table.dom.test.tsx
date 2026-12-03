@@ -6,7 +6,7 @@ import { registerDom } from '@localixai/kit/testing/dom'
 import { useTableGame } from './game-table'
 import { bindMiniAppUiRuntime, type MiniAppUiRuntime } from './runtime'
 import { bindMiniAppUiTransport } from './transport'
-import { WorkItemSessionProvider } from './work-item-session'
+import { WorkItemProjectProvider } from './work-item-project'
 
 let teardown: () => Promise<void>
 beforeAll(() => {
@@ -18,8 +18,8 @@ afterAll(async () => teardown())
 const schema = z.object({ moves: z.number(), owes: z.boolean() })
 type Game = z.infer<typeof schema>
 
-/** A board on `sessionId`, over a backend that records every request and plays a move. */
-async function mount(sessionId: string | null) {
+/** A board on `projectId`, over a backend that records every request and plays a move. */
+async function mount(projectId: string | null) {
   const { act } = await import('react')
   const { createRoot } = await import('react-dom/client')
   let game: Game = { moves: 0, owes: false }
@@ -33,9 +33,7 @@ async function mount(sessionId: string | null) {
       return Response.json(game)
     },
   })
-  const unbindRuntime = bindMiniAppUiRuntime({
-    sessions: { list: () => [], subscribe: () => () => {} },
-  } as unknown as MiniAppUiRuntime)
+  const unbindRuntime = bindMiniAppUiRuntime({} as unknown as MiniAppUiRuntime)
   let latest!: ReturnType<typeof useTableGame<Game>>
   function Probe() {
     const game = useTableGame({
@@ -54,9 +52,9 @@ async function mount(sessionId: string | null) {
   const root = createRoot(document.createElement('div'))
   await act(async () =>
     root.render(
-      <WorkItemSessionProvider sessionId={sessionId}>
+      <WorkItemProjectProvider projectId={projectId}>
         <Probe />
-      </WorkItemSessionProvider>,
+      </WorkItemProjectProvider>,
     ),
   )
   return {
@@ -71,7 +69,7 @@ async function mount(sessionId: string | null) {
   }
 }
 
-test('the board reads and acts on its own chat, and shows the action’s answer', async () => {
+test('the board reads and acts on its own project, and shows the action’s answer', async () => {
   const board = await mount('s 1')
   try {
     expect(board.game().hasTable).toBe(true)
@@ -79,17 +77,17 @@ test('the board reads and acts on its own chat, and shows the action’s answer'
     await board.act(async () => board.game().act('move', { cell: 4 }))
     expect(board.game().snapshot).toEqual({ moves: 1, owes: true })
     expect(board.requests.slice(0, 2)).toEqual([
-      { path: '/rpc/toy/game?sessionId=s%201' },
-      { path: '/rpc/toy/game/move?sessionId=s%201', body: { cell: 4 } },
+      { path: '/rpc/toy/game?projectId=s%201' },
+      { path: '/rpc/toy/game/move?projectId=s%201', body: { cell: 4 } },
     ])
-    // The answer says the other side owes a turn: the board looks again, still at its own chat.
-    expect(board.requests.every(({ path }) => path.endsWith('?sessionId=s%201'))).toBe(true)
+    // The answer says the other side owes a turn: the board looks again, still at its own project.
+    expect(board.requests.every(({ path }) => path.endsWith('?projectId=s%201'))).toBe(true)
   } finally {
     await board.unmount()
   }
 })
 
-test('a board that belongs to no chat has no table, and asks the server nothing', async () => {
+test('a board that belongs to no project has no table, and asks the server nothing', async () => {
   const board = await mount(null)
   try {
     expect(board.game().hasTable).toBe(false)

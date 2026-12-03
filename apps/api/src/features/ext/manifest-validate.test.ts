@@ -1,10 +1,5 @@
-import {
-  REASONING_EFFORTS,
-  isDeclarableEffort,
-  resolveDeclaredReasoningEffort,
-} from '../../db/types'
 import { describe, it, expect } from 'bun:test'
-import { checkApiVersion, isRequiredConfigMissing } from './manifest-validate'
+import { checkApiVersion } from './manifest-validate'
 
 describe('checkApiVersion', () => {
   it('pushes a warning when apiVersion is undefined', () => {
@@ -49,70 +44,5 @@ describe('checkApiVersion', () => {
     checkApiVersion('Plugin', 3, 1, errors, warnings)
     expect(errors).toHaveLength(0)
     expect(warnings).toHaveLength(0)
-  })
-})
-
-describe('isRequiredConfigMissing', () => {
-  it('returns true when required and value is undefined', () => {
-    expect(isRequiredConfigMissing({ required: true }, undefined)).toBe(true)
-  })
-
-  it('returns true when required and value is empty string', () => {
-    expect(isRequiredConfigMissing({ required: true }, '')).toBe(true)
-  })
-
-  it('returns false when required and value is set', () => {
-    expect(isRequiredConfigMissing({ required: true }, 'some-value')).toBe(false)
-  })
-
-  it('returns false when not required and value is undefined', () => {
-    expect(isRequiredConfigMissing({ required: false }, undefined)).toBe(false)
-    expect(isRequiredConfigMissing({}, undefined)).toBe(false)
-  })
-
-  it('returns false when required and value is a number', () => {
-    expect(isRequiredConfigMissing({ required: true }, 42)).toBe(false)
-  })
-
-  it('returns false when required and value is boolean true', () => {
-    expect(isRequiredConfigMissing({ required: true }, true)).toBe(false)
-  })
-})
-
-describe('isDeclarableEffort', () => {
-  it('accepts every level the system can actually carry', () => {
-    // Derived from REASONING_EFFORTS, so this list cannot drift from what persists. The
-    // previous hand-written regex REJECTED `minimal` — a level the runtime accepts and the
-    // model picker offers — which meant a legitimate declaration was reported as invalid.
-    for (const v of REASONING_EFFORTS) {
-      expect({ v, ok: isDeclarableEffort(v) }).toEqual({ v, ok: true })
-    }
-    expect(isDeclarableEffort('minimal')).toBe(true)
-  })
-
-  it('accepts a native `xhigh` as itself, no longer normalized away', () => {
-    // It used to normalize to `max` because the column could not hold it — which up-shifted the
-    // declaration one rung, since on Claude 4.7+/Sonnet 5/Fable 5 `xhigh` sits BELOW `max`. It is
-    // a real level now, so it survives as authored.
-    expect(isDeclarableEffort('xhigh')).toBe(true)
-    expect(resolveDeclaredReasoningEffort('xhigh')).toBe('xhigh')
-  })
-
-  it('rejects everything else, and the message lists exactly what is accepted', () => {
-    for (const v of ['ultra', 'High', '', 'xlow', 'hgih']) {
-      expect({ v, ok: isDeclarableEffort(v) }).toEqual({ v, ok: false })
-    }
-    // Surrounding whitespace is tolerated rather than being a mysterious rejection.
-    expect(resolveDeclaredReasoningEffort('  medium ')).toBe('medium')
-  })
-
-  it('an unrecognized value resolves to undefined, never to a level', () => {
-    // This is the contract the one consumer depends on: undefined means "not specified", so a
-    // typo inherits the parent's effort instead of reaching the provider, where an
-    // unrecognized level becomes something provider-dependent — lowest supported on the OpenAI
-    // family, `high` on adaptive Claude, a 400 on the legacy Anthropic budget path.
-    expect(resolveDeclaredReasoningEffort('hgih')).toBeUndefined()
-    expect(resolveDeclaredReasoningEffort(undefined)).toBeUndefined()
-    expect(resolveDeclaredReasoningEffort('   ')).toBeUndefined()
   })
 })

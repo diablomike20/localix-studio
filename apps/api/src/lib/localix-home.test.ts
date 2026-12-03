@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { defaultDbFile, localixHome } from './env'
-import { defaultMcpOAuthDir } from '../features/mcp/oauth/store'
+import { storeIndexFile } from '../bootstrap/store'
 import { defaultSecretsDir } from '../features/secrets/store'
 
 /**
@@ -31,11 +31,11 @@ afterEach(() => {
   else process.env.HOME = HOME
 })
 
-/** The three `~/.localix/<sub>` stores, as (subdir, resolver) pairs. */
+/** The `~/.localix/<sub>` stores, as (subdir, resolver) pairs. */
 const subStores = () =>
   [
     ['vault', defaultSecretsDir()],
-    ['mcp-oauth', defaultMcpOAuthDir()],
+    ['cache', path.dirname(storeIndexFile())],
   ] as const
 
 describe('the ~/.localix home is one rule, on every host', () => {
@@ -52,7 +52,7 @@ describe('the ~/.localix home is one rule, on every host', () => {
     }
   })
 
-  test('all four roots hang off the SAME home — db included', () => {
+  test('every root hangs off the SAME home — db included', () => {
     delete process.env.HOME
     const home = localixHome()
     expect(home).toBe(path.join(os.homedir(), '.localix'))
@@ -72,11 +72,17 @@ describe('the ~/.localix home is one rule, on every host', () => {
     expect(localixHome()).toBe(real)
   })
 
-  test('the db-adjacent blob stores still follow a moved LOCALIX_DB_FILE', () => {
-    // documents/media/tables are blobs belonging to db ROWS — move the db and they
-    // move with it. Vault master-key material and OAuth state deliberately do not.
+  test('the vault key material stays at home when LOCALIX_DB_FILE moves', () => {
+    // Blobs belonging to db ROWS move with the db; Vault master-key material deliberately does
+    // not.
     // The Vault catalog and encrypted payload versions themselves live in SQLite.
-    expect(defaultSecretsDir()).toBe(path.join(localixHome(), 'vault'))
-    expect(defaultMcpOAuthDir()).toBe(path.join(localixHome(), 'mcp-oauth'))
+    const moved = process.env.LOCALIX_DB_FILE
+    process.env.LOCALIX_DB_FILE = '/tmp/localix-moved/localix.db'
+    try {
+      expect(defaultSecretsDir()).toBe(path.join(localixHome(), 'vault'))
+    } finally {
+      if (moved === undefined) delete process.env.LOCALIX_DB_FILE
+      else process.env.LOCALIX_DB_FILE = moved
+    }
   })
 })

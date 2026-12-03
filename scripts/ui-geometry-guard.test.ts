@@ -75,45 +75,6 @@ describe('ui geometry scale', () => {
     expect(offenders).toEqual([])
   })
 
-  test('the chat measure is only ever spelled as its token', () => {
-    /**
-     * The transcript column, the composer beneath it and the read-only transcript TAB must be
-     * the same width — the composer sits directly under the column, so a mismatch reads as a
-     * misaligned box, and the tab is a separate surface meant to look identical. That width
-     * was the literal `max-w-[58rem]` in six places across those two surfaces, guarded by
-     * nothing: the geometry tests near them deliberately refuse to pin styling, so nothing
-     * noticed if one copy moved.
-     *
-     * It is `--chat-measure` now, and these files own every row that uses it, so a hard-coded
-     * max-width appearing in one of them is the drift coming back. Narrow on purpose: a
-     * `max-w-[14rem]` elsewhere is a label truncation, which is content sizing and none of
-     * this guard's business.
-     *
-     * A browser lane could instead assert the rendered widths are EQUAL — the only way to
-     * check a layout claim, since the DOM used in tests has no layout engine and measures
-     * everything as zero. The drift this actually guards against is textual, so it is caught
-     * here without a browser, a download, or a dev-server fixture.
-     */
-    const MEASURE_SURFACES = [
-      'apps/ui/src/widgets/chat-workspace/ui/ChatSurface.tsx',
-      'apps/ui/src/entities/chat/ui/TranscriptView.tsx',
-      'apps/ui/src/entities/chat/ui/TranscriptTab.tsx',
-    ]
-    const offenders: string[] = []
-    for (const repoPath of MEASURE_SURFACES) {
-      const source = readFileSync(resolve(repoRoot, repoPath), 'utf8')
-      // The token must actually be in use, or this file stopped being a measure surface and
-      // the list above is stale.
-      expect(source).toContain('max-w-(--chat-measure)')
-      for (const match of source.matchAll(/\bmax-w-\[[^\]]+\]/gu)) {
-        const line = source.slice(0, match.index).split('\n').length
-        offenders.push(`${repoPath}:${line} ${match[0]} — use max-w-(--chat-measure)`)
-      }
-    }
-
-    expect(offenders).toEqual([])
-  })
-
   test('every exemption still points at a real file', () => {
     for (const entry of EXEMPT) {
       expect(() => statSync(resolve(repoRoot, entry.file))).not.toThrow()

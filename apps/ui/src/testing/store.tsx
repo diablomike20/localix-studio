@@ -7,16 +7,7 @@ import { stubStoreLayout } from './storeLayout'
 import { fakeClient } from './storeFake'
 import type { StoreFake } from './storeFixtures'
 
-export {
-  HOSTED,
-  ADA,
-  SOURCES,
-  listing,
-  answer,
-  installExtra,
-  type StoreFake,
-} from './storeFixtures'
-export { fakeClient } from './storeFake'
+export { HOSTED, ADA, SOURCES, listing, answer, installExtra } from './storeFixtures'
 
 /**
  * Renders the Store as a person meets it, over a client that answers from memory, a page at a
@@ -27,8 +18,6 @@ export interface RenderStoreOptions extends Omit<StoreFake, 'calls'> {
   target?: StoreTarget
   extras?: StoreInstallExtra[]
   project?: StoreProject | null
-  /** The chat open beside the Store. */
-  sessionId?: string
   /** The Store pane's width in px: 1400 (wide) unless a test asks for another. */
   width?: number
 }
@@ -45,7 +34,7 @@ async function timerTurns(): Promise<void> {
 }
 
 export async function renderStore(options: RenderStoreOptions) {
-  const { target, extras, project, sessionId, width = 1400, ...rest } = options
+  const { target, extras, project, width = 1400, ...rest } = options
   const fake: StoreFake = { calls: [], reads: [], ...rest }
   const React = await import('react')
   const { createRoot } = await import('react-dom/client')
@@ -63,7 +52,6 @@ export async function renderStore(options: RenderStoreOptions) {
         target={at}
         extras={extras ?? []}
         project={project ?? null}
-        sessionId={sessionId ?? null}
         searchDelay={0}
         onNavigate={(uri) => fake.calls.push(`navigate ${uri}`)}
       />
@@ -134,13 +122,6 @@ export async function renderStore(options: RenderStoreOptions) {
       resourceSync.invalidate(['store-sources'])
       await timerTurns()
     })
-  /** The background worked the recommendations out and poked their topic; nothing else is read. */
-  const recommendationsReady = () =>
-    act(async () => {
-      fake.recommendPending = false
-      resourceSync.invalidate(['store-recommendations'])
-      await timerTurns()
-    })
   /** The tab was opened again at another target. */
   const retarget = (at: StoreTarget) => act(() => root.render(tree(at)))
   const sections = () =>
@@ -178,9 +159,6 @@ export async function renderStore(options: RenderStoreOptions) {
     press,
     change,
     changeSources,
-    recommendationsReady,
-    /** What surfaces told the Store about recommendations, in order. */
-    recommendEvents: () => [...(fake.recommendEvents ?? [])],
     retarget,
     /** The failing reads answer again, and the Store is poked to read. */
     recover: () => {

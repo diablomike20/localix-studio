@@ -1,13 +1,16 @@
+import { expect } from '@playwright/test'
+
 export const button = (page, name) => page.getByRole('button', { name, exact: true })
 
 async function editor(page) {
   await button(page, 'Files').click()
   const sourceFolder = page.getByRole('treeitem').filter({ hasText: /^src$/ })
-  if ((await sourceFolder.getAttribute('aria-expanded')) !== 'true') await sourceFolder.click()
-  await page
-    .getByRole('treeitem')
-    .filter({ hasText: /^release\.ts$/ })
-    .dblclick()
+  const release = page.getByRole('treeitem').filter({ hasText: /^release\.ts$/ })
+  // The tree restores its folds as it loads, so a fold read too early is clicked shut again.
+  await expect(async () => {
+    if (!(await release.isVisible())) await sourceFolder.click()
+    await release.dblclick({ timeout: 1000 })
+  }).toPass()
   await page.locator('.monaco-editor').waitFor({ state: 'visible' })
   await button(page, 'Files').click()
   await button(page, 'Terminal').click()
@@ -40,39 +43,12 @@ async function editor(page) {
 export async function compose(page, scenario) {
   if (scenario === 'editor-completion')
     return (await import('./editor-completion.mjs')).composeEditorCompletion(page)
-  if (scenario.startsWith('island-'))
-    return (await import('./agent-island.mjs')).composeIsland(page)
-  if (scenario === 'agent-command')
-    return (await import('./agent-command.mjs')).composeAgentCommand(page)
-  if (scenario === 'agent-management')
-    return (await import('./agent-management.mjs')).composeAgentManagement(page)
-  if (scenario === 'agent')
-    return (await import('./agent-management.mjs')).composeAgentProfile(page)
   if (scenario === 'visual-feedback')
     return (await import('./visual-feedback.mjs')).composeVisualFeedback(page)
-  if (scenario === 'session-window-drag')
-    return (await import('./session-drag.mjs')).composeSessionDrag(page)
-  if (scenario === 'cloud-connection')
-    return (await import('./cloud-connection.mjs')).composeCloudConnection(page)
-  if (scenario === 'unfinished-reply')
-    return (await import('./unfinished-reply.mjs')).composeUnfinishedReply(page)
   if (scenario === 'settings-strip')
     return (await import('./settings-strip.mjs')).composeSettingsStrip(page)
-  if (scenario === 'tool-sections')
-    return (await import('./tool-sections.mjs')).composeToolSections(page)
-  if (scenario === 'formulas') return (await import('./formulas.mjs')).composeFormulas(page)
-  if (scenario === 'agent-children')
-    return (await import('./agent-children.mjs')).composeAgentChildren(page)
-  if (['status-line', 'mcp-prompts', 'plugin-waiting'].includes(scenario))
-    return (await import('./composer-surfaces.mjs')).composeComposerSurfaces(page, scenario)
-  if (['for-your-work', 'for-your-work-all'].includes(scenario))
-    return (await import('./recommendations.mjs')).composeRecommendations(page, scenario)
   if (scenario.startsWith('store'))
     return (await import('./store.mjs')).composeStore(page, scenario)
-  if (['local-models-settings', 'semantic-search'].includes(scenario))
-    return (await import('./local-models.mjs')).composeLocalModels(page, scenario)
-  if (['external-terminal'].includes(scenario))
-    return (await import('./external-workbench.mjs')).composeExternal(page, scenario)
   if (scenario === 'browser-preview') {
     await button(page, 'Browser').click()
     const address = page.getByRole('combobox', { name: 'Browser address', exact: true })
@@ -83,35 +59,11 @@ export async function compose(page, scenario) {
     await button(page, 'Just browse').click()
     await preview.getByRole('button', { name: 'Review release', exact: true }).click()
     await preview.getByText('Ready for review', { exact: true }).waitFor()
-    if (await page.getByRole('region', { name: 'Session history', exact: true }).isVisible()) {
-      await button(page, 'Chat history').focus()
-      await page.keyboard.press('F1')
-      await page.getByRole('dialog').getByRole('combobox').fill('Toggle sidebar')
-      await page.getByRole('option', { name: /Toggle sidebar/ }).click()
-    }
-  } else if (scenario === 'catalog') {
-    await button(page, 'All tools').click()
-    await page.getByText('Manage plugins…', { exact: true }).waitFor()
-  } else if (scenario === 'models') {
-    await page
-      .getByRole('button', { name: /Choose a model and connect a provider|^Choose model|^Model:/ })
-      .click()
-    await page.getByText('Add provider', { exact: true }).waitFor()
-    // OpenAI leaves the list once a connection to it exists (the capture's placeholder is one).
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: /^(OpenAI|Anthropic)$/ })
-      .first()
-      .click()
-    await page
-      .getByText(/API Key/)
-      .first()
-      .waitFor()
   } else if (scenario === 'palette') {
     await page.keyboard.press('F1')
     await page.getByRole('dialog').getByRole('combobox').fill('terminal')
   } else if (scenario === 'first-run') {
-    await page.getByRole('region', { name: 'Workspace tips', exact: true }).waitFor()
+    await page.getByRole('textbox', { name: 'Message', exact: true }).waitFor()
   } else if (scenario === 'terminal-error') {
     await button(page, 'Terminal').click()
     await button(page, 'Maximize panel').first().click()
@@ -119,10 +71,8 @@ export async function compose(page, scenario) {
     await input.fill('printf "Error: release configuration is missing\\n"; exit 17')
     await input.press('Enter')
     await page.locator('[data-slot="terminal-pane"][data-terminal-exited="true"]').waitFor()
-  } else if (scenario === 'editor' || scenario === 'composer-context') {
+  } else if (scenario === 'editor') {
     await editor(page)
-    if (scenario === 'composer-context')
-      await page.getByRole('button', { name: /^Review \d+ included context items?$/ }).click()
   } else {
     throw new Error(`No composition for ${scenario}`)
   }

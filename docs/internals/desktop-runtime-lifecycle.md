@@ -54,9 +54,9 @@ One flow connects a published release to an installed app. Each step names the c
 2. **Check.** `useDesktopUpdate` is the one poller: three seconds after launch, then hourly, it
    calls `updater_check` (`updater.rs`), which reads the manifest, compares versions and keeps the
    `Update` handle. A failed check is quiet and reports "no update".
-3. **Notice.** `useDesktopUpdate` holds one shared state, so three surfaces agree: `UpdateStrip`
-   above the focused composer (`ComposerHeaderStrips`), the titlebar's `UpdateActionButton`, and
-   Settings → Updates. Hiding the strip is remembered per version.
+3. **Notice.** `useDesktopUpdate` holds one shared state, so three surfaces agree: the titlebar's
+   `UpdateActionButton`, the update dialog that announces a newly found version once
+   (`UpdateAnnouncement`), and Settings → System → Updates.
 4. **Press.** All three go through `restartToUpdate`. The loaded UI roster supplies top-level
    running turns and non-monitor work rows. A non-empty counted set requires confirmation; otherwise
    installation starts at once. Every monitor row is excluded, including stream watches that cannot

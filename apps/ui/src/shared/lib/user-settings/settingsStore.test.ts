@@ -4,7 +4,7 @@ import { installTestLocalStorage, removeTestLocalStorage } from '@localixai/kit/
 import type { useSettingsStore as UseSettingsStore } from './settingsStore'
 
 /**
- * REGRESSION — a stale `localStorage` blob could overwrite NEWER server `agentSettings`.
+ * REGRESSION — a stale `localStorage` blob could overwrite NEWER server `editorSettings`.
  *
  * The ordering that made it happen (all three steps are routine, none is exotic):
  *
@@ -19,8 +19,8 @@ import type { useSettingsStore as UseSettingsStore } from './settingsStore'
  *
  * Result: the store (and the screen) showed the server's settings while the server was
  * handed the stale local ones. Silent — the flush even swallows its own errors. And because
- * `user/service.ts` `updateProfile` does `agent_settings = JSON.stringify(patch)` — a
- * WHOLESALE REPLACE with no key merge — the stale blob DESTROYED every agentSettings key
+ * `user/service.ts` `updateProfile` does `editor_settings = JSON.stringify(patch)` — a
+ * WHOLESALE REPLACE with no key merge — the stale blob DESTROYED every editorSettings key
  * another tab or device had set.
  *
  * The fix is a sync barrier + a pre-sync flush hold. These tests pin BOTH directions of the
@@ -55,8 +55,8 @@ async function tick(ms: number) {
   jest.advanceTimersByTime(ms)
   for (let i = 0; i < 20; i++) await Promise.resolve()
 }
-const isAgentSettingsMutation = (patch: Record<string, unknown>) =>
-  'agentSettings' in patch || 'agentSettingsPatch' in patch
+const isEditorSettingsMutation = (patch: Record<string, unknown>) =>
+  'editorSettings' in patch || 'editorSettingsPatch' in patch
 const isUiSettingsMutation = (patch: Record<string, unknown>) =>
   'uiSettings' in patch || 'uiSettingsPatch' in patch
 
@@ -95,20 +95,22 @@ afterEach(() => {
   removeTestLocalStorage()
 })
 
-describe('a stale local blob never overwrites newer server agentSettings', () => {
+describe('a stale local blob never overwrites newer server editorSettings', () => {
   test('THE BUG: an edit in flight when the server load lands must not flush the stale base', async () => {
     // Local cache is STALE: it knows `gitBlame`, and nothing else.
-    const store = await freshStore({ agentSettings: { gitBlame: { enabled: true } } })
+    const store = await freshStore({ editorSettings: { gitBlame: { enabled: true } } })
 
     // The server is NEWER — another tab disabled a tool and turned gitBlame off.
     getUserProfile.mockImplementation(async () => ({
-      agentSettings: { gitBlame: { enabled: false }, contextExclusions: ['**/.env'] },
+      editorSettings: { gitBlame: { enabled: false }, bracketPairColorization: { enabled: false } },
     }))
 
     // (2) The user toggles something BEFORE the profile GET resolves. The patch is built
     // from the stale local base, exactly as the real Settings UI builds it.
-    const stale = store.getState().settings.agentSettings
-    store.getState().update({ agentSettings: { ...stale, maxTurns: 5 } })
+    const stale = store.getState().settings.editorSettings
+    store
+      .getState()
+      .update({ editorSettings: { ...stale, editorScrollbarMarkers: { enabled: true } } })
 
     // (3) The server load lands inside the 800ms debounce window.
     await store.getState().loadFromBackend()
@@ -117,17 +119,17 @@ describe('a stale local blob never overwrites newer server agentSettings', () =>
     await tick(DEBOUNCE_MS + 100)
 
     // The store shows the server's settings (it always did).
-    expect(store.getState().settings.agentSettings).toStrictEqual({
+    expect(store.getState().settings.editorSettings).toStrictEqual({
       gitBlame: { enabled: false },
-      contextExclusions: ['**/.env'],
+      bracketPairColorization: { enabled: false },
     })
 
     // THE ASSERTION THAT USED TO FAIL: the stale blob must never have been PATCHed. Before
-    // the fix this fired with { gitBlame: { enabled: true }, maxTurns: 5 } — which, because the
-    // server replaces agent_settings wholesale, would have DELETED `contextExclusions` outright.
+    // the fix this fired with { gitBlame: { enabled: true }, editorScrollbarMarkers: { enabled: true } } — which, because the
+    // server replaces editor_settings wholesale, would have DELETED `bracketPairColorization` outright.
     const agentPatches = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
+      .filter((p) => p && isEditorSettingsMutation(p))
     expect(agentPatches).toStrictEqual([])
   })
 
@@ -137,13 +139,15 @@ describe('a stale local blob never overwrites newer server agentSettings', () =>
     // then would push the stale blob to the server BEFORE we have any idea what the server
     // holds — the same clobber, just earlier. So a pre-sync flush is HELD, and the sync
     // barrier decides its fate once the server actually answers.
-    const store = await freshStore({ agentSettings: { gitBlame: { enabled: true } } })
+    const store = await freshStore({ editorSettings: { gitBlame: { enabled: true } } })
     getUserProfile.mockImplementation(async () => {
       await new Promise((r) => setTimeout(r, DEBOUNCE_MS + 300)) // slower than the debounce
-      return { agentSettings: { contextExclusions: ['**/.env'] } }
+      return { editorSettings: { bracketPairColorization: { enabled: false } } }
     })
 
-    store.getState().update({ agentSettings: { gitBlame: { enabled: true }, maxTurns: 5 } })
+    store.getState().update({
+      editorSettings: { gitBlame: { enabled: true }, editorScrollbarMarkers: { enabled: true } },
+    })
     const load = store.getState().loadFromBackend()
 
     // The debounce comes due here, with the GET still in flight.
@@ -151,7 +155,7 @@ describe('a stale local blob never overwrites newer server agentSettings', () =>
     expect(store.getState().synced).toBe(false)
     const sentWhileUnsynced = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
+      .filter((p) => p && isEditorSettingsMutation(p))
     expect(sentWhileUnsynced).toStrictEqual([]) // held, not sent
 
     await tick(300) // the slow GET answers
@@ -159,32 +163,34 @@ describe('a stale local blob never overwrites newer server agentSettings', () =>
     await tick(50)
 
     // The server had a value → it supersedes the held patch, which is dropped, never sent.
-    expect(store.getState().settings.agentSettings).toStrictEqual({
-      contextExclusions: ['**/.env'],
+    expect(store.getState().settings.editorSettings).toStrictEqual({
+      bracketPairColorization: { enabled: false },
     })
     const everSent = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
+      .filter((p) => p && isEditorSettingsMutation(p))
     expect(everSent).toStrictEqual([])
   })
 
-  test('the store and the server never disagree about agentSettings', async () => {
+  test('the store and the server never disagree about editorSettings', async () => {
     // The real damage was DIVERGENCE: screen said one thing, server held another.
-    const store = await freshStore({ agentSettings: { gitBlame: { enabled: true } } })
+    const store = await freshStore({ editorSettings: { gitBlame: { enabled: true } } })
     getUserProfile.mockImplementation(async () => ({
-      agentSettings: { contextExclusions: ['**/.env'] },
+      editorSettings: { bracketPairColorization: { enabled: false } },
     }))
 
-    store.getState().update({ agentSettings: { gitBlame: { enabled: true }, maxTurns: 9 } })
+    store.getState().update({
+      editorSettings: { gitBlame: { enabled: true }, editorScrollbarMarkers: { enabled: true } },
+    })
     await store.getState().loadFromBackend()
     await tick(DEBOUNCE_MS + 100)
 
-    const onScreen = store.getState().settings.agentSettings
+    const onScreen = store.getState().settings.editorSettings
     const sent = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
+      .filter((p) => p && isEditorSettingsMutation(p))
     expect(sent).toStrictEqual([])
-    expect(onScreen).toStrictEqual({ contextExclusions: ['**/.env'] })
+    expect(onScreen).toStrictEqual({ bracketPairColorization: { enabled: false } })
   })
 })
 
@@ -193,43 +199,43 @@ describe('the other direction — a legitimate un-synced local edit is NOT throw
     // This is what a naive "server always wins" would silently lose: a first-run user whose
     // profile is empty server-side. Their settings must still persist.
     const store = await freshStore(null)
-    getUserProfile.mockImplementation(async () => ({ agentSettings: null, name: null }))
+    getUserProfile.mockImplementation(async () => ({ editorSettings: null, name: null }))
 
-    store.getState().update({ agentSettings: { gitBlame: { enabled: true } } })
+    store.getState().update({ editorSettings: { gitBlame: { enabled: true } } })
     await store.getState().loadFromBackend()
     await tick(DEBOUNCE_MS + 100)
 
-    expect(store.getState().settings.agentSettings).toStrictEqual({ gitBlame: { enabled: true } })
+    expect(store.getState().settings.editorSettings).toStrictEqual({ gitBlame: { enabled: true } })
     const sent = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
+      .filter((p) => p && isEditorSettingsMutation(p))
     expect(sent.length).toBeGreaterThan(0)
-    expect(sent.at(-1)!.agentSettingsPatch).toStrictEqual({ gitBlame: { enabled: true } })
+    expect(sent.at(-1)!.editorSettingsPatch).toStrictEqual({ gitBlame: { enabled: true } })
   })
 
   test('supersession is PER KEY — an untouched-by-server field still flushes', async () => {
     const store = await freshStore(null)
-    // Server knows agentSettings but has no uiSettings.
+    // Server knows editorSettings but has no uiSettings.
     getUserProfile.mockImplementation(async () => ({
-      agentSettings: { contextExclusions: ['**/.env'] },
+      editorSettings: { bracketPairColorization: { enabled: false } },
       uiSettings: null,
     }))
 
     store
       .getState()
-      .update({ agentSettings: { gitBlame: { enabled: true } }, uiSettings: { fontSize: 'lg' } })
+      .update({ editorSettings: { gitBlame: { enabled: true } }, uiSettings: { fontSize: 'lg' } })
     await store.getState().loadFromBackend()
     await tick(DEBOUNCE_MS + 100)
 
-    // agentSettings: server wins, the pending flush is dropped.
-    expect(store.getState().settings.agentSettings).toStrictEqual({
-      contextExclusions: ['**/.env'],
+    // editorSettings: server wins, the pending flush is dropped.
+    expect(store.getState().settings.editorSettings).toStrictEqual({
+      bracketPairColorization: { enabled: false },
     })
     // uiSettings: server had none → the local edit survives and IS sent.
     expect(store.getState().settings.uiSettings).toEqual({ fontSize: 'lg' })
 
     const sent = updateUserProfile.mock.calls.map(([p]) => p)
-    expect(sent.some((p) => isAgentSettingsMutation(p))).toBe(false)
+    expect(sent.some((p) => isEditorSettingsMutation(p))).toBe(false)
     expect(
       sent.some((p) => (p.uiSettingsPatch as { fontSize?: string } | undefined)?.fontSize === 'lg'),
     ).toBe(true)
@@ -264,19 +270,19 @@ describe('after sync, normal editing still works', () => {
     expect(sent[0]).toStrictEqual({ uiSettingsPatch: { fontSize: 'lg' } })
   })
 
-  test('an explicit flush persists tool availability before a dependent agent run', async () => {
+  test('an explicit flush persists the edit at once, without waiting for the debounce', async () => {
     const store = await freshStore(null)
     getUserProfile.mockImplementation(async () => ({
-      agentSettings: { contextExclusions: [] },
+      editorSettings: { bracketPairColorization: { enabled: true } },
     }))
     await store.getState().loadFromBackend()
 
-    store.getState().update({ agentSettings: { contextExclusions: ['**/dist/**'] } })
+    store.getState().update({ editorSettings: { bracketPairColorization: { enabled: false } } })
     await store.getState().flush()
 
     expect(updateUserProfile).toHaveBeenCalledTimes(1)
-    expect(updateUserProfile.mock.calls[0]?.[0]?.agentSettingsPatch).toStrictEqual({
-      contextExclusions: ['**/dist/**'],
+    expect(updateUserProfile.mock.calls[0]?.[0]?.editorSettingsPatch).toStrictEqual({
+      bracketPairColorization: { enabled: false },
     })
   })
 
@@ -284,39 +290,44 @@ describe('after sync, normal editing still works', () => {
     const { flushAllBeforeQuit } = await import('@/shared/lib/quitFlush')
     // The fresh module instance re-registers under 'settings', replacing earlier instances.
     const store = await freshStore(null)
-    getUserProfile.mockImplementation(async () => ({ agentSettings: { contextExclusions: [] } }))
+    getUserProfile.mockImplementation(async () => ({
+      editorSettings: { bracketPairColorization: { enabled: true } },
+    }))
     await store.getState().loadFromBackend()
 
-    store.getState().update({ agentSettings: { contextExclusions: ['**/tmp/**'] } })
+    store.getState().update({ editorSettings: { bracketPairColorization: { enabled: false } } })
     // No tick: the 800 ms debounce is still pending, which is where a quit used to drop it.
     expect(updateUserProfile).not.toHaveBeenCalled()
     expect(await flushAllBeforeQuit(500)).toEqual([])
 
     expect(updateUserProfile).toHaveBeenCalledTimes(1)
-    expect(updateUserProfile.mock.calls[0]?.[0]?.agentSettingsPatch).toStrictEqual({
-      contextExclusions: ['**/tmp/**'],
+    expect(updateUserProfile.mock.calls[0]?.[0]?.editorSettingsPatch).toStrictEqual({
+      bracketPairColorization: { enabled: false },
     })
   })
 
   test('an edit made against SYNCED state flushes to the server as usual', async () => {
     const store = await freshStore(null)
     getUserProfile.mockImplementation(async () => ({
-      agentSettings: { contextExclusions: ['**/.env'] },
+      editorSettings: { bracketPairColorization: { enabled: false } },
     }))
 
     await store.getState().loadFromBackend() // sync first
     expect(store.getState().synced).toBe(true)
 
     // Now the base IS server-derived, so last-write-wins points the RIGHT way.
-    store
-      .getState()
-      .update({ agentSettings: { contextExclusions: ['**/.env'], gitBlame: { enabled: true } } })
+    store.getState().update({
+      editorSettings: {
+        bracketPairColorization: { enabled: false },
+        gitBlame: { enabled: true },
+      },
+    })
     await tick(DEBOUNCE_MS + 100)
 
     const sent = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
-    expect(sent.at(-1)!.agentSettingsPatch).toStrictEqual({
+      .filter((p) => p && isEditorSettingsMutation(p))
+    expect(sent.at(-1)!.editorSettingsPatch).toStrictEqual({
       gitBlame: { enabled: true },
     })
   })
@@ -332,7 +343,7 @@ describe('after sync, normal editing still works', () => {
       throw new Error('offline')
     })
 
-    store.getState().update({ agentSettings: { gitBlame: { enabled: true } } })
+    store.getState().update({ editorSettings: { gitBlame: { enabled: true } } })
     const result = await store.getState().loadFromBackend()
     await tick(DEBOUNCE_MS + 100)
 
@@ -343,10 +354,10 @@ describe('after sync, normal editing still works', () => {
     // Nothing was flushed — the stale, wholesale-replacing blob never reached the server.
     const sent = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
+      .filter((p) => p && isEditorSettingsMutation(p))
     expect(sent).toStrictEqual([])
     // The edit still lives locally (first-paint cache) and survives to the next load.
-    expect(store.getState().settings.agentSettings).toStrictEqual({ gitBlame: { enabled: true } })
+    expect(store.getState().settings.editorSettings).toStrictEqual({ gitBlame: { enabled: true } })
   })
 
   test('a load that SUCCEEDS after a failed one releases the held edit against server state', async () => {
@@ -356,9 +367,9 @@ describe('after sync, normal editing still works', () => {
     getUserProfile.mockImplementationOnce(async () => {
       throw new Error('offline')
     })
-    getUserProfile.mockImplementation(async () => ({ agentSettings: null, name: null }))
+    getUserProfile.mockImplementation(async () => ({ editorSettings: null, name: null }))
 
-    store.getState().update({ agentSettings: { gitBlame: { enabled: true } } })
+    store.getState().update({ editorSettings: { gitBlame: { enabled: true } } })
     await store.getState().loadFromBackend() // fails → held
     expect(store.getState().synced).toBe(false)
 
@@ -369,13 +380,13 @@ describe('after sync, normal editing still works', () => {
     expect(store.getState().syncError).toBeNull()
     const sent = updateUserProfile.mock.calls
       .map(([p]) => p)
-      .filter((p) => p && isAgentSettingsMutation(p))
-    expect(sent.at(-1)!.agentSettingsPatch).toStrictEqual({ gitBlame: { enabled: true } })
+      .filter((p) => p && isEditorSettingsMutation(p))
+    expect(sent.at(-1)!.editorSettingsPatch).toStrictEqual({ gitBlame: { enabled: true } })
   })
 
   test('concurrent bootstrap callers share one profile request', async () => {
     const store = await freshStore(null)
-    let release!: (profile: { agentSettings: null; name: null }) => void
+    let release!: (profile: { editorSettings: null; name: null }) => void
     getUserProfile.mockImplementation(
       () => new Promise((resolve) => (release = resolve as typeof release)),
     )
@@ -385,13 +396,13 @@ describe('after sync, normal editing still works', () => {
     expect(getUserProfile).toHaveBeenCalledTimes(1)
     expect(second).toBe(first)
 
-    release({ agentSettings: null, name: null })
+    release({ editorSettings: null, name: null })
     expect(await first).toBe(true)
   })
 
-  test('profile writes are serialized so a slow old model route cannot overwrite the latest one', async () => {
+  test('profile writes are serialized so a slow old write cannot overwrite the latest one', async () => {
     const store = await freshStore(null)
-    getUserProfile.mockImplementation(async () => ({ agentSettings: null, name: null }))
+    getUserProfile.mockImplementation(async () => ({ editorSettings: null, name: null }))
     await store.getState().loadFromBackend()
 
     let releaseFirst!: () => void
@@ -400,78 +411,64 @@ describe('after sync, normal editing still works', () => {
     )
     updateUserProfile.mockImplementation(async () => ({}))
 
-    const firstRoute = {
-      modelRouting: {
-        inlineCompletion: { providerConnectionId: 'codex', modelId: 'gpt-5.6', enabled: true },
-      },
-    }
-    store.getState().update({ agentSettings: firstRoute })
+    const firstRoute = { bracketPairColorization: { enabled: false } }
+    store.getState().update({ editorSettings: firstRoute })
     await tick(DEBOUNCE_MS + 100)
     expect(updateUserProfile).toHaveBeenCalledTimes(1)
 
-    const latestRoute = {
-      modelRouting: {
-        inlineCompletion: {
-          providerConnectionId: 'openrouter',
-          modelId: 'openai/gpt-5.6',
-          reasoningEffort: 'low' as const,
-          enabled: true,
-        },
-      },
-    }
-    store.getState().update({ agentSettings: latestRoute })
+    const latestRoute = { bracketPairColorization: { enabled: true } }
+    store.getState().update({ editorSettings: latestRoute })
     await tick(DEBOUNCE_MS + 100)
 
-    // The newer top-level route patch waits: requests are never allowed to overtake.
+    // The newer top-level patch waits: requests are never allowed to overtake.
     expect(updateUserProfile).toHaveBeenCalledTimes(1)
     releaseFirst()
     await tick(20)
 
     expect(updateUserProfile).toHaveBeenCalledTimes(2)
-    expect(updateUserProfile.mock.calls[1]?.[0]?.agentSettingsPatch).toStrictEqual(latestRoute)
+    expect(updateUserProfile.mock.calls[1]?.[0]?.editorSettingsPatch).toStrictEqual(latestRoute)
   })
 
   test('a transient profile write failure retries the latest atomic settings patch', async () => {
     const store = await freshStore(null)
-    getUserProfile.mockImplementation(async () => ({ agentSettings: null, name: null }))
+    getUserProfile.mockImplementation(async () => ({ editorSettings: null, name: null }))
     await store.getState().loadFromBackend()
     updateUserProfile.mockImplementationOnce(async () => {
       throw new Error('temporary outage')
     })
     updateUserProfile.mockImplementation(async () => ({}))
 
-    const route = {
-      modelRouting: {
-        inlineCompletion: {
-          providerConnectionId: 'codex',
-          modelId: 'gpt-5.6-luna',
-          enabled: true,
-        },
-      },
-    }
-    store.getState().update({ agentSettings: route })
+    const route = { editorScrollbarMarkers: { enabled: false } }
+    store.getState().update({ editorSettings: route })
     await tick(DEBOUNCE_MS + 100)
     expect(updateUserProfile).toHaveBeenCalledTimes(1)
 
     await tick(1_100)
     expect(updateUserProfile).toHaveBeenCalledTimes(2)
-    expect(updateUserProfile.mock.calls[1]?.[0]?.agentSettingsPatch).toStrictEqual(route)
+    expect(updateUserProfile.mock.calls[1]?.[0]?.editorSettingsPatch).toStrictEqual(route)
   })
 })
 
 test('a peer workspace sync keeps local pending edits while adopting other committed keys', async () => {
   const store = await freshStore(null)
-  getUserProfile.mockImplementation(async () => ({ agentSettings: { contextExclusions: [] } }))
-  await store.getState().loadFromBackend()
-  store.getState().update({ agentSettings: { contextExclusions: ['**/local/**'] } })
   getUserProfile.mockImplementation(async () => ({
-    agentSettings: { contextExclusions: ['**/peer/**'], editorSave: { formatOnSave: false } },
+    editorSettings: { bracketPairColorization: { enabled: true } },
   }))
   await store.getState().loadFromBackend()
-  expect(store.getState().settings.agentSettings.contextExclusions).toEqual(['**/local/**'])
-  expect(store.getState().settings.agentSettings.editorSave).toEqual({ formatOnSave: false })
+  store.getState().update({ editorSettings: { bracketPairColorization: { enabled: false } } })
+  getUserProfile.mockImplementation(async () => ({
+    editorSettings: {
+      bracketPairColorization: { enabled: true },
+      editorSave: { formatOnSave: false },
+    },
+  }))
+  await store.getState().loadFromBackend()
+  expect(store.getState().settings.editorSettings.bracketPairColorization).toEqual({
+    enabled: false,
+  })
+  expect(store.getState().settings.editorSettings.editorSave).toEqual({ formatOnSave: false })
   await store.getState().flush()
-  expect(updateUserProfile.mock.calls.at(-1)?.[0]?.agentSettingsPatch).toEqual({
-    contextExclusions: ['**/local/**'],
+  expect(updateUserProfile.mock.calls.at(-1)?.[0]?.editorSettingsPatch).toEqual({
+    bracketPairColorization: { enabled: false },
   })
 })

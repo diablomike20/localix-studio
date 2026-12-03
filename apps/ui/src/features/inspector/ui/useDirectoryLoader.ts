@@ -54,13 +54,13 @@ type RevealRequest = { path: string; intent: number } | null
 type Selection = Map<string, 'file' | 'dir'>
 
 export function useFileTreeGuards(
-  sessionId: string | null,
+  projectId: string | null,
   clipboard: TreeClipboard | null,
 ): FileTreeGuards {
   // This hook is mounted for exactly one session by FileTreeSidebar. Async work
   // pins that owner and checks it again before any state/global side effect; the
   // cleanup flips it to null before a late response can affect the next workspace.
-  const ownerRef = useRef<string | null>(sessionId)
+  const ownerRef = useRef<string | null>(projectId)
   const treeEpochRef = useRef(0)
   const directoryReadSeqRef = useRef(new Map<string, number>())
   const directoryLoadingCountRef = useRef(new Map<string, number>())
@@ -77,7 +77,7 @@ export function useFileTreeGuards(
   const clipboardRef = useRef<TreeClipboard | null>(clipboard)
 
   useEffect(() => {
-    ownerRef.current = sessionId
+    ownerRef.current = projectId
     const inFlightDirectoryLoads = directoryLoadInFlightRef.current
     return () => {
       ownerRef.current = null
@@ -87,7 +87,7 @@ export function useFileTreeGuards(
       revealIntentRef.current += 1
       editIntentRef.current += 1
     }
-  }, [sessionId])
+  }, [projectId])
 
   return {
     ownerRef,
@@ -107,7 +107,7 @@ export function useFileTreeGuards(
 }
 
 type UseDirectoryLoaderOptions = {
-  sessionId: string | null
+  projectId: string | null
   childrenByPath: Record<string, DirEntry[]>
   expanded: Set<string>
   guards: FileTreeGuards
@@ -126,7 +126,7 @@ type UseDirectoryLoaderOptions = {
 }
 
 export function useDirectoryLoader({
-  sessionId,
+  projectId,
   childrenByPath,
   expanded,
   guards,
@@ -151,8 +151,8 @@ export function useDirectoryLoader({
   } = guards
 
   const ownsSession = useCallback(
-    () => Boolean(sessionId) && ownerRef.current === sessionId,
-    [sessionId],
+    () => Boolean(projectId) && ownerRef.current === projectId,
+    [projectId],
   )
 
   const beginDirectoryRead = useCallback((path: string): DirectoryReadToken => {
@@ -177,14 +177,14 @@ export function useDirectoryLoader({
   // Every root refresh starts a new tree epoch. It supersedes older root reads
   // AND every child-directory read issued against the previous snapshot.
   const loadRoot = useCallback(() => {
-    if (!sessionId || !ownsSession()) return
+    if (!projectId || !ownsSession()) return
     const epoch = ++treeEpochRef.current
     directoryReadSeqRef.current.clear()
     directoryLoadingCountRef.current.clear()
     directoryLoadInFlightRef.current.clear()
     setRefreshing(true)
     backendClient
-      .listDirectory(sessionId)
+      .listDirectory(projectId)
       .then((res) => {
         if (!ownsSession() || treeEpochRef.current !== epoch) return
         const nextChildren = { [res.path]: res.entries }
@@ -214,7 +214,7 @@ export function useDirectoryLoader({
       .finally(() => {
         if (ownsSession() && treeEpochRef.current === epoch) setRefreshing(false)
       })
-  }, [sessionId, ownsSession])
+  }, [projectId, ownsSession])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mount/session load kicks off the directory fetch; epoch/owner guards drop stale responses
@@ -241,10 +241,10 @@ export function useDirectoryLoader({
   // showing its pre-edit contents is the tree lying about their own action.
   const reloadDir = useCallback(
     async (dirPath: string, options?: { quiet?: boolean }) => {
-      if (!sessionId || !ownsSession()) return false
+      if (!projectId || !ownsSession()) return false
       const token = beginDirectoryRead(dirPath)
       try {
-        const res = await backendClient.listDirectory(sessionId, dirPath)
+        const res = await backendClient.listDirectory(projectId, dirPath)
         if (!directoryReadIsCurrent(dirPath, token)) return false
         setChildrenByPath((prev) => {
           const next = { ...prev, [dirPath]: res.entries }
@@ -270,16 +270,16 @@ export function useDirectoryLoader({
         return false
       }
     },
-    [sessionId, ownsSession, beginDirectoryRead, directoryReadIsCurrent, setTruncated],
+    [projectId, ownsSession, beginDirectoryRead, directoryReadIsCurrent, setTruncated],
   )
 
   // ⌘Z and each change row's Undo, bound to the change it names.
-  const { undoLast, toastUndo } = useTreeUndo({ sessionId, guards, ownsSession, reloadDir })
+  const { undoLast, toastUndo } = useTreeUndo({ projectId, guards, ownsSession, reloadDir })
 
   const loadChildren = useCallback(
     (path: string): Promise<boolean> => {
       if (childrenRef.current[path]) return Promise.resolve(true)
-      if (!sessionId || !ownsSession()) return Promise.resolve(false)
+      if (!projectId || !ownsSession()) return Promise.resolve(false)
       const epoch = treeEpochRef.current
       // Expand, create, and compact-folder actions can converge on the same
       // missing directory in one frame. Join that read through a keyed
@@ -295,7 +295,7 @@ export function useDirectoryLoader({
       setLoading((s) => new Set(s).add(path))
       const task = (async () => {
         try {
-          const res = await backendClient.listDirectory(sessionId, path)
+          const res = await backendClient.listDirectory(projectId, path)
           if (!directoryReadIsCurrent(path, token)) return false
           setChildrenByPath((prev) => {
             const next = { ...prev, [path]: res.entries }
@@ -334,7 +334,7 @@ export function useDirectoryLoader({
       void task.then(clear, clear)
       return task
     },
-    [sessionId, ownsSession, beginDirectoryRead, directoryReadIsCurrent, setTruncated],
+    [projectId, ownsSession, beginDirectoryRead, directoryReadIsCurrent, setTruncated],
   )
 
   const toggle = useCallback(

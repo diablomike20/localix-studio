@@ -1,5 +1,4 @@
 import { MINI_APP_NAME_RE } from '@localixai/mini-app-sdk/manifest'
-import { loadString, saveString } from '@localixai/mini-app-sdk/ui/storage'
 
 /** A manifest's mini app name, bounded as the shell bounds it (`app_bundle::valid_mini_app`). */
 const validMiniAppName = (name: unknown): name is string =>
@@ -9,21 +8,18 @@ const validMiniAppName = (name: unknown): name is string =>
  * A mini app installed as its own Mac app (`apps/desktop-tauri/src-tauri/src/app_runner.rs`).
  *
  * The app's window loads this same UI against the running Localix, with `__LOCALIX_APP` set
- * before any of it runs. The page then shows that mini app in its own conversation and nothing of
- * the workspace frame; everything else (sessions, the agent, the mini app runtime) is the ordinary
- * client. The window is a native one the page talks to through `localixApp` messages.
+ * before any of it runs. The page then shows that mini app's screen in the app's own project;
+ * everything else (the mini app runtime, the chat) is the ordinary client. The window is a native
+ * one the page talks to through `localixApp` messages.
  */
 export interface StandaloneAppContext {
   miniApp: string
   name: string
-  /** The app's own project folder (`~/.localix/apps/<app>`); its conversations live there. */
+  /** The app's own project folder (`~/.localix/apps/<app>`), the project its window opens. */
   projectDir: string
 }
 
-export type StandaloneAppMessage =
-  | { type: 'badge'; text: string | null }
-  | { type: 'theme'; dark: boolean }
-  | { type: 'session'; id: string | null }
+export type StandaloneAppMessage = { type: 'theme'; dark: boolean }
 
 declare global {
   interface Window {
@@ -53,22 +49,6 @@ export function postToStandaloneApp(message: StandaloneAppMessage): void {
   }
 }
 
-/** The backend record of which conversation the app shows, shared with every client. */
-export function standaloneAppViewState(miniApp: string) {
-  return { kind: 'surface', key: `standalone-app:${miniApp}` } as const
-}
-
-const sessionKey = (miniApp: string) => `localix_standalone_app_session:${miniApp}`
-
-/** The local copy of the app's conversation, read before the backend answers. */
-export function rememberedStandaloneAppSession(miniApp: string): string | null {
-  return loadString(sessionKey(miniApp))
-}
-
-export function rememberStandaloneAppSession(miniApp: string, sessionId: string | null): void {
-  saveString(sessionKey(miniApp), sessionId)
-}
-
 /**
  * Draw like the macOS workspace. The app's window backs the page with the same native glass, and
  * the kit keys its transparent root, coats and system font off `data-desktop` + `data-os`. Only
@@ -80,15 +60,4 @@ export function stampStandaloneAppDataset(): void {
   const root = document.documentElement
   root.dataset.desktop = 'true'
   root.dataset.standaloneApp = 'true'
-}
-
-/**
- * Start the router on the app's own conversation. Without this the first route is the home page,
- * which would mint an empty draft before the app could navigate to its conversation.
- */
-export function applyStandaloneAppStartRoute(): void {
-  const app = standaloneApp()
-  if (!app || window.location.hash.length > 1) return
-  const sessionId = rememberedStandaloneAppSession(app.miniApp)
-  if (sessionId) window.location.hash = `#/chat/${encodeURIComponent(sessionId)}`
 }

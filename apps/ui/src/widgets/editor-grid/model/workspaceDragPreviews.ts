@@ -1,16 +1,15 @@
-import { setNativeWindowDragImage } from '@localixai/mini-app-sdk/ui/message-binding-drag'
-import { useGridStore, sessionOfScope } from '@/entities/workspace-grid/model'
+import { setNativeWindowDragImage } from '@localixai/mini-app-sdk/ui/drag-image'
+import { useGridStore, projectOfScope } from '@/entities/workspace-grid/model'
 import { browserTabTransferBus, type BrowserTabDrag } from '@/shared/lib/browserTabTransferBus'
 import { workItemDragBus } from '@/shared/lib/workItemDragBus'
 import { platformCapabilities } from '@/shared/lib/platformCapabilities'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 import { isDesktopRuntime, IS_MAC } from '@localixai/kit/environment'
 import { prepareTabTransfer } from './windowTransferPayload'
 import { createProvisionalWindowDrag, type WindowDragPacket } from './provisionalWindowDrag'
 import { workspaceDragSnapshot } from './workspaceDragSnapshot'
 
 export const itemDragKey = (id: string) => `item:${id}`
-export const pageDragKey = (page: BrowserTabDrag) => `page:${page.sessionId}:${page.pageId}`
+export const pageDragKey = (page: BrowserTabDrag) => `page:${page.projectId}:${page.pageId}`
 export const workspaceDragPreview = createProvisionalWindowDrag({
   invoke: (command, args) => platformCapabilities().desktop.invoke(command, args),
   id: () => crypto.randomUUID(),
@@ -41,8 +40,7 @@ export function installWorkspaceDragPreviews(): () => void {
       const items = useGridStore.getState().items
       if (page) {
         const browser = Object.values(items).find(
-          (item) =>
-            item.kind === 'preview' && sessionOfScope(item.scope) === workspaceOf(page.sessionId),
+          (item) => item.kind === 'preview' && projectOfScope(item.scope) === page.projectId,
         )
         if (browser) prepare(pageDragKey(page), prepareTabTransfer(browser, page.pageId))
         return

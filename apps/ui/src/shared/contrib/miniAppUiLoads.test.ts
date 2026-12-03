@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { CapabilitySnapshot, MiniAppRecord } from '@/shared/api/contracts'
+import type { MiniAppContributionsResponse, MiniAppRecord } from '@/shared/api/contracts'
 import {
   __resetMiniAppContrib,
   miniAppContribVersion,
@@ -26,14 +26,8 @@ const withUi = (name: string) =>
   ({ name, enabled: true, ui: { entry: `/ui/${name}.js`, styles: [], revision: 'r1' } }) as never
 const plain = (name: string) => ({ name, enabled: true }) as MiniAppRecord
 
-function snapshot(miniApps: MiniAppRecord[]): CapabilitySnapshot {
-  return {
-    revision: 1,
-    scope: { projectId: '', agentId: null },
-    plugins: [],
-    miniApps,
-    views: [],
-  } as never
+function snapshot(miniApps: MiniAppRecord[]): MiniAppContributionsResponse {
+  return { projectId: '', revision: 1, miniApps, views: [] }
 }
 
 /** A retry clock the test advances by hand, recording each requested delay. */

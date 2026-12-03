@@ -3,19 +3,19 @@ import { setActiveEventRoute } from './context'
 import { rpcFailureNeedsFallback, rpcRequestTraceStep } from './rpcInstrumentation'
 import type { ObservedOperationContext } from './operationContext'
 
-beforeEach(() => setActiveEventRoute('/project/project-1/LOCALIX-18'))
+beforeEach(() => setActiveEventRoute('/project/project-1'))
 
 describe('automatic RPC event tracing', () => {
   it('derives resource provenance without persisting request bodies', () => {
     const step = rpcRequestTraceStep({
       phase: 'failed',
       traceId: 'q42',
-      operation: 'interact',
+      operation: 'terminal.close',
       ts: 1_000,
       durationMs: 24,
-      attributes: { toolCallId: 'call-7', action: 'stop' },
+      attributes: { terminalId: 'term-7', action: 'stop' },
       error: Object.assign(new Error('secret server detail'), {
-        code: 'interaction_settled',
+        code: 'terminal_gone',
         status: 409,
       }),
     })
@@ -23,20 +23,19 @@ describe('automatic RPC event tracing', () => {
     expect(step).toMatchObject({
       traceId: 'q42',
       phase: 'failed',
-      kind: 'rpc.interact',
+      kind: 'rpc.terminal.close',
       durationMs: 24,
       origin: {
         kind: 'resource',
-        sessionId: 'LOCALIX-18',
         projectId: 'project-1',
-        resourceKind: 'tool',
-        resourceId: 'call-7',
+        resourceKind: 'terminal',
+        resourceId: 'term-7',
       },
       attributes: {
-        toolCallId: 'call-7',
+        terminalId: 'term-7',
         action: 'stop',
         errorType: 'Error',
-        code: 'interaction_settled',
+        code: 'terminal_gone',
         status: 409,
       },
     })
@@ -48,7 +47,7 @@ describe('automatic RPC event tracing', () => {
       traceId: 'q43',
       operation: 'lsp.hover',
       ts: 1_000,
-      attributes: { sessionId: 'LOCALIX-18' },
+      attributes: { projectId: 'project-1' },
     } as const
 
     expect(rpcRequestTraceStep({ ...base, phase: 'started' })).toBeNull()
@@ -66,13 +65,13 @@ describe('automatic RPC event tracing', () => {
         traceId: 'q44',
         operation: 'send',
         ts: 1_000,
-        attributes: { sessionId: 'LOCALIX-18' },
+        attributes: { projectId: 'project-1' },
       }),
     ).toBeNull()
   })
 
   it('surfaces a user-triggered passive RPC but keeps background editor reads quiet', () => {
-    const origin = { kind: 'session' as const, sessionId: 'LOCALIX-18', projectId: 'project-1' }
+    const origin = { kind: 'project' as const, projectId: 'project-1' }
     const context: ObservedOperationContext = {
       origin,
       intent: { ts: 990, kind: 'keyboard', control: 'button:Inspect', origin },
@@ -82,7 +81,7 @@ describe('automatic RPC event tracing', () => {
       traceId: 'q45',
       operation: 'lsp.hover',
       ts: 1_000,
-      attributes: { sessionId: 'LOCALIX-18' },
+      attributes: { projectId: 'project-1' },
     }
 
     expect(rpcFailureNeedsFallback(failure)).toBeFalse()

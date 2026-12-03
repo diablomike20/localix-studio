@@ -90,8 +90,8 @@ async function toReferences(
 
 interface NavigationPorts {
   getManager: () => LspManager
-  resolveProjectRoot: (userId: string, sessionId: string) => Promise<string>
-  projectRootAfterSync: (userId: string, sessionId: string, file: string) => Promise<string>
+  resolveProjectRoot: (userId: string, projectId: string) => Promise<string>
+  projectRootAfterSync: (userId: string, projectId: string, file: string) => Promise<string>
 }
 
 /** Project navigation waits for the service's buffer barrier before querying a file. */
@@ -104,10 +104,10 @@ export function createServiceNavigation({
   'workspaceSymbols' | 'definition' | 'implementation' | 'typeDefinition' | 'references'
 > {
   return {
-    async workspaceSymbols(userId, sessionId, query) {
+    async workspaceSymbols(userId, projectId, query) {
       const trimmed = query.trim()
       if (!trimmed) return []
-      const projectRoot = await resolveProjectRoot(userId, sessionId)
+      const projectRoot = await resolveProjectRoot(userId, projectId)
       const raw = await getManager().workspaceSymbols(projectRoot, trimmed)
       const out: WorkspaceSymbol[] = []
       const seen = new Set<string>()
@@ -130,8 +130,8 @@ export function createServiceNavigation({
       return out.slice(0, 200)
     },
 
-    async definition(userId, sessionId, file, position) {
-      const projectRoot = await projectRootAfterSync(userId, sessionId, file)
+    async definition(userId, projectId, file, position) {
+      const projectRoot = await projectRootAfterSync(userId, projectId, file)
       let locations = await getManager().definition(projectRoot, file, position)
       for (const delay of DEFINITION_SELF_RETRY_MS) {
         if (
@@ -163,18 +163,18 @@ export function createServiceNavigation({
       return resolved
     },
 
-    async implementation(userId, sessionId, file, position) {
-      const projectRoot = await projectRootAfterSync(userId, sessionId, file)
+    async implementation(userId, projectId, file, position) {
+      const projectRoot = await projectRootAfterSync(userId, projectId, file)
       return toReferences(await getManager().implementation(projectRoot, file, position))
     },
 
-    async typeDefinition(userId, sessionId, file, position) {
-      const projectRoot = await projectRootAfterSync(userId, sessionId, file)
+    async typeDefinition(userId, projectId, file, position) {
+      const projectRoot = await projectRootAfterSync(userId, projectId, file)
       return toReferences(await getManager().typeDefinition(projectRoot, file, position))
     },
 
-    async references(userId, sessionId, file, position) {
-      const projectRoot = await projectRootAfterSync(userId, sessionId, file)
+    async references(userId, projectId, file, position) {
+      const projectRoot = await projectRootAfterSync(userId, projectId, file)
       return toReferences(await getManager().references(projectRoot, file, position))
     },
   }

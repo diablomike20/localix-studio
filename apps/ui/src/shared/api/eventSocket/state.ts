@@ -4,10 +4,10 @@
  * The transport is tab-global — one WebSocket for every live server→client event — so its state
  * is too. ES module bindings cannot be reassigned from another module, which is why it lives on
  * one object here rather than as `let`s spread over transport, reconnect, dispatch and RPC:
- * each of those needs to see (and several need to replace) the SAME socket and cursor.
+ * each of those needs to see (and several need to replace) the SAME socket.
  */
 
-import { backoffMs } from '@localixai/agent/backoff'
+import { backoffMs } from '@localixai/mini-app-sdk/backoff'
 
 const RECONNECT_BACKOFF = { baseMs: 1_000, maxMs: 8_000 }
 
@@ -19,15 +19,6 @@ export function reconnectDelayMs(attempt: number): number {
 export const conn = {
   socket: null as WebSocket | null,
   /** The last session frame a reducer APPLIED — the resume point a reconnect sends as `since`. */
-  lastCursor: null as string | null,
-  /** The cursor the current socket was dialled with (its `since`), or null for a fresh stream. */
-  dialCursor: null as string | null,
-  /**
-   * Whether the current open resumed after a short outage from a cursor, so the server replays
-   * every frame missed since it. Withdrawn (with a resync notice) by a lag marker or by a first
-   * frame from another server epoch.
-   */
-  openResumed: false,
   /** Survives an idle teardown: a later open is still a REconnect for a tab holding state. */
   everOpened: false,
   reconnectTimer: null as ReturnType<typeof setTimeout> | null,
@@ -61,9 +52,6 @@ export function isOpen(socket: WebSocket | null): socket is WebSocket {
  */
 export function resetConnState(): void {
   conn.socket = null
-  conn.lastCursor = null
-  conn.dialCursor = null
-  conn.openResumed = false
   conn.everOpened = false
   conn.reconnectTimer = null
   conn.idleDisconnectTimer = null

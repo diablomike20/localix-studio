@@ -282,7 +282,7 @@ export interface EditorSuggestion {
    * provenance affordance, and the ARIA description. Absent → `'review'` for durable
    * review suggestions. Edit prediction is AI-generated and labelled accordingly.
    */
-  source?: 'review' | 'edit-prediction'
+  source?: 'review'
   /** 1-based inclusive start line of the anchor. */
   startLine: number
   /** 1-based inclusive end line of the anchor. */

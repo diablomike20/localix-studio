@@ -10,24 +10,11 @@ describe('the tab a work-item target opens', () => {
     title: 'Board',
   }
 
-  test('a target that names its session opens in that session', () => {
-    expect(workItemRequestOf({ ...target, session: 'S-A' }, null)).toEqual({
-      workKind: 'game:board',
-      id: 'game:board',
-      title: 'Board',
-      scope: 'S-A',
-    })
+  test('a target opens in the project the navigation acts for', () => {
+    expect(workItemRequestOf(target, 'P-B').scope).toBe('P-B')
   })
 
-  test("the target's own session wins over the session the navigation acts for", () => {
-    expect(workItemRequestOf({ ...target, session: 'S-A' }, 'S-B').scope).toBe('S-A')
-  })
-
-  test('a bare target opens in the session the navigation acts for', () => {
-    expect(workItemRequestOf(target, 'S-B').scope).toBe('S-B')
-  })
-
-  test('with neither, the scope is null — the grid refuses a session kind instead of guessing', () => {
+  test('with neither, the scope is null — the grid refuses a project kind instead of guessing', () => {
     expect(workItemRequestOf(target, null).scope).toBeNull()
   })
 })

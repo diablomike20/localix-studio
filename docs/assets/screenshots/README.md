@@ -5,7 +5,7 @@ page. Dated PNG files are real product media. A reserved `--placeholder.png` slo
 labelled stand-in, excluded from the dated capture manifest and replaced by the next dated capture
 of the same surface. It must not depict a fabricated product screen. Keep a reserved slot only when
 it has an active consumer and a defined capture purpose; unused future slots are not documentation
-evidence. External history has a [real dated capture](external-agents/history--2026-10-08.png).
+evidence.
 
 ## Naming
 
@@ -18,9 +18,9 @@ docs/assets/screenshots/<feature>/<surface>--YYYY-MM-DD.png
 Examples:
 
 ```text
-docs/assets/screenshots/composer/context--2026-08-06.png
-docs/assets/screenshots/workspace/editor-grid--2026-08-06.png
-docs/assets/screenshots/providers/connections--2026-08-06.png
+docs/assets/screenshots/store/discover--2026-12-03.png
+docs/assets/screenshots/workspace/editor-grid--2026-12-03.png
+docs/assets/screenshots/browser/visual-feedback-comment--2026-12-03.png
 ```
 
 The path identifies what the image proves. The date records when the UI was captured. Do not store

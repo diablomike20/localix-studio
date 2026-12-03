@@ -191,26 +191,6 @@ test('an icon renders to markup with the kit React', () => {
     expect(result.status).toBe(0)
   })
 
-  // A bundled mini app certified its context provider with the host's own contract checks,
-  // imported from the host's source tree: outside the repository it could not run at all.
-  test('a backend test certifies its context provider against the host contract', () => {
-    const result = runTests({
-      'backend/context.test.ts': `import { expect, test } from 'bun:test'
-import { certifyResolverContribution } from '@localixai/kit/testing/context-contract'
-
-test('the host contract is at hand', () => {
-  expect(typeof certifyResolverContribution).toBe('function')
-})
-`,
-    })
-    expect(result.stderr).toContain('1 pass')
-    expect(result.status).toBe(0)
-    const typePaths = readJson(join(kitDir, 'kit.json')).typePaths
-    expect(
-      readFileSync(join(kitDir, typePaths['@localixai/kit/testing/context-contract']), 'utf8'),
-    ).toContain('certifyResolverContribution')
-  })
-
   test('UI logic reads the SDK and the data views the host lends', () => {
     const result = runTests({
       'ui/model.test.ts': `import { expect, test } from 'bun:test'
@@ -239,13 +219,12 @@ describe('a mini app built from the kit alone', () => {
   })
 
   // The host hands every backend the same SDK modules at runtime; a first-party mini app used the
-  // ones a third party's build refused (navigation, resource refs), so it could not ship the way
+  // ones a third party's build refused (navigation, typed errors), so it could not ship the way
   // any other mini app does.
   test('its backend may import every SDK module the host serves a backend', () => {
     const kit = readJson(join(kitDir, 'kit.json'))
     for (const specifier of [
       '@localixai/mini-app-sdk/navigation',
-      '@localixai/mini-app-sdk/resource-refs',
       '@localixai/mini-app-sdk/typed-error',
     ]) {
       expect(kit.authoring.backendSharedModules).toContain(specifier)

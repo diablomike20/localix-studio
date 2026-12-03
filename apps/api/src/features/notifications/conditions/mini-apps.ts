@@ -102,9 +102,7 @@ export function createMiniAppConditions(
         severity: 'warning',
         title: headline(problem.message),
         body: [source && `${label(app)} · ${source}`, problem.detail].filter(Boolean).join('\n'),
-        origin: problem.sessionId
-          ? { kind: 'session', sessionId: problem.sessionId, projectId: null, label: label(app) }
-          : application(app),
+        origin: application(app),
         actions: openApp(app),
       })
     },

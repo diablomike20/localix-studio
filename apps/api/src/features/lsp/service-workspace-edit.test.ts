@@ -8,7 +8,7 @@ function document(userId: string, text: string, syncing = Promise.resolve()): Op
     userId,
     text,
     syncing,
-    sessionId: 'session',
+    projectId: 'session',
     projectRoot: '/fixture',
     file: '/fixture/open',
     consumers: new Set(['editor']),

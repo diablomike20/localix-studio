@@ -12,7 +12,6 @@ function entry(): NotificationEntry {
     message: 'M'.repeat(8_000),
     origin: {
       kind: 'resource',
-      sessionId: 'LOCALIX-18',
       projectId: 'project-1',
       resourceKind: 'tool',
       resourceId: 'call-identity-must-remain-exact',
@@ -23,7 +22,7 @@ function entry(): NotificationEntry {
         id: 'retry',
         label: 'A'.repeat(300),
         kind: 'navigate',
-        target: { kind: 'session', sessionId: 'LOCALIX-18', projectId: 'project-1' },
+        uri: 'localix://settings/general',
         available: true,
       },
     ],
@@ -32,7 +31,7 @@ function entry(): NotificationEntry {
       ts: index,
       kind: `kind-${index}-${'K'.repeat(200)}`,
       summary: 'S'.repeat(1_000),
-      origin: { kind: 'session' as const, sessionId: 'LOCALIX-18', projectId: 'project-1' },
+      origin: { kind: 'project' as const, projectId: 'project-1' },
       attributes: Object.fromEntries(
         Array.from({ length: 30 }, (__, attribute) => [
           `attribute-${attribute}`,
@@ -56,9 +55,9 @@ describe('event journal sanitization', () => {
     expect(Object.keys(sanitized.trace?.[0]?.attributes ?? {})).toHaveLength(23)
     expect(sanitized.trace?.[0]?.attributes?.['attribute-0']).toBeUndefined()
     expect(sanitized.origin).toMatchObject({
-      sessionId: 'LOCALIX-18',
+      projectId: 'project-1',
       resourceId: 'call-identity-must-remain-exact',
     })
-    expect(sanitized.actions?.[0]?.target?.sessionId).toBe('LOCALIX-18')
+    expect(sanitized.actions?.[0]?.uri).toBe('localix://settings/general')
   })
 })

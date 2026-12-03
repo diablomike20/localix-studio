@@ -23,9 +23,9 @@ export type ActionTarget =
   | { kind: 'file'; path: string; line?: number; title?: string }
 
 export interface ActionContext {
-  /** The chat that owns the content, never whichever chat happens to be active. */
-  sessionId: string
-  /** Where the content is being shown, e.g. chat.content, board.element, file.content. */
+  /** The project that owns the content, never whichever project happens to be on screen. */
+  projectId: string
+  /** Where the content is being shown, e.g. board.element, file.content. */
   surface: string
   target: ActionTarget
 }

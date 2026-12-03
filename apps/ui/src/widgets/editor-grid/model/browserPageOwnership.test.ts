@@ -12,8 +12,8 @@ const page = (id: string) => ({ previewId: id, url: `https://${id}.example/`, ve
 beforeEach(() => {
   useGridStore.setState({ ...emptyEditorState('root'), items: { [browser.id]: browser } })
   usePreviewStore.setState({
-    previewTabsBySession: { 'chat-a': [page('a')], 'chat-b': [page('b')] },
-    previewBySession: { 'chat-a': page('a'), 'chat-b': page('b') },
+    previewTabsByProject: { 'chat-a': [page('a')], 'chat-b': [page('b')] },
+    previewByProject: { 'chat-a': page('a'), 'chat-b': page('b') },
   })
   closed = []
   stop = installBrowserPageOwnership((ids) => {
@@ -29,13 +29,13 @@ afterEach(() => {
 test('removing the logical Browser closes its native pages and retains the roster for reopening', () => {
   useGridStore.setState({ items: {} })
   expect(closed).toEqual([['a']])
-  expect(usePreviewStore.getState().previewTabsBySession['chat-a']).toEqual([page('a')])
+  expect(usePreviewStore.getState().previewTabsByProject['chat-a']).toEqual([page('a')])
 })
 
 test('visibility, activation and warm body eviction do not close logically open pages', () => {
   useGridStore.setState({ maximizedGroup: 'other', activeGroup: 'other' })
   useGridStore.setState({ items: { [browser.id]: { ...browser, title: 'New title' } } })
-  usePreviewStore.setState({ previewBySession: { 'chat-b': page('b') } })
+  usePreviewStore.setState({ previewByProject: { 'chat-b': page('b') } })
   expect(closed).toEqual([])
 })
 
@@ -47,21 +47,21 @@ test('another Browser owner keeps the workspace native pages alive', () => {
 })
 
 test('page and session removals close only removed native identities', () => {
-  usePreviewStore.setState({ previewTabsBySession: { 'chat-b': [page('b')] } })
+  usePreviewStore.setState({ previewTabsByProject: { 'chat-b': [page('b')] } })
   expect(closed).toEqual([['a']])
-  usePreviewStore.setState({ previewTabsBySession: {} })
+  usePreviewStore.setState({ previewTabsByProject: {} })
   expect(closed).toEqual([['a'], ['b']])
 })
 
 test('reordering a strip and removing a duplicate reference keep its native page', () => {
-  usePreviewStore.setState({ previewTabsBySession: { 'chat-b': [page('a'), page('b')] } })
-  usePreviewStore.setState({ previewTabsBySession: { 'chat-b': [page('b'), page('a')] } })
+  usePreviewStore.setState({ previewTabsByProject: { 'chat-b': [page('a'), page('b')] } })
+  usePreviewStore.setState({ previewTabsByProject: { 'chat-b': [page('b'), page('a')] } })
   expect(closed).toEqual([])
 })
 
 test('disposal stops ownership observation without closing current Browser pages', () => {
   stop()
   useGridStore.setState({ items: {} })
-  usePreviewStore.setState({ previewTabsBySession: {} })
+  usePreviewStore.setState({ previewTabsByProject: {} })
   expect(closed).toEqual([])
 })

@@ -2,26 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } 
 import { registerDom } from '@localixai/kit/testing/dom'
 import { turns as settle } from '@/testing/settle'
 
-/** An empty but STRUCTURALLY COMPLETE snapshot: these tests assert when it is fetched, never what it holds. */
-const EMPTY_CAPABILITY_SNAPSHOT = {
-  revision: 1,
-  scope: { projectId: '', sessionId: null },
-  plugins: [],
-  tools: {
-    enabled: [],
-    disabled: [],
-    catalog: [],
-    categoryLabels: {},
-    mcp: [],
-    mcpUnprobedServers: [],
-  },
-  views: [],
-  panels: [],
-  agents: [],
-  commands: [],
-  mcp: [],
-} as never
-
 let teardown: () => Promise<void>
 beforeAll(() => {
   teardown = registerDom()
@@ -33,49 +13,31 @@ afterAll(async () => {
 })
 
 describe('warm-hidden Settings data sources', () => {
-  // Both stores that can answer a capability read are process-global on purpose — that
-  // is what makes one document serve every surface. These tests count REQUESTS, so
-  // they start from a cold client: otherwise an earlier test's document answers here
-  // and the fetch under test never happens.
-  beforeEach(async () => {
-    // And from spies nobody restored: `spyOn` over an already-spied method returns the SAME spy,
-    // so an earlier file's calls on the one process-wide `backendClient` would be counted below
-    // as calls this test provoked. These tests count requests, so that reads as a warm-hidden
-    // surface fetching when it must not.
+  // These tests count REQUESTS, so they start from spies nobody restored: `spyOn` over an
+  // already-spied method returns the SAME spy, so an earlier file's calls on the one
+  // process-wide `backendClient` would be counted below as calls this test provoked.
+  beforeEach(() => {
     mock.restore()
-    const { __resetCapabilityCache } = await import('@/shared/contrib/capabilityCache')
-    const { __resetMiniAppContrib } = await import('@/shared/contrib/enabledMiniApps')
-    __resetMiniAppContrib()
-    __resetCapabilityCache()
   })
 
-  test('capability registries wait until the work item is selected', async () => {
+  test('the project list a Settings page names scopes with waits until the page is selected', async () => {
     const React = await import('react')
     const { createRoot } = await import('react-dom/client')
     const { act } = React
     const { backendClient } = await import('@/shared/api/client')
-    const { useAgents } = await import('@/shared/contrib/useAgents')
+    const { useSettingsProjects } = await import('@/features/settings/model/useSettingsProjects')
     const { WorkItemVisibilityProvider } = await import('@localixai/mini-app-sdk/ui/visibility')
 
-    // Plugins, agents and MCP servers are no longer three endpoints — they arrive in
-    // the scope's ONE capability document, which is what stops them from disagreeing.
-    // The laziness under test is the same; the call that witnesses it moved, and the
-    // fan-out it replaced is asserted below.
-    const snapshot = spyOn(backendClient, 'fetchCapabilitySnapshot').mockResolvedValue({
-      ...(EMPTY_CAPABILITY_SNAPSHOT as object),
-      mcp: [{ id: 'mcp-1', name: 'Example', enabled: true, config: {} }],
-    } as never)
-    // Agents, agent providers and MCP servers no longer HAVE list endpoints of their
-    // own — they are fields of the document above.
+    const projects = spyOn(backendClient, 'listProjects').mockResolvedValue([])
 
-    function Registries() {
-      useAgents('')
+    function Page() {
+      useSettingsProjects({ report: false })
       return null
     }
     function Surface({ visible }: { visible: boolean }) {
       return (
         <WorkItemVisibilityProvider visible={visible}>
-          <Registries />
+          <Page />
         </WorkItemVisibilityProvider>
       )
     }
@@ -85,61 +47,15 @@ describe('warm-hidden Settings data sources', () => {
       root.render(<Surface visible={false} />)
       await settle()
     })
-    expect(snapshot).toHaveBeenCalledTimes(0)
-
-    await act(async () => {
-      root.render(<Surface visible />)
-      await settle()
-    })
-    // One read: the registries project the same document, so they can neither fan out nor disagree.
-    expect(snapshot).toHaveBeenCalledTimes(1)
-
-    await act(async () => root.unmount())
-    snapshot.mockRestore()
-  })
-
-  test('secondary Settings viewers defer their automatic reads while warm-hidden', async () => {
-    const React = await import('react')
-    const { createRoot } = await import('react-dom/client')
-    const { MemoryRouter } = await import('react-router')
-    const { act } = React
-    const { backendClient } = await import('@/shared/api/client')
-    const { effectiveConfigApi } = await import('@/shared/api/effectiveConfigApi')
-    const { DiagnosticsSettings } = await import('@/features/settings/ui/DiagnosticsSettings')
-    const { PreferencesSettings } = await import('@/features/settings/ui/PreferencesSettings')
-    const { WorkItemVisibilityProvider } = await import('@localixai/mini-app-sdk/ui/visibility')
-
-    const projects = spyOn(backendClient, 'listProjects').mockResolvedValue([])
-    const config = spyOn(effectiveConfigApi, 'get').mockImplementation(() => new Promise(() => {}))
-
-    function Surface({ visible }: { visible: boolean }) {
-      return (
-        <MemoryRouter>
-          <WorkItemVisibilityProvider visible={visible}>
-            <PreferencesSettings />
-            <DiagnosticsSettings />
-          </WorkItemVisibilityProvider>
-        </MemoryRouter>
-      )
-    }
-
-    const root = createRoot(document.createElement('div'))
-    await act(async () => {
-      root.render(<Surface visible={false} />)
-      await settle()
-    })
     expect(projects).toHaveBeenCalledTimes(0)
-    expect(config).toHaveBeenCalledTimes(0)
 
     await act(async () => {
       root.render(<Surface visible />)
       await settle()
     })
     expect(projects).toHaveBeenCalledTimes(1)
-    expect(config).toHaveBeenCalledTimes(1)
 
     await act(async () => root.unmount())
     projects.mockRestore()
-    config.mockRestore()
   })
 })

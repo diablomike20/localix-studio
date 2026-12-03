@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import path from 'node:path'
 
-import { commandInstall } from './lsp-command-installs'
 import { LSP_PACKAGES, parseSource } from './lsp-registry'
 
 /** The platforms the desktop app is released for. */
@@ -44,21 +42,5 @@ describe('the registry Localix ships', () => {
         owners.set(bin, pkg.id)
       }
     }
-  })
-
-  test('a command a plugin names is found in the package that provides it', () => {
-    expect(commandInstall('vtsls')).toEqual({ package: 'typescript', npmBin: 'vtsls' })
-    expect(commandInstall('vscode-css-language-server')).toMatchObject({
-      package: 'vscode-langservers',
-    })
-    const install = path.join('/installs', 'gopls', 'v1')
-    expect(commandInstall('gopls')?.executable?.(install)).toStartWith(
-      path.join(install, 'bin', 'gopls'),
-    )
-    expect(commandInstall('rust-analyzer')?.executable?.(install)).toStartWith(
-      path.join(install, 'rust-analyzer'),
-    )
-    expect(commandInstall('/opt/bin/gopls')).toBeUndefined()
-    expect(commandInstall('clangd')).toBeUndefined()
   })
 })

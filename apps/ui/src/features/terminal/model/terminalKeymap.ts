@@ -7,8 +7,7 @@
 // (`useEditorShortcuts`) never *also* fires — xterm's `attachCustomKeyEventHandler`
 // does neither on our behalf when we return false, so without stopPropagation a
 // chord like ⌘⇧O would open BOTH the terminal link picker and the global
-// go-to-symbol palette, and ⌘K (the global `switchSession` chord) would open the
-// session switcher instead of clearing the terminal.
+// go-to-symbol palette.
 //
 // `passthrough` = the terminal does NOT claim the key: xterm handles it (typing →
 // PTY) and the event is free to bubble to the window-level workspace shortcuts

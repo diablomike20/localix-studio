@@ -39,8 +39,6 @@ pub(crate) struct State {
     pub(crate) asked_host: Cell<bool>,
     /// This wait outlasted the limit and said so.
     pub(crate) gave_up: Cell<bool>,
-    /// The conversation the page shows, for **Open in Localix**.
-    pub(crate) session: std::cell::RefCell<Option<String>>,
 }
 
 define_class!(
@@ -124,11 +122,7 @@ define_class!(
     impl Controller {
         #[unsafe(method(openInLocalix:))]
         fn open_in_localix(&self, _sender: Option<&AnyObject>) {
-            let session = self.ivars().session.borrow().clone();
-            match session {
-                Some(id) => open_external(&format!("localix://session/{id}")),
-                None => host::show_host(&self.ivars().config.host),
-            }
+            host::show_host(&self.ivars().config.host);
         }
 
         #[unsafe(method(reloadPage:))]
@@ -152,7 +146,6 @@ impl Controller {
             waiting_since: Cell::new(None),
             asked_host: Cell::new(false),
             gave_up: Cell::new(false),
-            session: std::cell::RefCell::new(None),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -190,14 +183,6 @@ impl Controller {
                     crate::titlebar_double_click::perform(window);
                 }
             }
-            Some("badge") => {
-                let label = message.get("text").and_then(|value| value.as_str());
-                let label =
-                    label.map(|text| NSString::from_str(&text.chars().take(8).collect::<String>()));
-                NSApplication::sharedApplication(mtm)
-                    .dockTile()
-                    .setBadgeLabel(label.as_deref());
-            }
             Some("theme") => {
                 let Some(dark) = message.get("dark").and_then(|value| value.as_bool()) else {
                     return;
@@ -212,11 +197,6 @@ impl Controller {
                 if let Some(glass) = self.ivars().glass.get() {
                     crate::app_runner_glass::set_appearance(glass, appearance);
                 }
-            }
-            Some("session") => {
-                let id = message.get("id").and_then(|value| value.as_str());
-                *self.ivars().session.borrow_mut() =
-                    id.filter(|id| valid_session_id(id)).map(str::to_string);
             }
             _ => {}
         }
@@ -251,34 +231,4 @@ pub(crate) fn configuration(
             );
     }
     configuration
-}
-
-/// A session handoff names exactly one session id, never a path, query or fragment.
-fn valid_session_id(id: &str) -> bool {
-    !id.is_empty()
-        && id.len() <= 200
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::valid_session_id;
-
-    #[test]
-    fn session_handoff_accepts_only_one_session_identifier() {
-        assert!(valid_session_id("session-123_a"));
-        for id in [
-            "",
-            "../settings",
-            "a?prompt=run",
-            "a#fragment",
-            "a/b",
-            "a\n",
-        ] {
-            assert!(!valid_session_id(id));
-        }
-        assert!(!valid_session_id(&"a".repeat(201)));
-    }
 }

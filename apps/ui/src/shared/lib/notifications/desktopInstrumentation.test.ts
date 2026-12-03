@@ -3,11 +3,10 @@ import { setActiveEventRoute } from './context'
 import { desktopInvokeFailureNeedsFallback, desktopInvokeTraceStep } from './desktopInstrumentation'
 import type { ObservedOperationContext } from './operationContext'
 
-beforeEach(() => setActiveEventRoute('/project/project-1/LOCALIX-18'))
+beforeEach(() => setActiveEventRoute('/project/project-1'))
 
 const origin = {
-  kind: 'session' as const,
-  sessionId: 'LOCALIX-18',
+  kind: 'project' as const,
   projectId: 'project-1',
 }
 const userContext: ObservedOperationContext = {

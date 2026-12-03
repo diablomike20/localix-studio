@@ -1,6 +1,5 @@
 import type { Kysely } from 'kysely'
 import type { MiniAppUiActionContext } from '@localixai/mini-app-sdk/backend'
-import { DEFAULT_AGENT_ID } from '@localixai/agent/agents'
 
 import type { AppDatabase } from '../../db'
 import { localixWorkspaceDir } from '../../lib/env'
@@ -13,7 +12,7 @@ import { recordCoreChanges } from '../changes/core-entities'
 import { isDefaultProject } from '../projects/default-project'
 import { buildMiniAppCatalog, type MiniAppCatalog } from './catalog'
 import type { InvokeMiniAppUiActionRequest } from './contracts-contributions'
-import type { MiniAppCommandSpec, MiniAppRecord } from './contracts'
+import type { MiniAppRecord } from './contracts'
 import { createMiniAppInspections } from './inspection-snapshots'
 import { miniAppInstallRoot } from './discovery'
 import { installLocalPackage } from './local-install'
@@ -25,8 +24,6 @@ import {
   invokeMiniAppUiAction,
   readInstalledMiniAppIcon,
   readInstalledMiniAppScreenshot,
-  resolveMiniAppArgOptions,
-  type MiniAppArgOptionsInput,
   type MiniAppServiceScope,
 } from './service-ui'
 import { listViewsFromCatalog, readViewHtml } from './views'
@@ -40,7 +37,6 @@ export interface MiniAppServiceDeps {
   homeDir: string
   now?: () => string
   resolveProjectCwd?: (userId: string, projectId: string) => Promise<string | null>
-  resolveSessionCwd?: (userId: string, sessionId: string) => Promise<string | null>
   /** A view's call into its own backend, through the backend host. */
   invokeUiAction?: (input: {
     app: string
@@ -80,12 +76,11 @@ export function createMiniAppService(deps: MiniAppServiceDeps) {
   const catalogFor = async (
     userId: string,
     projectId: string,
-    agentId = DEFAULT_AGENT_ID,
   ): Promise<{ catalog: MiniAppCatalog; runtimeCwd: string }> => {
     const cwd = projectId ? await cwdFor(userId, projectId) : null
     const catalog = await buildMiniAppCatalog({
       repo,
-      availability: await readAvailability(deps.db, { userId, agentId }),
+      availability: await readAvailability(deps.db, { userId }),
       userId,
       projectId,
       cwd,
@@ -113,21 +108,6 @@ export function createMiniAppService(deps: MiniAppServiceDeps) {
     )
   }
 
-  const commandSpecs = (catalog: MiniAppCatalog): MiniAppCommandSpec[] =>
-    catalog.enabled.flatMap(({ app }) =>
-      app.commands.map((command) => ({
-        app: app.name,
-        name: command.name,
-        fullName: `${app.name}:${command.name}`,
-        description: command.description,
-        args: command.args.map(({ optionsScript, ...arg }) =>
-          optionsScript ? { ...arg, dynamic: true } : arg,
-        ),
-        ...(command.argumentHint ? { argumentHint: command.argumentHint } : {}),
-        ...(command.featured ? { featured: true } : {}),
-      })),
-    )
-
   const scope: MiniAppServiceScope = { deps, catalogFor, cwdFor }
 
   const requireApp = async (userId: string, name: string, projectId: string) => {
@@ -139,10 +119,10 @@ export function createMiniAppService(deps: MiniAppServiceDeps) {
 
   const setEnabled = async (
     userId: string,
-    input: { name: string; projectId?: string | null; enabled: boolean; agentId?: string },
+    input: { name: string; projectId?: string | null; enabled: boolean },
   ) => {
     await requireApp(userId, input.name, input.projectId ?? '')
-    await createAvailabilityWriter(deps.db).apply(userId, input.agentId || DEFAULT_AGENT_ID, [
+    await createAvailabilityWriter(deps.db).apply(userId, [
       {
         action: actionFor('mini-app', input.name),
         resource: '*',
@@ -184,7 +164,6 @@ export function createMiniAppService(deps: MiniAppServiceDeps) {
       return {
         miniApps: await records(userId, projectId),
         views: listViewsFromCatalog(catalog, projectId),
-        commands: commandSpecs(catalog),
       }
     },
 
@@ -224,8 +203,5 @@ export function createMiniAppService(deps: MiniAppServiceDeps) {
 
     invokeUiAction: (userId: string, input: InvokeMiniAppUiActionRequest) =>
       invokeMiniAppUiAction(scope, userId, input),
-
-    resolveArgOptions: (userId: string, input: MiniAppArgOptionsInput) =>
-      resolveMiniAppArgOptions(scope, userId, input),
   }
 }

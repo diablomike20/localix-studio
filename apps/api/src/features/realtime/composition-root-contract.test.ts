@@ -245,32 +245,18 @@ export function findSignatureRestatements(source: string): PassThrough[] {
  */
 const EXEMPTIONS: Exemptions = {
   // Bootstrap phase adapters.
-  [exemptionKey('bootstrap/app-services.ts', 'resolveModel(userId, modelId, preferred)')]: {
-    reason: 'Adapter: projects `{providerConnectionId, modelId}` off the built provider.',
-  },
-  [exemptionKey('bootstrap/chat-vault-ports.ts', 'vaultToolFor(userId)')]: {
+  [exemptionKey('bootstrap/mini-app-hosts.ts', 'listProjects(owner)')]: {
     reason:
-      'Factory, not a forward: `userId` is captured by four independent closures it builds ' +
-      '(list / updateMetadata / remove, each with its own audit actor), so there is no single ' +
-      'downstream signature to spread into.',
+      "Adapter: maps the person's projects to the mini app port's `{id, name, workingDirectory}`.",
   },
-  [exemptionKey('bootstrap/mods.ts', 'dataDir(plugin)')]: {
-    reason:
-      'Adapter: looks the mod up in the data folders the last reload recorded and, for one it ' +
-      'has not loaded, falls back to `pluginDataDir(plugin, userHome())`, injecting the home ' +
-      'directory the port does not carry.',
+  [exemptionKey('bootstrap/mini-app-hosts.ts', 'resolveProjectCwd(owner, projectId)')]: {
+    reason: "Adapter: a project's working folder, null for one that is gone.",
   },
-  [exemptionKey('app.ts', 'workingDir(userId, projectId)')]: {
-    reason: 'Adapter: reads the project and answers its `workingDir`.',
+  [exemptionKey('bootstrap/mini-app-workspace-capabilities.ts', 'listProjects(userId)')]: {
+    reason: 'Adapter: a failed project read answers an empty list rather than failing the app.',
   },
-  [exemptionKey('bootstrap/agent-directory-ports.ts', 'listRegistryAgents(userId, projectId)')]: {
-    reason: 'Adapter: hides the agents an Agent deny names, and omits the directory on a failure.',
-  },
-  [exemptionKey('bootstrap/chat-service-deps.ts', 'cwdOf(userId, projectId)')]: {
-    reason: "Adapter: a project's working folder, null for no project or one that is gone.",
-  },
-  [exemptionKey('bootstrap/store.ts', 'chatsOf(agentId)')]: {
-    reason: 'Adapter: counts the distinct chats among the routes an agent holds.',
+  [exemptionKey('bootstrap/workspace.ts', 'resolveRoot(userId, projectId)')]: {
+    reason: "Adapter: wraps a project's folder as the file watch's `{root, local}`, null for none.",
   },
 }
 

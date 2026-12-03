@@ -25,7 +25,7 @@ export interface TerminalConnectionInput {
   refs: TerminalPaneRefs
   paneId: string
   terminalId: string
-  sessionId: string
+  projectId: string
   owned: boolean
   active: boolean
   terminalExit: TerminalExit | undefined
@@ -39,7 +39,7 @@ export interface TerminalConnectionInput {
 
 export interface TerminalInteractionOptions {
   isDisposed: () => boolean
-  sessionId: () => string
+  projectId: () => string
   setSticky: ShellIntegrationOptions['onSticky']
   setCmdMenu: ShellIntegrationOptions['onCommandMenu']
   setFind: TerminalFind['setFind']
@@ -66,7 +66,7 @@ export function setupTerminalInteractions(
     createTerminalLinkProvider(term, {
       openFile: (path, line) =>
         openFileInGrid({
-          sessionId: options.sessionId(),
+          projectId: options.projectId(),
           path,
           ...(line !== undefined ? { line } : {}),
         }),

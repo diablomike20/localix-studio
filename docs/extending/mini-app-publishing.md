@@ -31,7 +31,7 @@ template or with the [plugin](build-with-the-agent.md) itself, and people add it
 | Publish several apps         | `.localix-mini-app/marketplace.json` in the repository, then `mini-app marketplace build`            | See [A marketplace of several apps](#a-marketplace-of-several-apps).                       |
 | Release it from GitHub       | `mini-app ci <folder> --publisher "<you>"`, push, then tag `v<version>`                              | The workflow checks and packs it; see [Hosting on GitHub](#hosting-on-github).             |
 | Host the marketplace         | Upload everything in the output folder to one place: a GitHub release, a site                        | Any HTTPS host, or a folder read as `file://`.                                             |
-| Add a marketplace to Localix | Store → **Sources** → **Add source…**, or `/mini-app marketplace add <owner/repo or url>`            | Its publisher is shown as unverified.                                                      |
+| Add a marketplace to Localix | Store → **Sources** → **Add source…**                                                                | Its publisher is shown as unverified.                                                      |
 | Link people to it            | Share `localix://ui/work-item/mini-app-store/add-marketplace?url=<owner/repo or encoded address>`    | Opens the Store's add dialog filled in; nothing is added until Add.                        |
 | Ship an update               | Raise `version`, pack again, replace the hosted files                                                | Installed copies update within six hours, or at once with Update.                          |
 | Take a version back          | `revoked` on the app's entry; see [Revoking an app](mini-app-marketplace.md#revoking-an-app)         | Installed copies stop at the next read of the marketplace.                                 |
@@ -50,11 +50,11 @@ paths inside the app's folder, the one that holds `.localix-mini-app/`:
 {
   "name": "notes",
   "version": "1.2.0",
-  "description": "Notes beside every chat.",
+  "description": "Notes beside your project.",
   "category": "utilities",
   "icon": "./icon.svg",
   "screenshots": [
-    { "path": "./screenshots/editor.png", "caption": "A note beside its chat" },
+    { "path": "./screenshots/editor.png", "caption": "A note beside its project" },
     { "path": "./screenshots/search.png" }
   ],
   "tags": ["notes", "writing"],
@@ -153,7 +153,7 @@ entry to its `.localix-mini-app/marketplace.json`:
 {
   "name": "notes",
   "source": { "source": "github", "repo": "ada/notes" },
-  "description": "Notes beside every chat.",
+  "description": "Notes beside your project.",
   "category": "utilities",
   "homepage": "https://github.com/ada/notes"
 }
@@ -208,15 +208,13 @@ with a kept key may name the keys that sign the next one. See
 ### Adding a marketplace
 
 Adding a marketplace reads it first. The Store's **Add source…** dialog shows who keeps it, how many
-apps it holds and their first icons, and adds it only when the person chooses **Add**;
-`/mini-app marketplace add <owner/repo or url>` replies with the same before keeping it. A GitHub
+apps it holds and their first icons, and adds it only when the person chooses **Add**. A GitHub
 repository is enough: `ada/notes` reads its latest release's `mini-app-marketplace.json`. Its apps
-are then in the Store as `<app>@<marketplace>`. `/mini-app marketplace list` shows every marketplace
-with its app count, and `/mini-app marketplace remove <name or url>` removes one you added. A second
-marketplace with a name already added is refused.
+are then in the Store as `<app>@<marketplace>`. **Sources** lists every marketplace with its app
+count and removes one you added. A second marketplace with a name already added is refused.
 
 A link such as `localix://ui/work-item/mini-app-store/add-marketplace?url=ada%2Fnotes` opens the
-Store with that dialog filled in, from a chat or from outside the app.
+Store with that dialog filled in, from a link in a chat or from outside the app.
 
 ### Hosting on GitHub
 

@@ -1,8 +1,5 @@
 import { OS_FAMILY } from '@localixai/kit/environment'
-import {
-  MESSAGE_BINDING_MIME,
-  readMessageBindingDrag,
-} from '@localixai/mini-app-sdk/ui/message-binding-drag'
+import { FILE_URI_LIST, readFileDrag } from '@/shared/lib/fileDrag'
 import { shellQuote } from '@localixai/mini-app-sdk/ui/utilities'
 
 // A path is left VERBATIM when it has no shell-significant characters, so a clean
@@ -30,18 +27,17 @@ export function formatDroppedPaths(paths: string[], os: typeof OS_FAMILY = OS_FA
   return quoted.length ? `${quoted.join(' ')} ` : ''
 }
 
-/** True when a drag carries something the terminal can turn into a path paste:
- *  an in-app file ref (file tree / editor tab) or native OS files. Read from the
- *  TYPE list, which is available during dragover (the DATA is protected). */
+/** True when a drag carries something the terminal can turn into a path paste: a file URI
+ *  list (the file tree, an editor tab, another app) or native OS files. Read from the TYPE
+ *  list, which is available during dragover (the DATA is protected). */
 export function isPathDrop(types: readonly string[]): boolean {
-  return types.includes(MESSAGE_BINDING_MIME) || types.includes('Files')
+  return types.includes(FILE_URI_LIST) || types.includes('Files')
 }
 
 /**
  * Extract the shell-ready path text from a drop's DataTransfer, or '' when the
  * drop carries no usable path. Prefers native OS files (their absolute
- * filesystem paths), then our unified message-binding `file` payload. Non-file
- * bindings (sessions, tool calls) are ignored because they are not shell paths.
+ * filesystem paths), then the drag's file URI list.
  */
 export function pathTextFromDrop(dt: DataTransfer, os: typeof OS_FAMILY = OS_FAMILY): string {
   const filePaths = Array.from(dt.files ?? [])
@@ -49,9 +45,6 @@ export function pathTextFromDrop(dt: DataTransfer, os: typeof OS_FAMILY = OS_FAM
     .filter((p): p is string => typeof p === 'string' && p.length > 0)
   if (filePaths.length) return formatDroppedPaths(filePaths, os)
 
-  const binding = readMessageBindingDrag(dt)
-  const path = binding?.target.attributes?.path
-  if (binding?.target.kind === 'file' && typeof path === 'string' && path)
-    return formatDroppedPaths([path], os)
-  return ''
+  const paths = readFileDrag(dt)
+  return paths.length ? formatDroppedPaths(paths, os) : ''
 }

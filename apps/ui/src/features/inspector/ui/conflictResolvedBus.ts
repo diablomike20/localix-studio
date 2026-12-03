@@ -15,7 +15,7 @@
 
 export interface ConflictResolution {
   /** Session that owns the editor/conflict tab. */
-  sessionId: string
+  projectId: string
   /** Absolute path of the reconciled file (matches the editor's `editPath`). */
   editPath: string
   /** Editor snapshot the compare tab was opened against. */
@@ -32,11 +32,11 @@ const listeners = new Set<Listener>()
 
 /** Ownership predicate used by editors before adopting a resolved snapshot. */
 export function conflictResolutionMatches(
-  sessionId: string | null,
+  projectId: string | null,
   editPath: string,
   resolution: ConflictResolution,
 ): boolean {
-  return resolution.sessionId === sessionId && resolution.editPath === editPath
+  return resolution.projectId === projectId && resolution.editPath === editPath
 }
 
 /** Preserve edits made after the compare snapshot instead of overwriting them. */

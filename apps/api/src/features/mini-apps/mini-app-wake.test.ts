@@ -1,41 +1,37 @@
 import { describe, expect, test } from 'bun:test'
 import type { MiniAppWakeRequest } from '@localixai/mini-app-sdk/backend'
 
-import type { WakeRequest } from '../chat/contracts'
-import type { WakeOutcome } from '../triggers/delivery'
 import { MINI_APP_WAKE_MESSAGE_MAX, createMiniAppWakes, frameMiniAppWake } from './mini-app-wake'
 
 // Neutral mini app names on purpose: core may not name a bundled mini app, tests included.
 const GAME = 'board-game'
 const OPS = 'ops-console'
 
-/** A host with one delivery that records what it was handed and answers `answer`. */
-function host(answer: WakeOutcome = { status: 'delivered' }) {
-  const delivered: WakeRequest[] = []
-  const warned: Record<string, unknown>[] = []
+/** A host whose chats are open when `open` says so, recording what each was sent. */
+function host(open = true) {
+  const delivered: Array<{ projectId: string; content: string }> = []
   const wakes = createMiniAppWakes({
-    deliver: async (request) => {
-      delivered.push(request)
-      return answer
+    deliver: (projectId, content) => {
+      if (open) delivered.push({ projectId, content })
+      return open
     },
-    logger: { warn: (entry) => warned.push(entry) },
   })
   wakes.recordTools([
     { name: GAME, toolNames: ['board_game_move', 'board_game_state'] },
     { name: OPS, toolNames: ['ops_console_pods'] },
   ])
-  return { wakes, delivered, warned }
+  return { wakes, delivered }
 }
 
 const move = (extra: Partial<MiniAppWakeRequest> = {}): MiniAppWakeRequest => ({
   userId: 'u1',
-  sessionId: 's1',
+  projectId: 'p1',
   message: 'The user played X in the centre. Your move.',
   tools: ['board_game_move'],
   ...extra,
 })
 
-describe('a mini app wake reaches the session only as the contract allows', () => {
+describe('a mini app wake reaches a project chat only as the contract allows', () => {
   test("a wake names only tools the mini app registered — another mini app's is refused by name", async () => {
     const { wakes, delivered } = host()
 
@@ -56,7 +52,7 @@ describe('a mini app wake reaches the session only as the contract allows', () =
     ['an empty message', { message: '   ' }],
     ['a message past the cap', { message: 'x'.repeat(MINI_APP_WAKE_MESSAGE_MAX + 1) }],
     ['a key outside its alphabet', { key: 'game 1/move 2' }],
-    ['no session', { sessionId: '' }],
+    ['no project', { projectId: '' }],
   ] as const)('%s is refused and nothing is delivered', async (_label, extra) => {
     const { wakes, delivered } = host()
 
@@ -66,21 +62,14 @@ describe('a mini app wake reaches the session only as the contract allows', () =
     expect(delivered).toEqual([])
   })
 
-  test('a delivered wake is framed, stamped `mini-app`, names its mini app and is keyed per mini app', async () => {
+  test('a delivered wake is framed and sent into its chat', async () => {
     const { wakes, delivered } = host()
 
     const outcome = await wakes.forMiniApp(GAME)(move({ key: 'g1:2' }))
 
     expect(outcome).toEqual({ status: 'delivered' })
     expect(delivered).toEqual([
-      {
-        userId: 'u1',
-        sessionId: 's1',
-        content: frameMiniAppWake(GAME, move().message, ['board_game_move']),
-        source: 'mini-app',
-        miniApp: GAME,
-        deliveryKey: `mini-app:${GAME}:g1:2`,
-      },
+      { projectId: 'p1', content: frameMiniAppWake(GAME, move().message, ['board_game_move']) },
     ])
   })
 
@@ -89,22 +78,18 @@ describe('a mini app wake reaches the session only as the contract allows', () =
 
     expect(content).toStartWith(`[From the "${GAME}" mini app`)
     expect(content).toContain('not typed by the user')
-    expect(content).toContain('Answer with its tools: board_game_move.')
+    expect(content).toContain(`Answer with its tools: ${GAME}__board_game_move.`)
     expect(content).toEndWith('\n\nYour move.')
   })
 
-  test('the same key from two mini apps is two deliveries, not one', async () => {
+  test('a key is delivered once per mini app: a double click wakes the chat once', async () => {
     const { wakes, delivered } = host()
 
     await wakes.forMiniApp(GAME)(move({ key: 'k1', tools: [] }))
+    await wakes.forMiniApp(GAME)(move({ key: 'k1', tools: [] }))
     await wakes.forMiniApp(OPS)(move({ key: 'k1', tools: [] }))
 
-    expect(delivered.map((request) => request.deliveryKey)).toEqual([
-      `mini-app:${GAME}:k1`,
-      `mini-app:${OPS}:k1`,
-    ])
-    // Each names the mini app that sent it — the one whose tools its turn carries.
-    expect(delivered.map((request) => request.miniApp)).toEqual([GAME, OPS])
+    expect(delivered).toHaveLength(2)
   })
 
   test("a rebuilt mini app's renamed tool is refused at once, because a load replaces the record", async () => {
@@ -130,19 +115,11 @@ describe('a mini app wake reaches the session only as the contract allows', () =
     expect(outcome).toEqual({ status: 'delivered' })
   })
 
-  test("a miss is the mini app's to handle and is not logged; a failure is both", async () => {
-    const missed = host({ status: 'missed', reason: 'gone' })
-    expect(await missed.wakes.forMiniApp(GAME)(move())).toEqual({
+  test('a project with no chat open in Studio is a miss the mini app handles', async () => {
+    const { wakes } = host(false)
+    expect(await wakes.forMiniApp(GAME)(move())).toEqual({
       status: 'missed',
-      reason: 'gone',
+      reason: 'no chat is open in Studio for this project',
     })
-    expect(missed.warned).toEqual([])
-
-    const failed = host({ status: 'failed', detail: 'SQLITE_BUSY' })
-    expect(await failed.wakes.forMiniApp(GAME)(move())).toEqual({
-      status: 'failed',
-      reason: 'SQLITE_BUSY',
-    })
-    expect(failed.warned).toMatchObject([{ event: 'mini_app_wake.failed', miniApp: GAME }])
   })
 })

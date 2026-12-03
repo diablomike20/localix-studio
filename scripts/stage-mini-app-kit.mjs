@@ -91,8 +91,6 @@ export const MINI_APP_KIT_INPUTS = [
   'scripts/mini-app-kit-cache.mjs',
   'scripts/mini-app-contract.mjs',
   'apps/api/src/features/mini-apps/kit-layout.ts',
-  // The context contract a mini app's provider tests certify against (`@localixai/kit/testing/*`).
-  'apps/api/src/features/context-fabric',
   ...KIT_TOOLS_INPUTS,
   // The kit runtime bundles the modules the host lends and the host test harness, which reach
   // into the whole UI source tree.

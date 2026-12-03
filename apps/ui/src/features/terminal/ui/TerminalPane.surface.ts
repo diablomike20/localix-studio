@@ -6,16 +6,15 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/terminal',
   title: 'Terminal',
   description: 'Reveal or create a workspace terminal',
-  agent: { description: 'Reveal or create a workspace terminal' },
   keywords: ['shell', 'console', 'pty'],
   group: 'Application',
   Icon: SquareTerminal,
   effect: 'read',
   surface: 'work-item',
   params: {
-    session: {
+    project: {
       type: 'string',
-      description: 'Optional chat session id whose terminal should be revealed.',
+      description: 'Optional project id whose terminal should be revealed.',
       optional: true,
       maxLength: 256,
     },
@@ -30,10 +29,10 @@ export default defineUiLocation({
   present: ({ mode }) => ({
     label: mode === 'new' ? 'Open a new terminal' : 'Open terminal',
   }),
-  resolve: ({ session, mode }) => ({
+  resolve: ({ project, mode }) => ({
     kind: 'inspector',
     target: 'terminal',
-    sessionId: session,
+    projectId: project,
     terminalMode: mode === 'new' || mode === 'reuse' ? mode : undefined,
   }),
 })

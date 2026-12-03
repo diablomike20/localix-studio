@@ -5,9 +5,7 @@ import { Input } from '@localixai/kit/input'
 import { Select } from '@localixai/kit/select'
 import { Switch } from '@localixai/kit/switch'
 import { Textarea } from '@localixai/kit/textarea'
-import { ModelFieldSelect } from '@/shared/ui/ModelFieldSelect'
 import type { DraftValue } from '../model/configDraft'
-import { MapControl, MultiChoiceControl } from './ConfigStructured'
 
 /**
  * The control a configuration field's type calls for. The form decides nothing from a field's
@@ -52,18 +50,6 @@ export function ConfigControl({
       )
     case 'list':
       return <ListControl value={Array.isArray(value) ? value : []} onChange={onChange} />
-    case 'map':
-      return <MapControl field={field} value={asMap(value)} onChange={onChange} />
-    case 'multichoice':
-      return (
-        <MultiChoiceControl
-          field={field}
-          value={Array.isArray(value) ? value : []}
-          onChange={onChange}
-        />
-      )
-    case 'model':
-      return <ModelFieldSelect value={text(value)} onValueChange={onChange} />
     case 'number':
       return (
         <Input
@@ -91,11 +77,8 @@ export function ConfigControl({
   }
 }
 
-/** What a text control shows of a draft: a map or a list has no text of its own. */
+/** What a text control shows of a draft: a list has no text of its own. */
 const text = (value: DraftValue): string => (typeof value === 'object' ? '' : String(value))
-
-const asMap = (value: DraftValue): Record<string, string> =>
-  typeof value === 'object' && !Array.isArray(value) ? value : {}
 
 /** One item per line. The typed text stays as typed, so a new line can be started. */
 function ListControl({
@@ -146,8 +129,6 @@ function SecretControl({
         </Button>
       </div>
     )
-  if (field.type === 'map')
-    return <MapControl field={field} value={asMap(value)} masked onChange={onChange} />
   return (
     <Input
       size="xl"

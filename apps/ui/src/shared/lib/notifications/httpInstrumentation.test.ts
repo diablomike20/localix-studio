@@ -10,7 +10,7 @@ import { resetUnreportedFailuresForTests } from './incidentFallback'
 import { eventTraceSnapshot, resetEventTrace } from './trace'
 import type { ObservedOperationContext } from './operationContext'
 
-beforeEach(() => setActiveEventRoute('/project/PRJ-1/LOCALIX-22'))
+beforeEach(() => setActiveEventRoute('/project/PRJ-1'))
 
 describe('automatic HTTP event tracing', () => {
   it('captures mutations with the active session and safe transport metadata', () => {
@@ -29,7 +29,7 @@ describe('automatic HTTP event tracing', () => {
       traceId: 'h3',
       phase: 'failed',
       kind: 'http.delete',
-      origin: { kind: 'session', sessionId: 'LOCALIX-22', projectId: 'PRJ-1' },
+      origin: { kind: 'project', projectId: 'PRJ-1' },
       attributes: { path: '/rpc/secrets', status: 503 },
     })
   })
@@ -77,7 +77,7 @@ describe('automatic HTTP event tracing', () => {
   })
 
   it('surfaces an interactive read without turning background reads into noise', () => {
-    const origin = { kind: 'session' as const, sessionId: 'LOCALIX-17', projectId: 'project-2' }
+    const origin = { kind: 'project' as const, projectId: 'project-2' }
     const context: ObservedOperationContext = {
       origin,
       intent: { ts: 990, kind: 'click', control: 'button:Refresh', origin },
@@ -103,23 +103,25 @@ describe('automatic HTTP event tracing', () => {
     })
   })
 
-  it('never raises a person-facing row for a failed background catalog publish', () => {
-    const failedPublish = {
+  it('a delete answered "not found" reached its goal: the thing is gone, nothing to report', () => {
+    const closed = {
       phase: 'failed' as const,
-      traceId: 'h9',
-      operation: 'PUT ui-locations',
-      method: 'PUT',
+      traceId: 'h10',
+      operation: 'DELETE terminal',
+      method: 'DELETE',
       ts: 1_000,
-      attributes: { path: '/rpc/ui-locations' },
-      error: Object.assign(new Error('Project not found'), {
-        status: 404,
-        code: 'project_not_found',
-      }),
+      attributes: { path: '/rpc/terminal/t-1' },
+      error: Object.assign(new Error('Not found'), { status: 404 }),
     }
-    expect(apiFailureNeedsFallback(failedPublish)).toBeFalse()
+    expect(apiFailureNeedsFallback(closed)).toBeFalse()
     // Still a diagnostic in the trace.
-    expect(apiRequestTraceStep(failedPublish)).toMatchObject({ phase: 'failed' })
-    // Other writes keep their fallback.
-    expect(apiFailureNeedsFallback({ ...failedPublish, operation: 'PUT projects' })).toBeTrue()
+    expect(apiRequestTraceStep(closed)).toMatchObject({ phase: 'failed' })
+    // A delete the server refused for another reason is still the person's to hear about.
+    const refused = { ...closed, error: Object.assign(new Error('Conflict'), { status: 409 }) }
+    expect(apiFailureNeedsFallback(refused)).toBeTrue()
+    // And "not found" for a write that is not a delete is a real failure.
+    expect(
+      apiFailureNeedsFallback({ ...closed, method: 'PUT', operation: 'PUT projects' }),
+    ).toBeTrue()
   })
 })

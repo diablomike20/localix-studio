@@ -1,8 +1,9 @@
 # Localix Studio
 
-> Localix is an open source Agentic Development Environment: an AI agent, its subagents, your
-> editor, terminals and browser. Use any model, or run one locally. It is one desktop application made of
-> a React workspace, a local Bun/Hono API, and an agent runtime.
+> Localix is an open source Agentic Development Environment: your own coding agent beside your
+> editor, terminals and browser. Claude Code, Codex or any ACP agent. It is one desktop
+> application made of a React workspace and a local Bun/Hono API; the agent runs through
+> localixd, the daemon that puts coding-agent harnesses behind the Agent Client Protocol.
 
 ## Reaching Localix from a program
 
@@ -11,18 +12,18 @@ its routes under /rpc/*. CORS headers are returned only to localhost origins.
 
 - GET /health — liveness, plus the running instance id and API protocol version.
 - GET /rpc/ws — the multiplexed WebSocket carrying live server-to-client events.
-- POST /rpc/webhook/messages — post external text into an existing chat session. No authentication,
-  signature check, or replay protection: https://studio.localix.ai/docs/features--webhook
-- localix / localix run "<prompt>" / localix open <path> — CLI over the same runtime:
-  https://studio.localix.ai/docs/features--cli
+- localix / localix <path> / localix open <path> — a launcher that hands a folder or file to the
+  desktop app: https://studio.localix.ai/docs/features--cli
 
 There is no OpenAPI or other machine-readable description of these routes; they are documented in
 prose and in source: https://studio.localix.ai/docs/internals--architecture
 
 ## MCP
 
-Localix is an MCP client. It connects to MCP servers you configure, and /rpc/mcp is the management
-API for those records; Localix exposes no MCP server of its own: https://studio.localix.ai/docs/features--mcp
+Localix serves an MCP server, `localix-studio`, at /mcp: the tools of your enabled mini apps, for
+the agent localixd runs. Each request needs the bearer token Localix gives that agent. Localix is
+not an MCP client; add other servers to your agent's own configuration:
+https://studio.localix.ai/docs/features--mcp
 
 ## Getting it
 

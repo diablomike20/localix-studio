@@ -7,7 +7,6 @@ import { toast } from '@/shared/lib/notify'
 import { IconButton } from '@localixai/kit/icon-button'
 import { Spinner } from '@localixai/kit/spinner'
 import { TabStrip, type StripTabItem, type useTabPanelIds } from '@localixai/kit/tabs'
-import { usePersonActions } from '../model/personActions'
 import { usePreviewStore, type PreviewEntry } from '../model/previewStore'
 import { BROWSER_HISTORY_URL, browserEngine, hostsInFrame } from '../model/browserUrl'
 import { closeNativePages } from '../model/nativePages'
@@ -28,19 +27,8 @@ export const NEW_TAB_ID = 'browser:new-tab'
 const reportNative = (failure: string) => (error: unknown) =>
   void toast.error(failure, { description: errorMessage(error, '') || undefined })
 
-/** The agent reads what the person closed in its next roster. */
-function noteClosedByPerson(ids: string[]): void {
-  const strips = usePreviewStore.getState().previewTabsBySession
-  for (const [sessionId, tabs] of Object.entries(strips)) {
-    for (const tab of tabs) {
-      if (ids.includes(tab.previewId)) usePersonActions.getState().closed(sessionId, tab)
-    }
-  }
-}
-
 export function closeBrowserTabs(ids: string[]): void {
   const closable = ids.filter((id) => !browserTabTransferBus.pending(id))
-  noteClosedByPerson(closable)
   usePreviewStore.getState().closeBrowserTabs(closable)
   closeNativePages(
     closable,
@@ -55,9 +43,9 @@ const unpinned = (entries: readonly PreviewEntry[]) => entries.filter((entry) =>
  * mounted Browser hears it, so each acts only on a tab of its OWN chat's strip — "close the tabs
  * to the right" must never reach into another chat's Browser.
  */
-function runTabMenuAction(sessionId: string, tabId: string, action: string): void {
+function runTabMenuAction(projectId: string, tabId: string, action: string): void {
   const store = usePreviewStore.getState()
-  const tabs = store.previewTabsBySession[sessionId] ?? []
+  const tabs = store.previewTabsByProject[projectId] ?? []
   const index = tabs.findIndex((tab) => tab.previewId === tabId)
   if (index < 0) return
   const tab = tabs[index]!
@@ -68,10 +56,10 @@ function runTabMenuAction(sessionId: string, tabId: string, action: string): voi
           .desktop.invoker()?.('browser_reload', { tabId })
           .catch(reportNative('Could not reload the page'))
       else if (browserEngine(tab) === 'frame')
-        store.updateBrowserTab(sessionId, tabId, { version: tab.version + 1 })
+        store.updateBrowserTab(projectId, tabId, { version: tab.version + 1 })
       break
     case 'pin':
-      store.updateBrowserTab(sessionId, tabId, { pinned: !tab.pinned })
+      store.updateBrowserTab(projectId, tabId, { pinned: !tab.pinned })
       break
     case 'close':
       closeBrowserTabs([tabId])
@@ -107,7 +95,7 @@ function tabIcon(tab: PreviewEntry) {
  * is never an empty row, and tabs reorder by dragging.
  */
 export function BrowserTabStrip({
-  sessionId,
+  projectId,
   tabs,
   activeId,
   newTabOpen,
@@ -118,7 +106,7 @@ export function BrowserTabStrip({
   onOpenHistory,
 }: {
   /** The chat whose Browser this strip is. */
-  sessionId: string
+  projectId: string
   tabs: readonly PreviewEntry[]
   activeId: string | null
   newTabOpen: boolean
@@ -138,7 +126,7 @@ export function BrowserTabStrip({
     let off: (() => void) | undefined
     void listen('browser:tab-menu', ({ payload }) => {
       const event = payload as { tabId?: string; action?: string }
-      if (event.tabId && event.action) runTabMenuAction(sessionId, event.tabId, event.action)
+      if (event.tabId && event.action) runTabMenuAction(projectId, event.tabId, event.action)
     }).then((unlisten) => {
       if (disposed) unlisten()
       else off = unlisten
@@ -147,7 +135,7 @@ export function BrowserTabStrip({
       disposed = true
       off?.()
     }
-  }, [sessionId])
+  }, [projectId])
 
   const items: StripTabItem[] = tabs.map((tab, index) => {
     const label = browserEngine(tab) === 'history' ? 'History' : tab.title || hostLabel(tab.url)
@@ -208,16 +196,16 @@ export function BrowserTabStrip({
       }}
       onReorder={(fromId, toId) => {
         if (fromId === NEW_TAB_ID || toId === NEW_TAB_ID) return
-        usePreviewStore.getState().moveBrowserTab(sessionId, fromId, toId)
+        usePreviewStore.getState().moveBrowserTab(projectId, fromId, toId)
       }}
       onDragStateChange={(dragging, id) => {
         if (dragging && id !== NEW_TAB_ID && tabs.some((tab) => tab.previewId === id && tab.url))
-          browserTabTransferBus.start({ sessionId, pageId: id! })
+          browserTabTransferBus.start({ projectId, pageId: id! })
         else browserTabTransferBus.end()
       }}
       onItemDragEnd={(id, event, cancelled) => {
         if (id !== NEW_TAB_ID && tabs.some((tab) => tab.previewId === id && tab.url))
-          void browserTabTransferBus.finishOutside({ sessionId, pageId: id }, event, cancelled)
+          void browserTabTransferBus.finishOutside({ projectId, pageId: id }, event, cancelled)
       }}
       variant="compact"
       aria-label="Browser tabs"

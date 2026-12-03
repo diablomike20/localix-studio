@@ -10,8 +10,7 @@ afterEach(async () => {
   await opened?.close()
   opened = null
 })
-const storeOf = (providers: StoreProvider[], opts?: Parameters<typeof makeStore>[1]) =>
-  (opened = makeStore(providers, opts))
+const storeOf = (providers: StoreProvider[]) => (opened = makeStore(providers))
 
 const trusted = (trust: Trust) => ({ id: trust, label: trust, trust })
 const app = (id: string, over: Partial<Listing> = {}) =>
@@ -22,7 +21,7 @@ const plugin = (id: string, trust: Trust, over: Partial<Listing> = {}) =>
 const ids = (answer: DiscoverResponse, row: string) =>
   answer.rows.find((found) => found.id === row)?.items.map((ref) => ref.id)
 
-function setup(opts: Parameters<typeof makeStore>[1] = {}) {
+function setup() {
   const apps = fakeProvider(
     'mini-app',
     [
@@ -60,12 +59,12 @@ function setup(opts: Parameters<typeof makeStore>[1] = {}) {
     plugin('pg@official', 'official', { category: 'database', tags: ['postgres'] }),
     plugin('risky@community', 'community', { recommended: true }),
   ])
-  return storeOf([apps.provider, plugins.provider], opts).store
+  return storeOf([apps.provider, plugins.provider]).store
 }
 
 describe('Discover', () => {
   test('the collections are what an editorial source picked, and no hero comes with them', async () => {
-    const answer = await setup().discover(actor, {})
+    const answer = await setup().discover(actor)
     expect('hero' in answer).toBe(false)
     expect(answer.rows.find((row) => row.id === 'play')).toMatchObject({
       title: 'Play with the agent',
@@ -79,20 +78,12 @@ describe('Discover', () => {
   })
 
   test('Start here mixes the kinds an editorial source recommends, never a community one', async () => {
-    const answer = await setup().discover(actor, {})
+    const answer = await setup().discover(actor)
     expect(ids(answer, 'start')?.sort()).toEqual(['diary', 'gallery', 'mini-apps@localix'])
   })
 
-  test('For this project shows what suits the open project, and is left out without a match', async () => {
-    expect(ids(await setup().discover(actor, {}), 'project')).toBeUndefined()
-    const answer = await setup({ projectWords: ['typescript'] }).discover(actor, {
-      projectId: 'p1',
-    })
-    expect(ids(answer, 'project')).toEqual(['mini-apps@localix'])
-  })
-
   test('New & updated, then one row per kind by score', async () => {
-    const answer = await setup().discover(actor, {})
+    const answer = await setup().discover(actor)
     expect(ids(answer, 'new')).toEqual(['diary'])
     expect(answer.rows.find((row) => row.id === 'kind:mini-app')?.title).toBe('Mini apps')
     expect(ids(answer, 'kind:plugin')).toEqual([
@@ -103,7 +94,7 @@ describe('Discover', () => {
   })
 
   test('the updates waiting, the categories with their counts, and every listing named', async () => {
-    const answer = await setup().discover(actor, {})
+    const answer = await setup().discover(actor)
     expect(answer.updates).toEqual({ count: 1 })
     expect(answer.categories).toContainEqual({ id: 'Games', label: 'Games', count: 2 })
     expect(answer.categories).toContainEqual({ id: 'Data', label: 'Data', count: 1 })
@@ -138,7 +129,7 @@ describe('Discover without an editorial source', () => {
   }
 
   test('Start here falls back to the official listings, never a community one', async () => {
-    const answer = await officialOnly().discover(actor, {})
+    const answer = await officialOnly().discover(actor)
     expect(ids(answer, 'start')?.sort()).toEqual(['pg@official', 'review@official'])
     expect(answer.listings.map((listing) => listing.ref.id)).toContain('review@official')
   })

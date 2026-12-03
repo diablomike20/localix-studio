@@ -63,8 +63,6 @@ export const MINI_APP_BACKEND_HOST_MODULES = [
   'zod',
   '@localixai/mini-app-sdk/backend',
   '@localixai/mini-app-sdk/navigation',
-  '@localixai/mini-app-sdk/resource-refs',
-  '@localixai/mini-app-sdk/session-resource',
   '@localixai/mini-app-sdk/typed-error',
   '@localixai/mini-app-sdk/prerequisite',
   '@localixai/mini-app-sdk/rich-text',

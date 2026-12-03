@@ -3,14 +3,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { request as httpRequest } from 'node:http'
 
-import { createApp } from './app'
-import { createDatabase, destroyDatabase } from './db'
-import { createTestCatalogService, createTestChatService } from './features/chat/test-harness'
+import { createApp, type AppDeps } from './app'
 import { websocket } from './features/realtime/ws'
 import { LOCALIX_CLIENT_HEADER } from './lib/client-header'
 import { createLocalOriginPolicy, parseUiOrigins } from './lib/local-origin-guard'
 import { createLogger } from './lib/logger'
-import { testWork } from './testing/work-fixture'
 
 /**
  * The composition root over a REAL socket: the guard is only worth anything if `createApp` mounts
@@ -19,43 +16,26 @@ import { testWork } from './testing/work-fixture'
  */
 
 const DEV_UI = 'http://localhost:5050'
-const db = createDatabase()
+/** A write route that answers on its own: a url it cannot frame is its 400, past the guard. */
+const WRITE = '/rpc/preview/resolve'
 let server: ReturnType<typeof Bun.serve>
 let base: string
 
 beforeAll(() => {
-  const catalogService = createTestCatalogService()
-  const providerConnectionsService = {
-    // The provider's own error text reaches the failure page; it must arrive as text.
-    completeOAuth: async () => {
-      throw new Error('<script>alert(document.domain)</script>')
-    },
-  }
-  const chatService = createTestChatService({
-    db,
-    work: testWork(db),
-    catalogService,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    providerConnectionsService: providerConnectionsService as any,
-  })
   const app = createApp({
     logger: createLogger('error'),
     defaultUserId: 'local-user',
-    catalogService,
-    chatService,
-    providerConnectionsService,
+    realtime: {},
     // The same parse the boot runs over `LOCALIX_UI_ORIGINS`.
     originPolicy: createLocalOriginPolicy({ uiOrigins: parseUiOrigins(DEV_UI) }),
     // The rest of the dep set is never dereferenced on these paths.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any)
+  } as unknown as AppDeps)
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: app.fetch, websocket })
   base = `http://127.0.0.1:${server.port}`
 })
 
 afterAll(async () => {
   await server.stop(true)
-  await destroyDatabase(db)
 })
 
 /** Open a socket; resolves with whether the handshake succeeded. */
@@ -123,7 +103,7 @@ describe('createApp local-origin guard, over a real socket', () => {
       { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' },
       { method: 'DELETE' },
     ]) {
-      const res = await fetch(`${base}/rpc/webhook/messages`, {
+      const res = await fetch(`${base}${WRITE}`, {
         ...init,
         headers: { ...init.headers, origin: 'https://evil.example' },
       })
@@ -132,7 +112,7 @@ describe('createApp local-origin guard, over a real socket', () => {
   })
 
   it('refuses a body-less write with no Origin and no client header', async () => {
-    const res = await fetch(`${base}/rpc/webhook/messages`, { method: 'POST' })
+    const res = await fetch(`${base}${WRITE}`, { method: 'POST' })
     expect(res.status).toBe(403)
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
       'client_header_required',
@@ -140,23 +120,23 @@ describe('createApp local-origin guard, over a real socket', () => {
   })
 
   it('lets first-party writes through to the route', async () => {
-    const body = JSON.stringify({ sessionId: 'missing', prompt: 'hi' })
+    const body = JSON.stringify({ url: 'not a url' })
     // The UI transport: allowed Origin plus the header.
-    const fromUi = await fetch(`${base}/rpc/webhook/messages`, {
+    const fromUi = await fetch(`${base}${WRITE}`, {
       method: 'POST',
       headers: { origin: DEV_UI, [LOCALIX_CLIENT_HEADER]: '1', 'content-type': 'application/json' },
       body,
     })
     // The documented curl call: JSON, no Origin, no header.
-    const fromCurl = await fetch(`${base}/rpc/webhook/messages`, {
+    const fromCurl = await fetch(`${base}${WRITE}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body,
     })
     for (const res of [fromUi, fromCurl]) {
-      // Past the guard: the route itself answers (the session does not exist).
-      expect(res.status).not.toBe(403)
-      expect(res.status).toBe(409)
+      // Past the guard: the route itself answers (it cannot frame that url).
+      expect(res.status).toBe(400)
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe('invalid_url')
     }
   })
 
@@ -168,7 +148,7 @@ describe('createApp local-origin guard, over a real socket', () => {
 
   it('reflects CORS only for allowed origins; a preview origin is refused its preflight', async () => {
     const preflight = (origin: string) =>
-      fetch(`${base}/rpc/webhook/messages`, {
+      fetch(`${base}${WRITE}`, {
         method: 'OPTIONS',
         headers: {
           origin,
@@ -182,13 +162,5 @@ describe('createApp local-origin guard, over a real socket', () => {
     const preview = await preflight('http://127.0.0.1:7777')
     expect(preview.status).toBe(403)
     expect(preview.headers.get('access-control-allow-origin')).toBeNull()
-  })
-
-  it('escapes the provider error on the OAuth failure page', async () => {
-    const res = await fetch(`${base}/oauth?code=c&state=s`)
-    expect(res.status).toBe(400)
-    const html = await res.text()
-    expect(html).not.toContain('<script>alert')
-    expect(html).toContain('&lt;script&gt;alert(document.domain)&lt;/script&gt;')
   })
 })

@@ -38,7 +38,7 @@ describe('loadGrid', () => {
   test('a restart interrupted by reload restores the exited terminal without a pending spawn flag', () => {
     const payload = {
       terminalId: 'dead',
-      sessionId: 's1',
+      projectId: 's1',
       terminalRestarting: true,
       terminalExit: { exitCode: 1, command: 'bun build' },
     }
@@ -169,12 +169,12 @@ describe('loadGrid', () => {
       root: {
         type: 'leaf',
         id: 'g1',
-        tabs: ['file:a.ts', 'transcript-x', 'diff:a.ts'],
-        activeTab: 'transcript-x',
+        tabs: ['file:a.ts', 'diff:b.ts', 'diff:a.ts'],
+        activeTab: 'diff:b.ts',
       },
       items: [
         { kind: 'file', id: 'file:a.ts', title: 'a.ts', scope: 's1' },
-        { kind: 'transcript', id: 'transcript-x', title: 'Transcript', scope: 's1' }, // not restorable
+        { kind: 'diff', id: 'diff:b.ts', title: 'b.ts', scope: 's1' }, // not restorable
         { kind: 'diff', id: 'diff:a.ts', title: 'a.ts', scope: 's1' }, // not restorable
       ],
       activeGroup: 'g1',
@@ -231,19 +231,19 @@ describe('loadGrid', () => {
       root: {
         type: 'leaf',
         id: 'g1',
-        tabs: ['file:a.ts', 'transcript-x'],
+        tabs: ['file:a.ts', 'diff:b.ts'],
         activeTab: 'file:a.ts',
-        tabHistory: ['transcript-x', 'file:a.ts', 'file:gone.ts'],
+        tabHistory: ['diff:b.ts', 'file:a.ts', 'file:gone.ts'],
       },
       items: [
         { kind: 'file', id: 'file:a.ts', title: 'a.ts', scope: 's1' },
-        { kind: 'transcript', id: 'transcript-x', title: 'Transcript', scope: 's1' }, // not restorable → tab pruned
+        { kind: 'diff', id: 'diff:b.ts', title: 'b.ts', scope: 's1' }, // not restorable → tab pruned
       ],
       activeGroup: 'g1',
       maximizedGroup: null,
     })
     const s = loadGrid()!
-    // transcript-x (pruned) + file:gone.ts (never present) drop; only the surviving file remains.
+    // diff:b.ts (pruned) + file:gone.ts (never present) drop; only the surviving file remains.
     expect(findLeaf(s.root, 'g1')!.tabHistory).toEqual(['file:a.ts'])
   })
 
@@ -255,13 +255,13 @@ describe('loadGrid', () => {
         orientation: 'h',
         children: [
           { type: 'leaf', id: 'g1', tabs: ['file:a.ts'], activeTab: 'file:a.ts' },
-          { type: 'leaf', id: 'g2', tabs: ['transcript-x'], activeTab: 'transcript-x' }, // becomes empty
+          { type: 'leaf', id: 'g2', tabs: ['diff:b.ts'], activeTab: 'diff:b.ts' }, // becomes empty
         ],
         sizes: [0.5, 0.5],
       },
       items: [
         { kind: 'file', id: 'file:a.ts', title: 'a.ts', scope: 's1' },
-        { kind: 'transcript', id: 'transcript-x', title: 'Transcript', scope: 's1' },
+        { kind: 'diff', id: 'diff:b.ts', title: 'b.ts', scope: 's1' },
       ],
       activeGroup: 'g2',
       maximizedGroup: null,
@@ -317,7 +317,7 @@ describe('persistGrid before quit', () => {
     const store = installStorage()
     const payload = {
       terminalId: 'dead',
-      sessionId: 's1',
+      projectId: 's1',
       terminalRestarting: true,
       terminalExit: { exitCode: 1, command: 'bun build', cwd: '/fixture' },
     }
@@ -338,7 +338,7 @@ describe('persistGrid before quit', () => {
     const saved = JSON.parse(store.get(STORAGE_KEY)!) as PersistedGrid
     expect(saved.items[0]?.payload).toEqual({
       terminalId: 'dead',
-      sessionId: 's1',
+      projectId: 's1',
       terminalExit: { exitCode: 1, command: 'bun build', cwd: '/fixture' },
     })
     expect(payload.terminalRestarting).toBe(true)

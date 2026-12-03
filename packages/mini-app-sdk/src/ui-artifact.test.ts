@@ -25,7 +25,6 @@ test('an artifact takes React, the kit and the SDK from the host, and bundles ev
     '@localixai/mini-app-sdk/',
     '@localixai/mini-app-sdk/backend',
     '@localixai/mini-app-sdk/backend/tools',
-    '@localixai/agent/agents/items',
     'lucide-react',
   ]) {
     expect(isMiniAppUiSharedModule(bundled)).toBe(false)

@@ -80,9 +80,8 @@ describe('desktop runtime shutdown', () => {
         expect(response.status, `${path}: ${await response.clone().text()}`).toBeLessThan(300)
         return (await response.json()) as Record<string, unknown>
       }
-      const session = await post('/rpc/sessions', {})
-      const sessionId = String((session.session as { id?: string } | undefined)?.id ?? session.id)
-      const terminal = await post('/rpc/terminal', { sessionId, cwd: home })
+      const project = await post('/rpc/projects', { name: 'Shutdown', workingDir: home })
+      const terminal = await post('/rpc/terminal', { projectId: String(project.id), cwd: home })
       expect(terminal.id).toBeTruthy()
 
       const socket = new WebSocket(`${baseUrl.replace('http', 'ws')}/rpc/ws`, {

@@ -45,13 +45,12 @@ and correcting mistakes with a new retroactive event rather than editing the old
 ## How Localix applies it
 
 - The core registry is `CORE_ENTITIES` in `apps/api/src/features/changes/core-entities.ts`:
-  `chat.session`, `chat.message`, `skill`, `plugin`, `mini-app`, `mcp`, `agent`, each with a Zod ref
-  schema.
+  `project`, `user.profile`, `secret`, `system.toggle`, `mini-app`, `mini-app.marketplace`,
+  `mini-app.updates` and `capability.rule`, each with a Zod ref schema (`CORE_REFS`).
 - Mini apps get their own open registry and stream (`mini-app:<name>`) through
   `apps/api/src/features/changes/mini-app-host.ts`.
-- Owners announce their own kinds: chat writers through
-  `apps/api/src/features/chat/session-changes.ts`, capabilities through
-  `apps/api/src/features/capabilities/changes.ts`.
+- Owners announce their own kinds with `recordCoreChanges`: the mini apps service for `mini-app`,
+  the projects service for `project`, the vault for `secret`.
 - `packages/change-feed/src/consumer.ts` drops a row whose ref fails its schema instead of passing
   it on.
 - The table shape is in `apps/api/migrations/20261027T000000_change_feed.ts`.

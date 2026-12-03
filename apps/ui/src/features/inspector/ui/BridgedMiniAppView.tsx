@@ -9,7 +9,6 @@ import { LoadingHint } from '@localixai/kit/empty-hint'
 import { buildPanelSrcDoc, mintPanelNonce } from './miniAppPanelSrcDoc'
 import { useMiniAppPanelBridge } from './useMiniAppPanelBridge'
 import { useWorkItemVisible } from '@localixai/mini-app-sdk/ui/visibility'
-import type { PublishMessageContext } from '@localixai/mini-app-sdk/ui'
 import { WorkbenchToolbar, WorkbenchToolbarSection } from '@localixai/kit/workbench-toolbar'
 import { IconButton } from '@localixai/kit/icon-button'
 import { Button } from '@localixai/kit/button'
@@ -70,7 +69,6 @@ export function BridgedMiniAppView({
   viewName,
   title,
   fetchHtml,
-  publishMessageContext,
 }: {
   miniAppName: string
   /** Exact mini app discovery scope. Empty means global. */
@@ -81,7 +79,6 @@ export function BridgedMiniAppView({
   title?: string
   /** Loads the surface HTML (e.g. `getMiniAppPanelHtml` / `getMiniAppViewHtml`). */
   fetchHtml: () => Promise<string>
-  publishMessageContext?: PublishMessageContext
 }) {
   const workItemVisible = useWorkItemVisible()
   const [html, setHtml] = useState<string | null>(null)
@@ -133,7 +130,6 @@ export function BridgedMiniAppView({
     iframeRef,
     resetKey: fetchKey,
     nonce,
-    publishMessageContext,
   })
 
   // The theme baked into the CURRENT document. While bridged it stays frozen —

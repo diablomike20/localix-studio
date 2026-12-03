@@ -12,7 +12,7 @@ import { openDerivedDatabase } from '../../db/connection'
  */
 
 /** Bump on any change below: the old file is deleted and rebuilt from the providers. */
-export const STORE_INDEX_VERSION = 6
+export const STORE_INDEX_VERSION = 7
 
 export interface StoreIndexTables {
   meta: { key: string; value: string }
@@ -34,17 +34,14 @@ export interface StoreIndexTables {
     recommended: number
     origin: string | null
     publisher: string
-    /** `user` or `project` for what was written here, null for what a source offers. */
+    /** `user` for what the person made here, null for what a source offers. */
     authored: string | null
-    /** 1 for what comes with Localix or an installed plugin and is not installed on its own. */
-    bundled: number
     /** When its version was published (ISO 8601), when the source says. */
     updated_at: string | null
     weight: number
     /** 1 when another source with a higher weight lists the same origin. */
     hidden: Generated<number>
     score: number
-    signals: string
     card: string
   }
   listing_component: {
@@ -87,9 +84,9 @@ CREATE TABLE IF NOT EXISTS listing (
   tags_text TEXT NOT NULL, components_text TEXT NOT NULL,
   category TEXT NOT NULL, trust TEXT,
   featured INTEGER NOT NULL, recommended INTEGER NOT NULL,
-  origin TEXT, publisher TEXT NOT NULL, authored TEXT, bundled INTEGER NOT NULL DEFAULT 0, updated_at TEXT,
+  origin TEXT, publisher TEXT NOT NULL, authored TEXT, updated_at TEXT,
   weight REAL NOT NULL, hidden INTEGER NOT NULL DEFAULT 0,
-  score REAL NOT NULL, signals TEXT NOT NULL, card TEXT NOT NULL,
+  score REAL NOT NULL, card TEXT NOT NULL,
   UNIQUE (kind, id)
 );
 CREATE INDEX IF NOT EXISTS listing_by_source ON listing (kind, source_id);

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { createFileWatchService, type WatcherFactory } from './service'
-import type { SessionStreamRegistry } from '../chat/runtime/session-stream-registry'
-import type { AgentStreamEvent } from '../chat/contracts'
+import type { WorkspaceEvent, WorkspaceStream } from '../realtime/workspace-stream'
 
 /**
  * A watcher factory whose watchers can fail — synchronously while being created (no addon for
@@ -27,12 +26,12 @@ function failingWatchers(opts: { failOnCreate?: boolean } = {}) {
 }
 
 function setup(watchers: ReturnType<typeof failingWatchers>, local = true) {
-  const events: AgentStreamEvent[] = []
+  const events: WorkspaceEvent[] = []
   let clock = 0
   const svc = createFileWatchService({
-    streamRegistry: {
-      publish: (_u: string, _s: string, event: AgentStreamEvent) => events.push(event),
-    } as unknown as SessionStreamRegistry,
+    stream: {
+      publish: (_u: string, _s: string, event: WorkspaceEvent) => events.push(event),
+    } satisfies Pick<WorkspaceStream, 'publish'>,
     createWatcher: watchers.factory,
     resolveRoot: async () => ({ root: '/repo', local }),
     now: () => clock,
@@ -72,7 +71,7 @@ describe('file watch: what the tree is told and how a watcher comes back', () =>
 
     watchers.failNow()
     // The coarse signal: whatever happened while the watcher was failing gets re-read.
-    expect(events).toEqual([{ type: 'fs.changed', sessionId: 's', paths: [], live: false }])
+    expect(events).toEqual([{ type: 'fs.changed', projectId: 's', paths: [], live: false }])
     expect(svc.size()).toBe(0)
 
     // The re-list that signal causes lands inside the backoff: the tree is told it is not live.

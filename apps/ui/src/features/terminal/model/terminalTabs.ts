@@ -12,7 +12,6 @@
 //    closing the tab only detaches — the process keeps running.
 import { useGridStore, groupOfTab, scopeOf, type WorkItem } from '@/entities/workspace-grid/model'
 import { backendClient } from '@/shared/api/client'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 import { toast } from '@/shared/lib/notify'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { createTerminal } from '../api'
@@ -24,19 +23,19 @@ export { restartTerminalTab } from './restartTerminalTab'
 // its tab lives in that chat's scope. A terminal opened with no chat used to land in the shared
 // global scope, unbound, in $HOME — visible from every chat, owned by none.
 
-function terminalsInScope(sessionId: string): WorkItem[] {
+function terminalsInScope(projectId: string): WorkItem[] {
   // A sub-session's terminals open in its root's workspace (`resolveOpenScope`).
-  const scope = workspaceOf(sessionId)
+  const scope = projectId
   return Object.values(useGridStore.getState().items).filter(
     (i) => i.kind === 'terminal' && scopeOf(i.scope) === scope,
   )
 }
 
 /** Create a backend PTY for the session and open it as a new (owned) terminal tab. */
-export async function openNewTerminal(sessionId: string): Promise<boolean> {
+export async function openNewTerminal(projectId: string): Promise<boolean> {
   let info: Awaited<ReturnType<typeof createTerminal>>
   try {
-    info = await createTerminal({ sessionId })
+    info = await createTerminal({ projectId })
   } catch (err) {
     // Nothing opens when the spawn fails, so there is no pane left to report it — the earlier
     // "the pane surfaces connection errors" was wrong in exactly the case that matters: the
@@ -44,10 +43,10 @@ export async function openNewTerminal(sessionId: string): Promise<boolean> {
     toast.error('Could not start a terminal', { description: errorMessage(err, '') || undefined })
     return false
   }
-  const n = terminalsInScope(sessionId).length
+  const n = terminalsInScope(projectId).length
   placeTerminal(
     makeTerminalItem({
-      sessionId,
+      projectId,
       terminalId: info.id,
       cwd: info.cwd,
       owned: true,
@@ -73,20 +72,20 @@ export async function openNewTerminal(sessionId: string): Promise<boolean> {
  * the report is the only thing the person gets.
  */
 export async function openCommandTerminal(
-  sessionId: string,
+  projectId: string,
   command: string,
   title: string,
 ): Promise<void> {
   let info: Awaited<ReturnType<typeof backendClient.spawnTerminalCommand>>
   try {
-    info = await backendClient.spawnTerminalCommand({ sessionId, command })
+    info = await backendClient.spawnTerminalCommand({ projectId, command })
   } catch (err) {
     toast.error(`Could not start “${title}”`, { description: errorMessage(err, '') || undefined })
     return
   }
   placeTerminal(
     makeTerminalItem({
-      sessionId,
+      projectId,
       terminalId: info.terminalId,
       cwd: info.cwd,
       owned: true,
@@ -97,8 +96,8 @@ export async function openCommandTerminal(
 }
 
 /** Reveal the session's most-recently-opened terminal, creating one if it has none. */
-export function revealOrCreateTerminal(sessionId: string): void {
-  const terms = terminalsInScope(sessionId)
+export function revealOrCreateTerminal(projectId: string): void {
+  const terms = terminalsInScope(projectId)
   const last = terms[terms.length - 1]
   if (last) {
     const leaf = groupOfTab(useGridStore.getState().root, last.id)
@@ -109,7 +108,7 @@ export function revealOrCreateTerminal(sessionId: string): void {
       return
     }
   }
-  void openNewTerminal(sessionId)
+  void openNewTerminal(projectId)
 }
 
 /** Attach to an EXISTING backend PTY (an agent job / dev server) as a terminal tab.
@@ -117,7 +116,7 @@ export function revealOrCreateTerminal(sessionId: string): void {
  *  just reveals the existing tab. */
 export function adoptTerminal(args: {
   terminalId: string
-  sessionId: string
+  projectId: string
   title?: string
   command?: string
   cwd?: string
@@ -128,7 +127,7 @@ export function adoptTerminal(args: {
   placeTerminal(
     retained ??
       makeTerminalItem({
-        sessionId: args.sessionId,
+        projectId: args.projectId,
         terminalId: args.terminalId,
         owned: false,
         title: args.title ?? 'Task',
@@ -143,7 +142,7 @@ export function adoptTerminal(args: {
  * re-attached as adopted because the Event Center never owns the backend process. */
 export function revealTerminal(args: {
   terminalId: string
-  sessionId: string
+  projectId: string
   title?: string
 }): void {
   const grid = useGridStore.getState()
@@ -156,12 +155,12 @@ export function revealTerminal(args: {
   }
   adoptTerminal({
     terminalId: args.terminalId,
-    sessionId: args.sessionId,
+    projectId: args.projectId,
     title: args.title ?? 'Terminal event',
   })
 }
 
 /** A user-launched agent pane belongs to its Localix session, including when reopened. */
-export function openOwnedTerminal(sessionId: string, terminalId: string, title: string): void {
-  placeTerminal(makeTerminalItem({ sessionId, terminalId, title, owned: true }))
+export function openOwnedTerminal(projectId: string, terminalId: string, title: string): void {
+  placeTerminal(makeTerminalItem({ projectId, terminalId, title, owned: true }))
 }

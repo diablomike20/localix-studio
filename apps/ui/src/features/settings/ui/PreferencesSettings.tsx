@@ -1,12 +1,7 @@
-import { useState } from 'react'
 import { SettingsPage, SettingsSection } from './SettingsScaffold'
 import { NotificationsSection } from './NotificationsSection'
-import { IslandSection } from './IslandSection'
 import { TypographySection } from './typography/TypographySection'
-import { Input } from '@localixai/kit/input'
-import { getSpendThreshold, setSpendThreshold } from '@/shared/lib/spendAlert'
 import { ThemeField } from './ThemeField'
-import { OutputStyleField } from './OutputStyleField'
 import { TransparencyField } from './TransparencyField'
 import { Select, type SelectOption } from '@localixai/kit/select'
 import {
@@ -42,7 +37,7 @@ function RailRecentsField() {
       anchor="prefs-rail-recents"
       scope="device"
       title="Recent views"
-      description="Choose how the last ten plugin views appear in the rail."
+      description="Choose how the last ten mini app views appear in the rail."
       actions={
         <Select
           size="xl"
@@ -53,44 +48,6 @@ function RailRecentsField() {
           options={RECENTS_MODE_OPTIONS}
           aria-label="Recent views in the rail"
         />
-      }
-    />
-  )
-}
-
-function SpendAlertField() {
-  // Seed from the persisted threshold; empty string means "off".
-  const [value, setValue] = useState(() => {
-    const t = getSpendThreshold()
-    return t > 0 ? String(t) : ''
-  })
-  const commit = (raw: string) => {
-    setValue(raw)
-    setSpendThreshold(Number.parseFloat(raw))
-  }
-  return (
-    <SettingsSection
-      anchor="prefs-spend-alert"
-      scope="device"
-      title="Spend alert"
-      description="Warn when metered session spend crosses this amount. Subscription costs are excluded. Leave blank to turn alerts off."
-      actions={
-        <>
-          <span className="text-sm text-text-soft">$</span>
-          <Input
-            size="xl"
-            type="number"
-            min={0}
-            step="0.5"
-            inputMode="decimal"
-            value={value}
-            onChange={(e) => commit(e.target.value)}
-            placeholder="Off"
-            aria-label="Spend alert threshold in US dollars"
-            className="w-28"
-          />
-          <span className="text-xs text-text-soft">per session</span>
-        </>
       }
     />
   )
@@ -117,15 +74,9 @@ export function PreferencesSettings() {
         />
       </SettingsSection>
 
-      <OutputStyleField />
-
       <RailRecentsField />
 
       <NotificationsSection />
-
-      <IslandSection />
-
-      <SpendAlertField />
     </SettingsPage>
   )
 }

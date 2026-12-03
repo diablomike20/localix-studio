@@ -45,12 +45,11 @@ export const SDK_SHARED_MODULES: Record<string, Loader> = {
   '@localixai/mini-app-sdk/ui/commands': () => import('@localixai/mini-app-sdk/ui/commands'),
   '@localixai/mini-app-sdk/ui/comments': () => import('@localixai/mini-app-sdk/ui/comments'),
   '@localixai/mini-app-sdk/ui/components': () => import('@localixai/mini-app-sdk/ui/components'),
+  '@localixai/mini-app-sdk/ui/drag-image': () => import('@localixai/mini-app-sdk/ui/drag-image'),
   '@localixai/mini-app-sdk/ui/file-types': () => import('@localixai/mini-app-sdk/ui/file-types'),
   '@localixai/mini-app-sdk/ui/focus': () => import('@localixai/mini-app-sdk/ui/focus'),
   '@localixai/mini-app-sdk/ui/interactions': () =>
     import('@localixai/mini-app-sdk/ui/interactions'),
-  '@localixai/mini-app-sdk/ui/message-binding-drag': () =>
-    import('@localixai/mini-app-sdk/ui/message-binding-drag'),
   '@localixai/mini-app-sdk/ui/path-tree': () => import('@localixai/mini-app-sdk/ui/path-tree'),
   '@localixai/mini-app-sdk/ui/problems': () => import('@localixai/mini-app-sdk/ui/problems'),
   '@localixai/mini-app-sdk/ui/store-resource': () =>
@@ -62,8 +61,8 @@ export const SDK_SHARED_MODULES: Record<string, Loader> = {
     import('@localixai/mini-app-sdk/ui/store-snapshot'),
   '@localixai/mini-app-sdk/ui/now': () => import('@localixai/mini-app-sdk/ui/now'),
   '@localixai/mini-app-sdk/ui/game-table': () => import('@localixai/mini-app-sdk/ui/game-table'),
-  '@localixai/mini-app-sdk/ui/session-game': () =>
-    import('@localixai/mini-app-sdk/ui/session-game'),
+  '@localixai/mini-app-sdk/ui/project-game': () =>
+    import('@localixai/mini-app-sdk/ui/project-game'),
   '@localixai/mini-app-sdk/ui/resource-sync': () =>
     import('@localixai/mini-app-sdk/ui/resource-sync'),
   '@localixai/mini-app-sdk/ui/file-resource-sync': () =>
@@ -79,10 +78,6 @@ export const SDK_SHARED_MODULES: Record<string, Loader> = {
     import('@localixai/mini-app-sdk/ui/runtime-hooks'),
   '@localixai/mini-app-sdk/ui/segmented-control': () =>
     import('@localixai/mini-app-sdk/ui/segmented-control'),
-  '@localixai/mini-app-sdk/ui/session-activity': () =>
-    import('@localixai/mini-app-sdk/ui/session-activity'),
-  '@localixai/mini-app-sdk/ui/session-tree': () =>
-    import('@localixai/mini-app-sdk/ui/session-tree'),
   '@localixai/mini-app-sdk/ui/shared-resource': () =>
     import('@localixai/mini-app-sdk/ui/shared-resource'),
   '@localixai/mini-app-sdk/ui/stats-charts': () =>
@@ -94,23 +89,20 @@ export const SDK_SHARED_MODULES: Record<string, Loader> = {
     import('@localixai/mini-app-sdk/ui/use-problem-report'),
   '@localixai/mini-app-sdk/ui/utilities': () => import('@localixai/mini-app-sdk/ui/utilities'),
   '@localixai/mini-app-sdk/ui/visibility': () => import('@localixai/mini-app-sdk/ui/visibility'),
-  // The host's own instance: its provider and a mini app's `useWorkItemSessionId` must share one
+  // The host's own instance: its provider and a mini app's `useWorkItemProjectId` must share one
   // React context, or every mini app tab would read no session at all.
-  '@localixai/mini-app-sdk/ui/work-item-session': () =>
-    import('@localixai/mini-app-sdk/ui/work-item-session'),
+  '@localixai/mini-app-sdk/ui/work-item-project': () =>
+    import('@localixai/mini-app-sdk/ui/work-item-project'),
   '@localixai/mini-app-sdk/rich-text': () => import('@localixai/mini-app-sdk/rich-text'),
   '@localixai/mini-app-sdk/store-changes': () => import('@localixai/mini-app-sdk/store-changes'),
   '@localixai/mini-app-sdk/document-layout': () =>
     import('@localixai/mini-app-sdk/document-layout'),
   '@localixai/mini-app-sdk/agent-wait': () => import('@localixai/mini-app-sdk/agent-wait'),
-  '@localixai/mini-app-sdk/opponent': () => import('@localixai/mini-app-sdk/opponent'),
   '@localixai/mini-app-sdk/sealed': () => import('@localixai/mini-app-sdk/sealed'),
+  '@localixai/mini-app-sdk/backoff': () => import('@localixai/mini-app-sdk/backoff'),
   '@localixai/mini-app-sdk/bounded-cache': () => import('@localixai/mini-app-sdk/bounded-cache'),
   '@localixai/mini-app-sdk/secret-shapes': () => import('@localixai/mini-app-sdk/secret-shapes'),
   '@localixai/mini-app-sdk/navigation': () => import('@localixai/mini-app-sdk/navigation'),
-  '@localixai/mini-app-sdk/session-resource': () =>
-    import('@localixai/mini-app-sdk/session-resource'),
-  '@localixai/mini-app-sdk/resource-refs': () => import('@localixai/mini-app-sdk/resource-refs'),
   '@localixai/mini-app-sdk/typed-error': () => import('@localixai/mini-app-sdk/typed-error'),
   '@localixai/mini-app-sdk/prerequisite': () => import('@localixai/mini-app-sdk/prerequisite'),
   // Shared, not bundled: it reads the host's work-item session context and runtime.

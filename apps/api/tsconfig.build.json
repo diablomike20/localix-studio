@@ -1,6 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // Nothing reads an emitted API: the desktop sidecar is bundled by Bun from `src`. The build
+    // is the strict type gate, and Localix Code's vendored packages import their `.ts` files.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     // Workspace packages build their dist first; `@localix-ai/agent-plugins` is read from its published
     // declarations, as in tsconfig.json.
     "incremental": false,

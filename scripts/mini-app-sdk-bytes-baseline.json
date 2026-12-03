@@ -6,14 +6,17 @@
     "bytes": 3466
   },
   "./backend": {
-    "bytes": 52223,
+    "bytes": 39942,
     "shake": {
-      "export": "ASSISTANT_BINDINGS_MAX",
-      "bytes": 31
+      "export": "ApiError",
+      "bytes": 142
     }
   },
   "./backend/testing": {
-    "bytes": 2259
+    "bytes": 2188
+  },
+  "./backoff": {
+    "bytes": 672
   },
   "./bounded-cache": {
     "bytes": 870
@@ -34,7 +37,7 @@
     "bytes": 1197
   },
   "./marketplace": {
-    "bytes": 13722
+    "bytes": 13691
   },
   "./marketplace-signature": {
     "bytes": 1520
@@ -42,14 +45,8 @@
   "./navigation": {
     "bytes": 443
   },
-  "./opponent": {
-    "bytes": 811
-  },
   "./prerequisite": {
     "bytes": 1994
-  },
-  "./resource-refs": {
-    "bytes": 10421
   },
   "./rich-text": {
     "bytes": 3611
@@ -64,9 +61,6 @@
       "bytes": 116
     }
   },
-  "./session-resource": {
-    "bytes": 520
-  },
   "./store-changes": {
     "bytes": 490
   },
@@ -74,7 +68,7 @@
     "bytes": 905
   },
   "./ui": {
-    "bytes": 62494,
+    "bytes": 48393,
     "shake": {
       "export": "CSV_CONTENT_TYPE",
       "bytes": 40
@@ -84,10 +78,10 @@
     "bytes": 994
   },
   "./ui/app": {
-    "bytes": 12967
+    "bytes": 12350
   },
   "./ui/chart-export": {
-    "bytes": 2636
+    "bytes": 2582
   },
   "./ui/charts": {
     "bytes": 8735
@@ -102,10 +96,13 @@
     "bytes": 1085
   },
   "./ui/components": {
-    "bytes": 1048
+    "bytes": 892
+  },
+  "./ui/drag-image": {
+    "bytes": 2437
   },
   "./ui/file-resource-sync": {
-    "bytes": 6849
+    "bytes": 6795
   },
   "./ui/file-types": {
     "bytes": 2166,
@@ -122,13 +119,10 @@
     }
   },
   "./ui/game-table": {
-    "bytes": 9834
+    "bytes": 9842
   },
   "./ui/interactions": {
     "bytes": 1758
-  },
-  "./ui/message-binding-drag": {
-    "bytes": 7638
   },
   "./ui/now": {
     "bytes": 670
@@ -142,8 +136,11 @@
   "./ui/problems": {
     "bytes": 1529
   },
+  "./ui/project-game": {
+    "bytes": 883
+  },
   "./ui/realtime-feed": {
-    "bytes": 3091
+    "bytes": 3099
   },
   "./ui/resource-sync": {
     "bytes": 2438
@@ -158,43 +155,34 @@
     "bytes": 5437
   },
   "./ui/runtime": {
-    "bytes": 4164
+    "bytes": 3257
   },
   "./ui/runtime-hooks": {
-    "bytes": 3492
+    "bytes": 2652
   },
   "./ui/segmented-control": {
     "bytes": 3630
-  },
-  "./ui/session-activity": {
-    "bytes": 1389
-  },
-  "./ui/session-game": {
-    "bytes": 985
-  },
-  "./ui/session-tree": {
-    "bytes": 435
   },
   "./ui/shared-resource": {
     "bytes": 3643
   },
   "./ui/stats-charts": {
-    "bytes": 4458
+    "bytes": 4441
   },
   "./ui/storage": {
     "bytes": 900
   },
   "./ui/store-resource": {
-    "bytes": 3842
+    "bytes": 3850
   },
   "./ui/store-snapshot": {
-    "bytes": 9224
+    "bytes": 9232
   },
   "./ui/table": {
     "bytes": 32
   },
   "./ui/testing": {
-    "bytes": 3269
+    "bytes": 3114
   },
   "./ui/transport": {
     "bytes": 3601
@@ -208,7 +196,7 @@
   "./ui/visibility": {
     "bytes": 2198
   },
-  "./ui/work-item-session": {
+  "./ui/work-item-project": {
     "bytes": 482
   }
 }

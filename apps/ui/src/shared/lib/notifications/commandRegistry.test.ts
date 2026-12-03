@@ -15,7 +15,7 @@ const entry: NotificationEntry = {
   category: 'system',
   severity: 'error',
   title: 'Failed',
-  origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: null },
+  origin: { kind: 'project', projectId: 'LOCALIX-18' },
   ts: 1_000,
   read: false,
 }
@@ -29,10 +29,10 @@ const action: NotificationAction = {
 }
 
 describe('notification command registry', () => {
-  it('dispatches an agnostic command with source-derived session context', async () => {
+  it('dispatches an agnostic command with source-derived project context', async () => {
     const seen: string[] = []
-    const unregister = registerNotificationCommand('agent.retry', ({ target }) => {
-      if (target) seen.push(target.sessionId)
+    const unregister = registerNotificationCommand('agent.retry', ({ projectId }) => {
+      if (projectId) seen.push(projectId)
     })
 
     expect(notificationCommandAvailable(action)).toBe(true)

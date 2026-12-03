@@ -26,7 +26,7 @@ describe('placement coverage', () => {
     // exists at all. Collapsing every kind to 'editor' — losing the companion column —
     // passed the old assertion for every kind.
     const roles = ALL_KINDS.map(roleForKind)
-    expect(ALL_KINDS.length).toBeGreaterThan(10)
+    expect(ALL_KINDS.length).toBeGreaterThan(5)
     for (const role of roles) expect(ROLES).toContain(role)
     expect(roles).toContain('editor')
     expect(roles).toContain('aux')
@@ -38,7 +38,6 @@ describe('placement (default: editor + aux side)', () => {
     expect(roleForKind('file')).toBe('editor')
     expect(roleForKind('diff')).toBe('editor')
     expect(roleForKind('settings')).toBe('editor')
-    expect(roleForKind('stats')).toBe('editor')
     expect(roleForKind('chat')).toBe('aux')
     expect(roleForKind('preview')).toBe('editor') // center stage, a tab where files open
     expect(roleForKind('problems')).toBe('aux')

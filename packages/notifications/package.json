@@ -2,7 +2,7 @@
   "name": "@localixai/notifications",
   "version": "0.1.0",
   "private": true,
-  "description": "Surface-agnostic notification domain, policy/router, and terminal transport adapters for Localix.",
+  "description": "Surface-agnostic notification topics, preferences and interruption policy for Localix.",
   "license": "MIT",
   "files": [
     "dist",

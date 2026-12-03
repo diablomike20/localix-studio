@@ -15,8 +15,6 @@
  *             host replies with a correlated `result` or `error`.
  * - `result`  host → iframe. Reply to `invoke` with the same `id`.
  * - `error`   host → iframe. Failed reply to `invoke`; payload `{ message }`.
- * - `event`   host → iframe. One-way host push, including the allow-listed
- *             session lifecycle phases described below.
  *
  * Pure types + tiny framework-free helpers, usable verbatim on BOTH sides.
  * Mini app authors bundle their side themselves (inline script or their own
@@ -29,7 +27,7 @@ export const MINI_APP_UI_BRIDGE_MARKER = 'mini-app-ui' as const
 /** Protocol version this module speaks. */
 export const MINI_APP_UI_BRIDGE_VERSION = 1 as const
 
-export type MiniAppBridgeMessageType = 'ready' | 'theme' | 'invoke' | 'result' | 'error' | 'event'
+export type MiniAppBridgeMessageType = 'ready' | 'theme' | 'invoke' | 'result' | 'error'
 
 /** The versioned wire envelope. `id` correlates an `invoke` with its reply. */
 export interface MiniAppBridgeMessage<P = unknown> {
@@ -63,12 +61,6 @@ export interface MiniAppBridgeErrorPayload {
   message: string
 }
 
-/** `event` payload — a one-way host push. */
-export interface MiniAppBridgeEventPayload {
-  name: string
-  data?: unknown
-}
-
 /** Options for one host action invoked through the injected mini app UI API. */
 export interface MiniAppUiInvokeOptions {
   /** Wall-clock request timeout. The host bootstrap clamps it to 100 ms–2 min. */
@@ -79,8 +71,8 @@ export interface MiniAppUiInvokeOptions {
  * Stable, host-injected client available inside every sandboxed mini app panel/view
  * through `acquireLocalixApi()`. It is the ergonomic layer over this file's
  * protocol-v1 envelopes: one frozen
- * instance, explicit opt-in, correlated requests, persisted view state, and live
- * host events without importing application code or reaching the network.
+ * instance, explicit opt-in, correlated requests, persisted view state and the live
+ * theme, without importing application code or reaching the network.
  */
 export interface MiniAppUiApi {
   readonly version: typeof MINI_APP_UI_BRIDGE_VERSION
@@ -106,80 +98,14 @@ export interface MiniAppUiApi {
   getTheme(): 'light' | 'dark'
   /** Subscribe to future host theme payloads; returns an unsubscribe function. */
   onTheme(listener: (payload: MiniAppBridgeThemePayload) => void): () => void
-  /** Subscribe to safe one-way host events; returns an unsubscribe function. */
-  onEvent(listener: (payload: MiniAppBridgeEventPayload) => void): () => void
 }
 
 /** Type authors can use for `declare const acquireLocalixApi: AcquireLocalixApi`. */
 export type AcquireLocalixApi = () => MiniAppUiApi
 
-// ─── Forwarded session lifecycle events ──────────────────────────────────────
-
-/**
- * The `event` name under which the host forwards SESSION LIFECYCLE signals. A
- * bridged view opts in the same way it opts into theme (post `ready`); it then
- * receives `event` messages named {@link SESSION_EVENT_NAME}, each carrying a
- * {@link MiniAppBridgeSessionEventData}.
- */
-export const SESSION_EVENT_NAME = 'session' as const
-
-/** The SAFE, minimal lifecycle phases a bridged view may observe. */
-export type MiniAppSessionPhase = 'run-started' | 'run-completed' | 'run-failed'
-
-/**
- * The payload of a forwarded `session` event. Deliberately just the phase + the
- * session id it happened in — NO tool payloads, NO error text, NO message ids,
- * NO secrets. A view uses it as a "the agent started / finished a turn" signal
- * for the session it is contextually in.
- */
-export interface MiniAppBridgeSessionEventData {
-  phase: MiniAppSessionPhase
-  sessionId: string
-}
-
-/**
- * The ALLOW-LIST that decides whether an internal host session-stream event type
- * may cross the bridge, and under which safe phase. Anything not listed here is
- * NEVER forwarded — the default is "do not leak". Kept in the SDK so the mapping
- * is typed and unit-testable on both sides.
- *
- * `fs.changed` in particular stays off: it carries absolute paths of the person's
- * files. Native workbench UI hears file changes through `miniAppFiles.watchWorkspace`
- * instead, a door that does not reach a sandboxed view.
- */
-const FORWARDABLE_SESSION_EVENTS: Readonly<Record<string, MiniAppSessionPhase>> = {
-  'run.started': 'run-started',
-  'run.completed': 'run-completed',
-  'run.failed': 'run-failed',
-}
-
-/** The safe phase an internal event type forwards as, or null when it must not cross. */
-export function forwardableSessionPhase(type: string): MiniAppSessionPhase | null {
-  return Object.prototype.hasOwnProperty.call(FORWARDABLE_SESSION_EVENTS, type)
-    ? FORWARDABLE_SESSION_EVENTS[type]
-    : null
-}
-
-/** Structural guard for a forwarded `session`-event payload (for the mini app side + tests). */
-export function isSessionEventData(data: unknown): data is MiniAppBridgeSessionEventData {
-  if (typeof data !== 'object' || data === null) return false
-  const d = data as Record<string, unknown>
-  return (
-    typeof d.sessionId === 'string' &&
-    (d.phase === 'run-started' || d.phase === 'run-completed' || d.phase === 'run-failed')
-  )
-}
-
 // ─── Guards ──────────────────────────────────────────────────────────────────
 
-const MESSAGE_TYPES: ReadonlySet<string> = new Set([
-  'ready',
-  'theme',
-  'invoke',
-  'result',
-  'error',
-  'event',
-])
+const MESSAGE_TYPES: ReadonlySet<string> = new Set(['ready', 'theme', 'invoke', 'result', 'error'])
 
 /** Structural guard for the v1 envelope. Anything else on the wire is ignored. */
 export function isMiniAppBridgeMessage(data: unknown): data is MiniAppBridgeMessage {
@@ -229,9 +155,5 @@ export const invokeMessage = (id: string, action: string, payload?: unknown) =>
 export const resultMessage = (id: string, value: unknown) => envelope('result', value, id)
 export const errorMessage = (id: string, message: string) =>
   envelope<MiniAppBridgeErrorPayload>('error', { message }, id)
-export const eventMessage = (name: string, data?: unknown) =>
-  envelope<MiniAppBridgeEventPayload>('event', { name, data })
-export const sessionEventMessage = (sessionId: string, phase: MiniAppSessionPhase) =>
-  eventMessage(SESSION_EVENT_NAME, { phase, sessionId } satisfies MiniAppBridgeSessionEventData)
 
 export { createBridgeRequests, type BridgeRequests } from './bridge-requests'

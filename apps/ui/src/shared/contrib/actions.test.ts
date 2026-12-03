@@ -7,8 +7,8 @@ import type { ActionContext, ActionContribution } from '@localixai/mini-app-sdk/
 const owner = 'visual-fixture'
 test('predicates filter typed targets and fail closed without breaking content', () => {
   const context: ActionContext = {
-    sessionId: 's',
-    surface: 'chat.content',
+    projectId: 'p',
+    surface: 'file.content',
     target: { kind: 'code', text: 'hello' },
   }
   const action: ActionContribution = {

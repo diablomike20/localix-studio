@@ -29,7 +29,7 @@ describe('topic-driven caches', () => {
     const { useRevalidateOnResources } = await import('./resourceGeneration')
     let reads = 0
     function Reader() {
-      useRevalidateOnResources('test:topic-key', ['providers'])
+      useRevalidateOnResources('test:topic-key', ['projects'])
       const { data } = useSWR('test:topic-key', async () => ++reads, { dedupingInterval: 0 })
       return <span>{data ?? 0}</span>
     }
@@ -48,7 +48,7 @@ describe('topic-driven caches', () => {
       })
       const before = reads
       await act(async () => {
-        resourceSync.invalidate(['providers'])
+        resourceSync.invalidate(['projects'])
         await settle()
       })
       expect(reads).toBe(before + 1)

@@ -4,7 +4,7 @@ import { defineSettingsSurface } from '../model/defineSettingsSurface'
 export default defineSettingsSurface({
   tab: 'project',
   title: 'Project settings',
-  description: 'Choose a project and edit its name and instructions',
-  keywords: ['project', 'folder', 'instructions', 'system prompt'],
+  description: 'Choose a project and edit its name',
+  keywords: ['project', 'folder', 'name'],
   Icon: Folder,
 })

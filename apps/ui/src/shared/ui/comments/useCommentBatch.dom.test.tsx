@@ -30,7 +30,7 @@ async function mountBatch() {
   function Harness() {
     const comments = useScopeComments(SCOPE)
     const batch = useCommentBatch({
-      sessionId: SCOPE,
+      projectId: SCOPE,
       scope: SCOPE,
       comments,
       buildPayload: (cs) => ({
@@ -76,7 +76,7 @@ test('an action receives the batch, then the comments clear and its sentence is 
       },
     })
     expect(received).toEqual([
-      { sessionId: SCOPE, title: 'Review 1 file', summary: 'Rename this.', files: ['/repo/a.ts'] },
+      { projectId: SCOPE, title: 'Review 1 file', summary: 'Rename this.', files: ['/repo/a.ts'] },
     ])
     // MUTATION: drop `clearScope` after a resolved action → the comments linger, red.
     expect(useComments.getState().comments.filter((c) => c.scope === SCOPE)).toEqual([])

@@ -144,13 +144,9 @@ describe('resolveBindings', () => {
     expect(resolved[CMD.goToFile]).toBe('mod+p')
   })
   it('lets an override win, including explicit unassign', () => {
-    const resolved = resolveBindings({ [CMD.goToFile]: 'mod+shift+e', [CMD.switchSession]: null })
+    const resolved = resolveBindings({ [CMD.goToFile]: 'mod+shift+e', [CMD.switchProject]: null })
     expect(resolved[CMD.goToFile]).toBe('mod+shift+e')
-    expect(resolved[CMD.switchSession]).toBeNull()
-  })
-  it('ignores overrides for non-configurable commands', () => {
-    const resolved = resolveBindings({ [CMD.sendMessage]: 'mod+x' })
-    expect(resolved[CMD.sendMessage]).toBe('enter')
+    expect(resolved[CMD.switchProject]).toBeNull()
   })
 })
 
@@ -159,13 +155,13 @@ describe('findConflicts', () => {
     // A chord shared across CATEGORIES is not a conflict — the two commands can never be live at
     // once. Constructed rather than taken from the catalog, whose one accidental cross-category
     // pair was a source-control command that has since left core.
-    const clean = findConflicts(resolveBindings({ [CMD.newChat]: 'mod+enter' }))
+    const clean = findConflicts(resolveBindings({ [CMD.newChat]: 'mod+b' }))
     expect(clean.has(CMD.newChat)).toBe(false)
-    expect(clean.has(CMD.submitMessageEdit)).toBe(false)
+    expect(clean.has(CMD.toggleSidebar)).toBe(false)
     // Two navigation commands sharing a chord IS a conflict.
-    const conflicted = resolveBindings({ [CMD.switchSession]: 'mod+p' })
+    const conflicted = resolveBindings({ [CMD.switchProject]: 'mod+p' })
     const set = findConflicts(conflicted)
-    expect(set.has(CMD.switchSession)).toBe(true)
+    expect(set.has(CMD.switchProject)).toBe(true)
     expect(set.has(CMD.goToFile)).toBe(true)
   })
 })

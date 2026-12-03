@@ -21,10 +21,9 @@
  *
  * WHY IT LIVES HERE. A mini app must not import another mini app, so the owner cannot sit in
  * any one of the four. `features/ext/` is already the host-side home for exactly this
- * shape of primitive (`enable.ts`, `catalog.ts`, `install-tree.ts`, `fs-discovery.ts`).
+ * shape of primitive (`catalog.ts`, `fs-discovery.ts`).
  *
- * IT ALSO HAS ITS OWN ENTRYPOINT (`@localixai/mini-app-sdk/typed-error`), for the same reason
- * `resource-refs` does: this file has ZERO imports and is pure data plumbing, but the
+ * IT ALSO HAS ITS OWN ENTRYPOINT (`@localixai/mini-app-sdk/typed-error`): this file has ZERO imports and is pure data plumbing, but the
  * `./backend` barrel it sits behind re-exports `net-safety`, which reaches for `node:dns`.
  * A domain `errors.ts` is exactly the kind of module a UI ends up sharing — the URI/link
  * builders next to it are browser code — and pulling the whole barrel in for one factory

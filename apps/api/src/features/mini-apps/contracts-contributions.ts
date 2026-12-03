@@ -1,24 +1,6 @@
 import { z } from 'zod'
 import { MINI_APP_NAME_RE } from './contracts-base'
 
-function containsAsciiControlCharacter(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index)
-    if (code <= 0x1f || code === 0x7f) return true
-  }
-  return false
-}
-
-const modelDescriptionSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(240)
-  .refine(
-    (value) => !containsAsciiControlCharacter(value),
-    'Description contains control characters',
-  )
-
 /** Max UI views one mini app may declare. */
 export const VIEWS_MAX_PER_MINI_APP = 6
 /** Max bytes of view HTML served to the UI (matches the inline-widget cap). */
@@ -50,8 +32,6 @@ export const miniAppViewSchema = z.object({
   file: z.string().min(1),
   /** Optional Lucide icon name hint. */
   icon: z.string().regex(MINI_APP_VIEW_ICON_RE, 'Icon must be a Lucide icon name.').optional(),
-  /** Explicit opt-in copy for agent discovery; absent keeps the view user-only. */
-  agentDescription: modelDescriptionSchema.optional(),
 })
 
 /** One enabled view on the list response (HTML fetched separately on open). */
@@ -64,7 +44,6 @@ export const miniAppViewSpecSchema = z.object({
   fullName: z.string(),
   title: z.string(),
   icon: z.string().optional(),
-  agentDescription: modelDescriptionSchema.optional(),
 })
 export type MiniAppViewSpec = z.infer<typeof miniAppViewSpecSchema>
 
@@ -80,7 +59,6 @@ export const invokeMiniAppUiActionRequestSchema = z.object({
   app: z.string().min(1),
   projectId: z.string().optional(),
   viewId: z.string().min(1).max(128),
-  sessionId: z.string().min(1).optional(),
   action: miniAppUiActionNameSchema,
   payload: z.unknown().optional(),
 })

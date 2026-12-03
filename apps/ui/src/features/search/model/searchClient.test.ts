@@ -124,17 +124,17 @@ describe('buildClientGroups', () => {
 })
 
 describe('mergeClientGroups', () => {
-  const server = [{ domain: 'sessions', title: 'Chats', hits: [], total: 0 }]
+  const server = [{ domain: 'files', title: 'Files', hits: [], total: 0 }]
   const client = [{ domain: 'settings', title: 'Settings', hits: [], total: 0 }]
   it('aggregate → server then client', () => {
     expect(mergeClientGroups(ALL_SCOPE, server, client).map((g) => g.domain)).toEqual([
-      'sessions',
+      'files',
       'settings',
     ])
   })
   it('a server scope → server only', () => {
-    expect(mergeClientGroups(scopeById('sessions')!, server, client).map((g) => g.domain)).toEqual([
-      'sessions',
+    expect(mergeClientGroups(scopeById('files')!, server, client).map((g) => g.domain)).toEqual([
+      'files',
     ])
   })
   it('a client scope → just that client group', () => {

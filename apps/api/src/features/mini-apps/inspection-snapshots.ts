@@ -37,11 +37,8 @@ const cloneInspection = (value: MiniAppToolInspection): MiniAppToolInspection =>
   tools: value.tools.map((tool) => ({ ...tool })),
   backendSubsystems: [...value.backendSubsystems],
   routeMounts: [...value.routeMounts],
-  resourceProviders: [...value.resourceProviders],
   searchProviders: [...value.searchProviders],
-  contextProviders: [...value.contextProviders],
   wsCommands: [...value.wsCommands],
-  channels: [...value.channels],
   ...(value.error ? { error: value.error } : {}),
 })
 

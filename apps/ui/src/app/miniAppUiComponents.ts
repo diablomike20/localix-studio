@@ -18,14 +18,6 @@ const loaders = {
     import('@/features/inspector/ui/table/TableGrid').then(({ TableGrid }) => ({
       default: TableGrid,
     })),
-  ContextBindingIcon: () =>
-    import('./miniAppBindingComponents').then(({ MiniAppContextBindingIcon }) => ({
-      default: MiniAppContextBindingIcon,
-    })),
-  ContextBindingPreview: () =>
-    import('./miniAppBindingComponents').then(({ MiniAppContextBindingPreview }) => ({
-      default: MiniAppContextBindingPreview,
-    })),
   Input: () => import('@localixai/kit/input').then(({ Input }) => ({ default: Input })),
   Textarea: () => import('@localixai/kit/textarea').then(({ Textarea }) => ({ default: Textarea })),
   // A mini app's problems must look like the host's problems, so the host lends its own line rather
@@ -52,8 +44,6 @@ export const miniAppUiComponents: MiniAppUiComponents = {
   // component takes Monaco's own. Every other lent component matches its contract as-is.
   FileTab: lazy(loaders.FileTab) as unknown as ComponentType<MiniAppFileTabProps>,
   TableGrid: lazy(loaders.TableGrid),
-  ContextBindingIcon: lazy(loaders.ContextBindingIcon),
-  ContextBindingPreview: lazy(loaders.ContextBindingPreview),
   Input: lazy(loaders.Input),
   Textarea: lazy(loaders.Textarea),
   ProblemLine: lazy(loaders.ProblemLine),

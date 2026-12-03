@@ -8,7 +8,6 @@ export default defineUiLocation({
   uri: 'localix://ui/picker/quick-open',
   title: 'Go to file',
   description: 'Open the workspace file picker',
-  agent: { description: 'Open the workspace file picker' },
   keywords: ['files', 'fuzzy', 'quick open'],
   group: 'Navigation',
   Icon: FileSearch,

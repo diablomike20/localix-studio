@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import useSWR, { preload } from 'swr'
 import useSWRInfinite from 'swr/infinite'
-import type { ListingRef, ListingsResponse, PackageKind, Scope } from '@localixai/store'
+import type { ListingRef, ListingsResponse, Scope } from '@localixai/store'
 import type { StoreClient, StorePageQuery } from '@/shared/api/store-client'
 import {
   resourceGeneration,
@@ -53,27 +53,6 @@ export function useListingDetail(client: StoreClient, ref: ListingRef, projectId
     () => client.detail(ref, projectId ?? undefined),
     { keepPreviousData: true },
   )
-}
-
-/** The kinds whose provider can make a new item, and the form of one. */
-export function useCreatable(client: StoreClient) {
-  return useSWR('store-creatable', () => client.creatable(), { revalidateOnFocus: false })
-}
-
-/** What a shelf's providers can do to it, read again on a poke. */
-export function useShelfActions(client: StoreClient, scope: Scope, projectId: string | null) {
-  const generation = useResourceGeneration('store')
-  return useSWR(
-    ['store-shelf-actions', scope, projectId, generation],
-    () => client.shelfActions(scope, projectId),
-    { keepPreviousData: true },
-  )
-}
-
-export function useCreateForm(client: StoreClient, kind: PackageKind) {
-  return useSWR(['store-create-form', kind], () => client.createFields(kind), {
-    revalidateOnFocus: false,
-  })
 }
 
 /** One install's settings; a poke reads them again, so a change made elsewhere shows. */

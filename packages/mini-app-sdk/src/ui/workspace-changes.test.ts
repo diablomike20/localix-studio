@@ -48,10 +48,10 @@ describe('createWorkspaceChangeCoalescer', () => {
     // still delivers, where a trailing debounce would starve until the churn stopped.
     expect(clock.armed).toBe(1)
     clock.fire()
-    expect(seen).toEqual([{ sessionId: 's1', paths: ['/w/a.ts', '/w', '/w/b.ts'] }])
+    expect(seen).toEqual([{ projectId: 's1', paths: ['/w/a.ts', '/w', '/w/b.ts'] }])
     coalescer.push(['/w/c.ts'])
     clock.fire()
-    expect(seen.at(-1)).toEqual({ sessionId: 's1', paths: ['/w/c.ts'] })
+    expect(seen.at(-1)).toEqual({ projectId: 's1', paths: ['/w/c.ts'] })
   })
 
   test('a coarse batch, or too many paths, delivers the coarse form', () => {
@@ -62,11 +62,11 @@ describe('createWorkspaceChangeCoalescer', () => {
     coalescer.push(null)
     coalescer.push(['/w/b.ts'])
     clock.fire()
-    expect(seen).toEqual([{ sessionId: 's1', paths: null }])
+    expect(seen).toEqual([{ projectId: 's1', paths: null }])
 
     coalescer.push(Array.from({ length: MAX_COALESCED_PATHS + 1 }, (_, i) => `/w/${i}.ts`))
     clock.fire()
-    expect(seen.at(-1)).toEqual({ sessionId: 's1', paths: null })
+    expect(seen.at(-1)).toEqual({ projectId: 's1', paths: null })
   })
 
   test('nothing is delivered after close', () => {
@@ -89,13 +89,13 @@ describe('miniAppFiles.watchWorkspace', () => {
     unbind = undefined
   })
 
-  test('holds the host feed for one chat, coalesces it, and releases it on unsubscribe', async () => {
+  test('holds the host feed for one project, coalesces it, and releases it on unsubscribe', async () => {
     let handlers = null as MiniAppWorkspaceWatchHandlers | null
     let held = null as string | null
     unbind = bindMiniAppUiRuntime({
       files: {
-        watchWorkspace: (sessionId: string, next: MiniAppWorkspaceWatchHandlers) => {
-          held = sessionId
+        watchWorkspace: (projectId: string, next: MiniAppWorkspaceWatchHandlers) => {
+          held = projectId
           handlers = next
           return () => {
             held = null
@@ -115,7 +115,7 @@ describe('miniAppFiles.watchWorkspace', () => {
     handlers!.onChange(['/w/b.ts'])
     await turns()
     expect(live).toEqual([true])
-    expect(seen).toEqual([{ sessionId: 's1', paths: ['/w/a.ts', '/w/b.ts'] }])
+    expect(seen).toEqual([{ projectId: 's1', paths: ['/w/a.ts', '/w/b.ts'] }])
     off()
     expect(held).toBeNull()
   })

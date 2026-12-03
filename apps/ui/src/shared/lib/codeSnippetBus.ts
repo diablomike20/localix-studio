@@ -13,7 +13,7 @@ import { useSyncExternalStore } from 'react'
 export interface CodeSnippet {
   /** The chat whose transcript holds the block: the scratch file is written to, and opened in,
    *  that chat's workspace — not the one on screen. */
-  sessionId: string
+  projectId: string
   /** Bare file extension WITHOUT the dot (e.g. `sql`). */
   ext: string
   /** The code to write into the scratch file. */

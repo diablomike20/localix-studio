@@ -100,9 +100,6 @@ test('a mini app cannot submit unowned global UI identities or shadow shared ico
     expect(() => host.locations.register({ id: 'core-owned-location-fixture' } as never)).toThrow(
       'must be namespaced by owner "registry-collision-fixture:"',
     )
-    expect(() =>
-      host.sessionEvents.register('core-owned-session-event-fixture', (() => {}) as never),
-    ).toThrow('must be namespaced by owner "registry-collision-fixture:"')
 
     host.workItems.register({
       kind: 'registry-collision-fixture:owned-kind',

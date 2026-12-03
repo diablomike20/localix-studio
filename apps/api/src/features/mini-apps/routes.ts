@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { defaultErrorHandler } from '../../lib/http'
 import { zValidator } from '../../lib/validator'
 import type { AppContext } from '../../app'
-import { argOptionSchema } from './arg-options'
 import {
   invokeMiniAppUiActionRequestSchema,
   invokeMiniAppUiActionResponseSchema,
@@ -12,10 +11,12 @@ import {
 } from './contracts-contributions'
 import {
   listMiniAppsResponseSchema,
+  miniAppContributionsResponseSchema,
   removeMiniAppRequestSchema,
   setMiniAppEnabledRequestSchema,
 } from './contracts'
 import type { MiniAppService } from './service'
+import { capabilityRevision } from '../capabilities/revision'
 import {
   installLocalMiniAppRequestSchema,
   installLocalMiniAppResponseSchema,
@@ -46,9 +47,9 @@ function mediaResponse(file: { bytes: Uint8Array; type: string }, hashed: boolea
 export type MiniAppRoutesService = Pick<
   MiniAppService,
   | 'list'
+  | 'contributions'
   | 'setEnabled'
   | 'remove'
-  | 'resolveArgOptions'
   | 'resolveUiFile'
   | 'appIcon'
   | 'appScreenshot'
@@ -72,6 +73,19 @@ export function createMiniAppRoutes(service: MiniAppRoutesService) {
       const response = await service.list(c.get('userId'), { projectId: projectId ?? null })
       return c.json(listMiniAppsResponseSchema.parse(response), 200)
     })
+    .get(
+      '/contributions',
+      zValidator('query', z.object({ projectId: z.string().optional() })),
+      async (c) => {
+        const projectId = c.req.valid('query').projectId ?? ''
+        // Read before the build: a change landing mid-read moves the revision past this answer,
+        // so the client takes the next one.
+        const revision = capabilityRevision()
+        const found = await service.contributions(c.get('userId'), { projectId })
+        const response = { projectId, revision, ...found }
+        return c.json(miniAppContributionsResponseSchema.parse(response), 200)
+      },
+    )
     .post('/enable', zValidator('json', setMiniAppEnabledRequestSchema), async (c) => {
       await service.setEnabled(c.get('userId'), c.req.valid('json'))
       return c.body(null, 204)
@@ -116,28 +130,6 @@ export function createMiniAppRoutes(service: MiniAppRoutesService) {
         ),
         200,
       ),
-    )
-    .post(
-      '/command-args/options',
-      zValidator(
-        'json',
-        z.object({
-          app: z.string().min(1),
-          command: z.string().min(1),
-          arg: z.string().min(1),
-          query: z.string().optional(),
-          sessionId: z.string().optional(),
-          projectId: z.string().optional(),
-        }),
-      ),
-      async (c) => {
-        const body = c.req.valid('json')
-        const response = await service.resolveArgOptions(c.get('userId'), {
-          ...body,
-          projectId: body.projectId ?? null,
-        })
-        return c.json(z.object({ options: z.array(argOptionSchema) }).parse(response), 200)
-      },
     )
     // One mini app's UI artifact file, imported by the host as an ES module. The entry and
     // manifest are revalidated (the host asks for them with `?v=<revision>`); everything else is

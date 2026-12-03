@@ -36,13 +36,13 @@ export function ConflictCompareBar({
     try {
       const content = applySaveCleanup(ctx.edits, getSaveCleanupPrefs())
       const res = await backendClient.writeFileContent(
-        ctx.sessionId,
+        ctx.projectId,
         ctx.editPath,
         content,
         ctx.diskHash,
       )
       publishConflictResolved({
-        sessionId: ctx.sessionId,
+        projectId: ctx.projectId,
         editPath: ctx.editPath,
         expectedBuffer: ctx.edits,
         content,
@@ -63,7 +63,7 @@ export function ConflictCompareBar({
   // adopt it (mirrors the banner's "Discard & reload").
   const takeDisk = () => {
     publishConflictResolved({
-      sessionId: ctx.sessionId,
+      projectId: ctx.projectId,
       editPath: ctx.editPath,
       expectedBuffer: ctx.edits,
       content: ctx.diskContent,

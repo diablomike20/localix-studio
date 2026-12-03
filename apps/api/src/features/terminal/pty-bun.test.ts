@@ -1,18 +1,17 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { resolveShellConfig, resetShellConfigCache } from '../agent-core/tools/environments/shell'
+import { resolveShellConfig, resetShellConfigCache } from '../../lib/shell-config'
 import { disposePty, ptyArgv, ptyTreeStillOurs } from './pty-bun'
 
 afterEach(() => resetShellConfigCache())
 
 describe('PTY argv', () => {
-  // A one-shot pane runs the agent's `bash background:true` text. `powershell -Command`
-  // mistranslated its POSIX syntax, so the same command behaved differently depending
-  // only on whether a terminal host was wired.
-  test('a one-shot command on Windows runs through the resolved agent shell', () => {
-    const agent = resolveShellConfig()
+  // A one-shot pane runs a POSIX command line. `powershell -Command` mistranslated its syntax,
+  // so the same command behaved differently on Windows.
+  test('a one-shot command on Windows runs through the resolved POSIX shell', () => {
+    const resolved = resolveShellConfig()
     const argv = ptyArgv({ command: 'npm run dev && echo "$PORT"' }, 'win32')
-    expect(argv).toEqual([agent.shell, ...agent.args, 'npm run dev && echo "$PORT"'])
+    expect(argv).toEqual([resolved.shell, ...resolved.args, 'npm run dev && echo "$PORT"'])
     expect(argv).not.toContain('-Command')
   })
 

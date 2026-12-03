@@ -1,9 +1,6 @@
 /**
- * Shared pure validation primitives used by both `plugins/validate.ts` and
- * the plugin validator. Node-only (no chat/UI imports). Each helper is a
- * faithful extract of logic that was duplicated — same edge cases, same return shapes.
- *
- * Extracted in Phase 0.6 of the plugins-subsystem unification.
+ * Pure validation primitives for extension manifests, used by the mini app validator and load
+ * gate (`features/mini-apps/validate.ts`, `loadable.ts`). Node-only (no UI imports).
  */
 
 // ---------------------------------------------------------------------------
@@ -15,7 +12,7 @@
  * - Missing → push a warning (nudge to add it; assumed compatible).
  * - Newer than host → push an error (host can't satisfy the contract).
  *
- * @param kind   Human-readable noun for the manifest type ("Plugin" | "Provider" etc.)
+ * @param kind   Human-readable noun for the manifest type ("Mini app")
  * @param hostVersion  The version constant this host implements.
  * @param declaredApi  The raw `apiVersion` from the manifest (may be undefined).
  * @param errors  Array to push errors into (mutated in place).
@@ -40,8 +37,8 @@ export function checkApiVersion(
 
 /**
  * Why a manifest cannot be satisfied by this host, or null when it can — the single source of the
- * incompatibility MESSAGE, so the diagnostics text and the load gate that refuses the plugin cannot
- * drift apart. {@link checkApiVersion} reports it; `pluginLoadBlockReason` enforces it.
+ * incompatibility MESSAGE, so the diagnostics text and the load gate that refuses the mini app
+ * cannot drift apart. {@link checkApiVersion} reports it; `mini-apps/loadable.ts` enforces it.
  */
 export function apiVersionTooNew(
   kind: string,
@@ -50,19 +47,4 @@ export function apiVersionTooNew(
 ): string | null {
   if (declaredApi === undefined || declaredApi <= hostVersion) return null
   return `${kind} targets API v${declaredApi}, but this host implements v${hostVersion}. Update the host.`
-}
-
-// ---------------------------------------------------------------------------
-// Required-config presence check
-// ---------------------------------------------------------------------------
-
-/**
- * Return true when a required config key has no usable value (undefined or empty
- * string). Both plugin and provider validators use the same condition.
- */
-export function isRequiredConfigMissing(
-  opt: { required?: boolean },
-  value: string | number | boolean | undefined,
-): boolean {
-  return !!(opt.required && (value === undefined || value === ''))
 }

@@ -1,17 +1,14 @@
 /**
- * Generic catalog-fusion primitive used by the plugins subsystem
- * (`features/plugins/catalog.ts`).
- *
- * Both leaves follow an identical pattern:
+ * Catalog fusion for discovered extensions (`features/mini-apps/catalog.ts`):
  *   1. Discover items from the filesystem (project-scoped + global).
  *   2. Load DB state rows (config + provenance) keyed by `${projectId}:${name}`.
  *   3. Join each discovered item to its state row (or `undefined`).
- *   4. Decide availability: the agent's rules, judged against the item's trust class.
+ *   4. Decide availability: the person's rules, judged against the item's trust class.
  *   5. Expose `.all`, `.enabled`, `.find(name, projectId)`.
  *
- * Step 4 is ONE decision. The item's trust class — bundled, opt-in, untrusted — is a fact
+ * Step 4 is ONE decision. The item's trust class — bundled or untrusted — is a fact
  * about the artifact, and it travels into the rule lookup as the resource, so a rule can name
- * it (`plugin:* untrusted ask`) and a rule about the item itself answers over it. What the
+ * it (`mini-app:* untrusted ask`) and a rule about the item itself answers over it. What the
  * class still decides alone is what SILENCE means, because that is the one default that
  * varies by artifact rather than by kind.
  *
@@ -127,11 +124,8 @@ export function buildExtCatalog<TItem extends ExtCatalogItem, TState extends Ext
 /**
  * Higher-level scoped catalog builder: runs discovery + state load in parallel,
  * builds the scope-keyed state map, applies the enable rule via `buildExtCatalog`,
- * then maps each generic `CatalogEntry` to the leaf's domain entry shape (the
- * `item` → `plugin`/`provider` field rename). This is the fusion GLUE both the
- * plugins leaf (`features/plugins/catalog.ts`) used to copy verbatim — kept here
- * so a second discoverable kind cannot drift on the discover→state→enable→map dance, while each
- * leaf keeps its own concrete types + public `{all, enabled, find}` catalog shape.
+ * then maps each generic `CatalogEntry` to the leaf's domain entry shape. The leaf keeps its own
+ * concrete types and public `{all, enabled, find}` catalog shape.
  */
 export async function buildScopedExtCatalog<
   TItem extends ExtCatalogItem,

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useChatStore } from '@/entities/chat/model/store'
+import { useProjectStore } from '@/entities/project'
 import { storeApi } from '@/shared/api/store-client'
 import { useUiNavigation } from '@/shared/hooks/useUiNavigation'
 import type { StoreTarget } from '@/shared/lib/openStore'
@@ -14,12 +14,10 @@ import { StoreView } from './StoreView'
  */
 export function StorePage({ target }: { target?: StoreTarget }) {
   const extras = useStoreInstallExtras()
-  // A screen a mini app puts in the rail is usually one per chat: Open names the chat that is
-  // open, as a rail button does, or the grid has no chat to put its tab in and refuses it.
-  const sessionId = useChatStore((s) => s.activeSessionId)
-  const navigation = useUiNavigation({ sessionId })
-  const projectId = useChatStore((s) => s.activeProjectId ?? null)
-  const projectName = useChatStore(
+  // Open puts a mini app's screen in the project on screen, as a rail button does.
+  const projectId = useProjectStore((s) => s.activeProjectId)
+  const navigation = useUiNavigation({ projectId })
+  const projectName = useProjectStore(
     (s) => s.projects.find((candidate) => candidate.id === projectId)?.name,
   )
   const project = useMemo(
@@ -34,7 +32,6 @@ export function StorePage({ target }: { target?: StoreTarget }) {
         target={target}
         extras={extras}
         project={project}
-        sessionId={sessionId}
         onNavigate={(uri) => void navigateUi(uri, navigation)}
       />
     </div>

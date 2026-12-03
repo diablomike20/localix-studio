@@ -27,10 +27,7 @@ const PLACEMENT_POLICY: Record<CoreWorkItemKind, GroupRole> = {
   // Primary editor area — documents + full-surface views.
   file: 'editor',
   diff: 'editor',
-  'live-file-change': 'editor',
-  'message-replay': 'editor',
   settings: 'editor',
-  stats: 'editor',
   'mini-app-view': 'editor',
   'global-search': 'editor',
   // The live preview opens as a TAB in the editor group — center stage, where
@@ -42,8 +39,6 @@ const PLACEMENT_POLICY: Record<CoreWorkItemKind, GroupRole> = {
   terminal: 'editor',
   // Aux side panel — companion views, stacked as tabs.
   chat: 'aux',
-  // A transcript is a conversation, so it stacks where conversations do.
-  transcript: 'aux',
   problems: 'aux',
 }
 

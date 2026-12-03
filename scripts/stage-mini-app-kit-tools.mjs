@@ -27,7 +27,6 @@ export const KIT_TOOLS_INPUTS = [
   'apps/api/src/features/mini-apps/contracts-contributions.ts',
   'apps/api/src/features/ext/manifest-validate.ts',
   'apps/api/src/features/ext/fs-discovery.ts',
-  'apps/api/src/lib/edit-distance.ts',
   'apps/api/src/lib/path-containment.ts',
   'packages/path-containment/dist',
   'apps/api/src/contracts/route-body-rule.ts',

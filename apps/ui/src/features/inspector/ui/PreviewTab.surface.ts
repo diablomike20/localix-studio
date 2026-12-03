@@ -6,7 +6,6 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/preview',
   title: 'Browser',
   description: 'Open the browser workspace',
-  agent: { description: 'Open the browser workspace' },
   keywords: ['browser', 'website', 'app'],
   group: 'Application',
   Icon: Globe,

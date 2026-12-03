@@ -32,7 +32,6 @@ describe('an open mini app tab follows a mini app UI swap', () => {
       enabledNames: ['swap-probe', 'bystander'],
       miniApps: [],
       views: [],
-      tools: null,
     })
     let bystanderMounts = 0
     function Bystander() {

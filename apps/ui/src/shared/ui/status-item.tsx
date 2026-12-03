@@ -2,7 +2,6 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { StatusItemState } from '@localixai/mini-app-sdk/ui'
 import { cn } from '@localixai/mini-app-sdk/ui/classes'
 
-import { ComposerChip, COMPOSER_CHIP } from '@localixai/kit/composer-chip'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@localixai/kit/context-menu'
 import {
   DropdownMenu,
@@ -28,9 +27,9 @@ import {
  * and no focus ring while sitting between two host buttons that had all three. Owning the render
  * is what makes that impossible rather than merely discouraged.
  *
- * All three placements are here on purpose. They differ only in their recipe — `chromeAction` in
- * the titlebar, `ComposerChip` above the input, `WorkbenchStatusButton` in the status bar — and
- * splitting them into three files would be the first step towards three behaviours.
+ * Both placements are here on purpose. They differ only in their recipe — `chromeAction` in the
+ * titlebar, `WorkbenchStatusButton` in the status bar — and splitting them into two files would be
+ * the first step towards two behaviours.
  *
  * TWO uniformities the host owns and a mini app cannot opt out of:
  *   - a RIGHT-CLICK always opens a menu (see {@link statusItemMenuEntries}), even on an item whose
@@ -160,16 +159,6 @@ function StatusItemButton({
     'aria-pressed': active ?? undefined,
     onClick,
   }
-  if (placement === 'composer') {
-    // The composer row's own primitive, which owns the glass material AND the geometry. A pill
-    // that composed only the class string lost its height and padding — that is how the git chips
-    // ended up flat and padless next to the project chip.
-    return (
-      <ComposerChip {...shared} tone={active ? 'strong' : 'default'}>
-        {children}
-      </ComposerChip>
-    )
-  }
   if (placement === 'statusbar') {
     return (
       <WorkbenchStatusButton {...shared} className="gap-1.5">
@@ -200,17 +189,6 @@ function StatusItemStatic({
       <WorkbenchStatusItem {...trigger} aria-label={label} className="gap-1.5">
         {children}
       </WorkbenchStatusItem>
-    )
-  }
-  if (placement === 'composer') {
-    return (
-      <span
-        {...trigger}
-        aria-label={label}
-        className={cn(COMPOSER_CHIP, 'h-[var(--chrome-control-md)] px-2.5')}
-      >
-        {children}
-      </span>
     )
   }
   // `pointer-events-none` would also swallow the right-click this readout still answers, so the

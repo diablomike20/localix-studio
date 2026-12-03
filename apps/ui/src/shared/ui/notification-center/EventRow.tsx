@@ -66,17 +66,7 @@ export function EventRow({
   const needsAction = eventNeedsAction(entry)
   const resolved = entry.resolvedAt != null
   const preview = bodyPreview(entry.message)
-  const actions = (entry.actions ?? []).filter(
-    (action) =>
-      notificationCommandAvailable(action) &&
-      !(
-        action.kind === 'navigate' &&
-        action.target &&
-        navTarget &&
-        action.target.sessionId === navTarget.sessionId &&
-        action.target.projectId === navTarget.projectId
-      ),
-  )
+  const actions = (entry.actions ?? []).filter((action) => notificationCommandAvailable(action))
   const entryExactTime = exactTime(entry.ts)
 
   // Reading the detail IS seeing the event. Expanding used to leave the row unread, so the badge kept
@@ -123,7 +113,7 @@ export function EventRow({
     .join('. ')
 
   // The row's actions, also on right-click: Remove is a hover-only icon, and Open sits behind a
-  // 1.5rem slot that only exists when the event names a session.
+  // 1.5rem slot that only exists when the event names a project.
   const rowMenu: MenuEntry[] = [
     {
       id: 'expand',
@@ -133,7 +123,7 @@ export function EventRow({
     },
     ...(navTarget
       ? ([
-          { id: 'open', label: 'Open session', icon: ArrowUpRight, onSelect: () => onOpen(entry) },
+          { id: 'open', label: 'Open project', icon: ArrowUpRight, onSelect: () => onOpen(entry) },
         ] satisfies MenuEntry[])
       : []),
     { separator: true },
@@ -247,8 +237,8 @@ export function EventRow({
               {navTarget && (
                 <IconButton
                   onClick={() => onOpen(entry)}
-                  aria-label={`Open session ${navTarget.sessionId}`}
-                  tooltip={`Open session ${navTarget.sessionId}`}
+                  aria-label="Open its project"
+                  tooltip="Open its project"
                   size="sm"
                   className="border border-control-border text-text-soft hover:border-control-border-hover hover:bg-surface-active"
                 >

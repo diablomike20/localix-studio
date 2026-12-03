@@ -20,8 +20,7 @@ function fakeWindow(): PanelWindowLike & { posted: unknown[] } {
 }
 
 const deps = {
-  getSessionId: () => 'session-1',
-  sendMessage: async () => ({}),
+  sendPrompt: () => undefined,
 }
 
 function makeHost(win: PanelWindowLike | null, onBridged?: () => void) {
@@ -117,35 +116,14 @@ describe('createPanelBridgeHost', () => {
     expect(noWin.isBridged()).toBe(false)
   })
 
-  test('postSessionEvent forwards ONLY after ready, and only the phase + session id', () => {
-    const win = fakeWindow()
-    const host = makeHost(win)
-    // Before the ready handshake a session event must NOT cross the bridge.
-    host.postSessionEvent('sess-9', 'run-started')
-    expect(win.posted).toEqual([])
-    // After opt-in it streams as a minimal `event` envelope.
-    host.handleMessage({ data: stamp(readyMessage()), source: win })
-    host.postSessionEvent('sess-9', 'run-completed')
-    expect(win.posted).toEqual([
-      {
-        lx: 'mini-app-ui',
-        v: 1,
-        type: 'event',
-        payload: { name: 'session', data: { phase: 'run-completed', sessionId: 'sess-9' } },
-      },
-    ])
-  })
-
   test('fire-and-forget invoke (no id) runs the handler but posts no reply', async () => {
     const win = fakeWindow()
     const sent: string[] = []
     const host = createPanelBridgeHost({
       getWindow: () => win,
       actions: createPanelActions({
-        getSessionId: () => 's1',
-        sendMessage: async (_sessionId, text) => {
+        sendPrompt: (text) => {
           sent.push(text)
-          return {}
         },
       }),
       context: { miniAppName: 'sample-mini-app', projectId: '', panelName: 'demo' },
@@ -166,10 +144,8 @@ describe('createPanelBridgeHost', () => {
     const host = createPanelBridgeHost({
       getWindow: () => win,
       actions: createPanelActions({
-        getSessionId: () => 's1',
-        sendMessage: async (_sessionId, text) => {
+        sendPrompt: (text) => {
           sent.push(text)
-          return {}
         },
       }),
       context: { miniAppName: 'sample-mini-app', projectId: '', panelName: 'demo' },
@@ -191,7 +167,7 @@ describe('createPanelBridgeHost', () => {
     // A host with no live document nonce fails closed even for a stamped message.
     const unbound = createPanelBridgeHost({
       getWindow: () => win,
-      actions: createPanelActions({ getSessionId: () => 's1', sendMessage: async () => ({}) }),
+      actions: createPanelActions({ sendPrompt: () => undefined }),
       context: { miniAppName: 'sample-mini-app', projectId: '', panelName: 'demo' },
       getNonce: () => null,
     })

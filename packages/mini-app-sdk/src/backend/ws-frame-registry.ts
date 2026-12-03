@@ -34,7 +34,7 @@ export interface WsFrameContribution<Params = Record<string, unknown>, Handle = 
   unsubscribeCommand: string
   /**
    * Frame tag prefixed to every streamed frame — the registry builds `<frameTag>\n<data>`
-   * (matching core's session `s\n…` frames). Pick a distinct
+   * (matching core's `w\n…` workspace frames). Pick a distinct
    * single char the client demuxer can switch on — never one of `RESERVED_FRAME_TAGS`.
    */
   frameTag: string

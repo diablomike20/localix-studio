@@ -32,10 +32,11 @@ workbench, its registry entries, or its enable and disable lifecycle.
 
 ### Backend contribution lifecycle
 
-`loadMiniAppBackends` discovers enabled mini apps for the global and project scopes and runs their
-native `register()` functions behind the normal trust and failure-isolation gate. The composition
-phase keeps the first returned backend group for each mini app name, so one mini app can contribute
-several subsystems without being wired again for every enabled scope.
+`loadEnabledMiniApps` (`features/mini-apps/loader.ts`) discovers enabled mini apps for the global
+and project scopes and runs their native `register()` functions behind the normal trust and
+failure-isolation gate. The composition phase keeps the first returned backend group for each mini
+app name, so one mini app can contribute several subsystems without being wired again for every
+enabled scope.
 
 Every mini app loads the same way. There is no manifest declaration that changes how a mini app is
 loaded, and no second path that defers the import: the module is imported, and `register()` decides
@@ -43,15 +44,10 @@ what the mini app contributes.
 
 ### Who pays for a load
 
-A consumer that needs only part of a mini app's contribution takes a narrow loader instead of the
-full pipeline, so a boot or a user action does not import and `register()` every enabled mini app to
-read one field.
-
-| Consumer               | Loader                                              | Imports mini app code |
-| ---------------------- | --------------------------------------------------- | --------------------- |
-| Per-run prompt context | `loadEnabledMiniApps`                               | Yes — needs it all    |
-| Mini app backend host  | `loadMiniAppBackends`                               | Yes                   |
-| Mini app channel host  | `loadEnabledMiniAppChannels` (`loader-channels.ts`) | Yes — from register   |
+One loader, `loadEnabledMiniApps`, imports each enabled mini app and runs its `register()`; the
+backend host calls it once per scope on every reconcile (`loadScope` in
+`bootstrap/mini-app-hosts.ts`), and the tools the MCP server serves come from what the last
+reconcile loaded. Nothing else imports mini app code, so a boot loads each app once per scope.
 
 Each load reports its own cost: one `mini_apps.loaded` line carrying the catalog time, the native
 time and the slowest mini apps. `apps/api/scripts/startup-budget.ts` reads it out of the runtime
@@ -111,20 +107,20 @@ hear about a later registration. Every seam of the façade reports one to
 first-load settle. The registry itself changes at once, but listeners are told on the next frame: N
 mini apps registering in one burst cost one notification, not N full re-renders. Consumers subscribe
 through [`useMiniAppRegistrySlice`](../../../apps/ui/src/shared/contrib/useMiniAppRegistrySlice.ts)
-with a named slice: one tab kind (`useMiniAppKind`), one session surface, one slot, one file's
+with a named slice: one tab kind (`useMiniAppKind`), one project surface, one slot, one file's
 enhancers or one tab strip's kinds. Only a consumer whose own slice moved re-renders.
 
-| `MiniAppUiHost` registry | Contribution effect                                                        | Boundary                                                                |
-| ------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `workItems`              | Adds editor-grid tab kinds and optional restoration or message binding.    | Duplicate kinds keep the first owner.                                   |
-| `railSections`           | Adds a sidebar section and derives an addressable UI location.             | Use for an actual sidebar; it is not a generic workbench launcher.      |
-| `railViewlets`           | Adds a launcher for one global work-item surface and derives its location. | The registered work item must exist for activation to succeed.          |
-| `search`                 | Adds a search scope and result glyph vocabulary.                           | Search metadata does not own activation.                                |
-| `anchors`                | Resolves a resource namespace into a semantic navigation target.           | Namespace collisions are rejected.                                      |
-| `locations`              | Adds a strict parameterized UI destination.                                | The [UI anchors page](ui-anchors.md) owns URI, effect, and agent rules. |
-| `resourceRefIcons`       | Maps resource kind hints to icons.                                         | Icons carry no provider or navigation behavior.                         |
-| `fileEditors`            | Selects a specialized editor by file predicate.                            | Runs before file routing; one `preferred` match skips the chooser.      |
-| `sessionEvents`          | Handles a mini app's own session stream events.                            | Handlers must be idempotent for each session and event.                 |
+| `MiniAppUiHost` registry | Contribution effect                                                                 | Boundary                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `workItems`              | Adds editor-grid tab kinds and optional restoration.                                | Duplicate kinds keep the first owner.                                   |
+| `railSections`           | Adds a sidebar section and derives an addressable UI location.                      | Use for an actual sidebar; it is not a generic workbench launcher.      |
+| `railViewlets`           | Adds a launcher for one global work-item surface and derives its location.          | The registered work item must exist for activation to succeed.          |
+| `search`                 | Adds a search scope and result glyph vocabulary.                                    | Search metadata does not own activation.                                |
+| `anchors`                | Resolves a resource namespace into a semantic navigation target.                    | Namespace collisions are rejected.                                      |
+| `locations`              | Adds a strict parameterized UI destination.                                         | The [UI anchors page](ui-anchors.md) owns URI, effect, and agent rules. |
+| `resourceRefIcons`       | Maps resource kind hints to icons.                                                  | Icons carry no provider or navigation behavior.                         |
+| `fileEditors`            | Selects a specialized editor by file predicate.                                     | Runs before file routing; one `preferred` match skips the chooser.      |
+| `projectSurfaces`        | Mounts a component per open project: `workspace.background`, `breadcrumb.trailing`. | Unmounted when the project closes; props are `{ projectId }`.           |
 
 ### Module invariants and failure modes
 
@@ -179,9 +175,6 @@ HMR.
   provide an operating-system sandbox.
 - `BackendSubsystem.routeMount.path` is a conventionally scoped string, not a schema-enforced
   `/rpc/<mini-app>` namespace. A collision logs a warning and leaves the later route unavailable.
-- Context providers are declarative sources, not automatic prompt injection. Activation, budget,
-  timeout, sensitivity, and destination policy belong to
-  [Context Fabric](context-and-edit-prediction-architecture.md).
 - Core work-item and rail lookups still include built-in fallback maps for surfaces not migrated to
   contribution registries. A new workbench should use the registries instead of extending those
   maps.
@@ -202,7 +195,6 @@ HMR.
 - [Host context and service ports](../../../packages/mini-app-sdk/src/backend/context.ts)
 - [Backend reconciler](../../../apps/api/src/features/mini-apps/backend-host.ts)
 - [Mini app backend loading](../../../apps/api/src/features/mini-apps/loader.ts)
-- [Channel-only loading](../../../apps/api/src/features/mini-apps/loader-channels.ts)
 - [Mini app host composition](../../../apps/api/src/bootstrap/mini-app-hosts.ts)
 - [Mini app UI host contract](../../../packages/mini-app-sdk/src/ui/host.ts)
 - [UI host adapter](../../../apps/ui/src/shared/contrib/host.ts)

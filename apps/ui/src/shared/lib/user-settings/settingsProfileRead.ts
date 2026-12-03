@@ -1,4 +1,4 @@
-import type { UserProfile, UiSettingsPatch, AgentSettingsPatch } from '@/shared/api/contracts'
+import type { UserProfile, UiSettingsPatch, EditorSettingsPatch } from '@/shared/api/contracts'
 import type { UserSettings } from './userSettings'
 import { saveLocalSettings } from './userSettings'
 import { resolveSettingsSync } from './settingsSyncResult'
@@ -8,7 +8,7 @@ interface ProfileReadState {
   synced: boolean
   _pending: Partial<UserSettings>
   _pendingUiSettingsPatch: UiSettingsPatch
-  _pendingAgentSettingsPatch: AgentSettingsPatch
+  _pendingEditorSettingsPatch: EditorSettingsPatch
 }
 
 /** Both bootstrap and live reads preserve pending edits through the same precedence rule. */
@@ -18,7 +18,7 @@ export function applyProfileRead(state: ProfileReadState, profile: UserProfile) 
     {
       profile: state._pending,
       ui: state._pendingUiSettingsPatch,
-      agent: state._pendingAgentSettingsPatch,
+      agent: state._pendingEditorSettingsPatch,
     },
     profile,
     state.synced,
@@ -28,7 +28,7 @@ export function applyProfileRead(state: ProfileReadState, profile: UserProfile) 
     settings,
     _pending: pending.profile,
     _pendingUiSettingsPatch: pending.ui,
-    _pendingAgentSettingsPatch: pending.agent,
+    _pendingEditorSettingsPatch: pending.agent,
     synced: true,
     syncError: null,
   }

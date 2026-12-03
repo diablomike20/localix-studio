@@ -9,11 +9,8 @@ export type { TerminalSessionInfo } from './session-contracts'
 import { createEmulator, type HeadlessEmulator } from './emulator'
 import { createAltScreenTracker } from './alt-screen'
 import { TerminalScrollback } from './session-scrollback'
-import type { ScreenSnapshot } from '../agent-core/tools/terminal/terminal-job'
-import {
-  createServedUrlScanner,
-  type ServedUrlScanner,
-} from '../agent-core/tools/preview/served-url-detect'
+import type { ScreenSnapshot } from './session-contracts'
+import { createServedUrlScanner, type ServedUrlScanner } from '../preview/served-url-detect'
 
 export class TerminalSession {
   readonly id: string
@@ -21,7 +18,7 @@ export class TerminalSession {
   readonly cwd: string
   readonly createdAt: number
   readonly command?: string
-  readonly chatSessionId?: string | null
+  readonly projectId?: string | null
 
   private readonly pty: PtyHandle
   // Called once when the PTY dies or the session is disposed — used to remove the
@@ -68,7 +65,7 @@ export class TerminalSession {
     this.cwd = args.cwd
     this.createdAt = Date.now()
     this.command = args.command
-    this.chatSessionId = args.chatSessionId
+    this.projectId = args.projectId
     this.cols = args.cols
     this.rows = args.rows
     this.cleanup = args.cleanup
@@ -130,7 +127,7 @@ export class TerminalSession {
       cwd: this.cwd,
       createdAt: this.createdAt,
       command: this.command,
-      chatSessionId: this.chatSessionId,
+      projectId: this.projectId,
       previewUrl: this.previewUrl,
       altScreen: this.altTracker.altScreen,
       lastOutputAt: this.lastOutputAt,

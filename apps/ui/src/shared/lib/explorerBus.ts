@@ -27,7 +27,7 @@ export function subscribeRevealInTree(listener: RevealListener): () => void {
 }
 
 // ── Focus the tree's search field ────────────────────────────────────────────
-// The Command Palette "Show Search" / find-in-files entry (a `pages/chat` slice)
+// The Command Palette "Show Search" / find-in-files entry (a `pages/workspace` slice)
 // asks the file tree (a `features/inspector` slice) to open its search field in a
 // given mode, without the two importing each other. ChatPage switches the sidebar
 // to Files, then fires this so the tree reveals + focuses the search field.
@@ -50,7 +50,7 @@ export function subscribeTreeSearch(listener: TreeSearchListener): () => void {
 }
 
 // ── Begin a new file at the project root ─────────────────────────────────────
-// The native File ▸ New File menu item (a `pages/chat` slice via the menu bridge)
+// The native File ▸ New File menu item (a `pages/workspace` slice via the menu bridge)
 // asks the file tree (a `features/inspector` slice) to start an inline new-file
 // entry at the workspace root — the same flow as the tree's own "New File" button.
 // ChatPage switches the sidebar to Files first, then fires this.

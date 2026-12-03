@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createFileWatchService, type WatcherFactory } from './service'
 import type { FsChange } from './watcher'
-import type { SessionStreamRegistry } from '../chat/runtime/session-stream-registry'
-import type { AgentStreamEvent } from '../chat/contracts'
+import type { WorkspaceEvent, WorkspaceStream } from '../realtime/workspace-stream'
 
 /** Fake watcher factory: records each created watcher and lets a test fire a change. */
 function fakeWatchers() {
@@ -27,13 +26,13 @@ function fakeWatchers() {
   }
 }
 
-/** Capturing stream registry — only `publish` is exercised. */
+/** Capturing workspace stream — only `publish` is exercised. */
 function fakeRegistry() {
-  const events: { sessionId: string; event: AgentStreamEvent }[] = []
+  const events: { projectId: string; event: WorkspaceEvent }[] = []
   const registry = {
-    publish: (_userId: string, sessionId: string, event: AgentStreamEvent) =>
-      events.push({ sessionId, event }),
-  } as unknown as SessionStreamRegistry
+    publish: (_userId: string, projectId: string, event: WorkspaceEvent) =>
+      events.push({ projectId, event }),
+  } satisfies Pick<WorkspaceStream, 'publish'>
   return { registry, events }
 }
 
@@ -42,7 +41,7 @@ describe('createFileWatchService', () => {
     const w = fakeWatchers()
     const { registry, events } = fakeRegistry()
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       resolveRoot: async () => ({ root: '/repo', local: true }),
     })
@@ -52,7 +51,7 @@ describe('createFileWatchService', () => {
     expect(svc.size()).toBe(1)
 
     w.fire('/repo', ['/repo/src'])
-    const sessions = events.map((e) => e.sessionId).sort()
+    const sessions = events.map((e) => e.projectId).sort()
     expect(sessions).toEqual(['owner', 'reviewer'].sort())
     expect(events[0]?.event).toMatchObject({ type: 'fs.changed', paths: ['/repo/src'] })
   })
@@ -61,7 +60,7 @@ describe('createFileWatchService', () => {
     const w = fakeWatchers()
     const { registry, events } = fakeRegistry()
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       resolveRoot: async () => ({ root: '/repo', local: true }),
     })
@@ -77,7 +76,7 @@ describe('createFileWatchService', () => {
     const { registry } = fakeRegistry()
     const heard: { root: string; changes: FsChange[] | null }[] = []
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: (root, onChange) => {
         live.set(root, onChange)
         return { close() {} }
@@ -101,7 +100,7 @@ describe('createFileWatchService', () => {
     const w = fakeWatchers()
     const { registry } = fakeRegistry()
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       resolveRoot: async () => ({ root: '/repo', local: true }),
     })
@@ -121,7 +120,7 @@ describe('createFileWatchService', () => {
     const w = fakeWatchers()
     const { registry } = fakeRegistry()
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       resolveRoot: async () => ({ root: '/remote', local: false }),
     })
@@ -134,7 +133,7 @@ describe('createFileWatchService', () => {
     const { registry, events } = fakeRegistry()
     const roots: Record<string, string> = { a: '/repo-a', b: '/repo-b' }
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       maxRoots: 1,
       resolveRoot: async (_u, sid) => ({ root: roots[sid]!, local: true }),
@@ -145,8 +144,8 @@ describe('createFileWatchService', () => {
     expect(w.isClosed('/repo-a')).toBe(true)
     expect(w.isClosed('/repo-b')).toBe(false)
     expect(events).toContainEqual({
-      sessionId: 'a',
-      event: { type: 'fs.changed', sessionId: 'a', paths: [], live: false },
+      projectId: 'a',
+      event: { type: 'fs.changed', projectId: 'a', paths: [], live: false },
     })
   })
 
@@ -154,7 +153,7 @@ describe('createFileWatchService', () => {
     const w = fakeWatchers()
     const { registry, events } = fakeRegistry()
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       resolveRoot: async () => ({ root: '/repo', local: true }),
     })
@@ -162,7 +161,7 @@ describe('createFileWatchService', () => {
     await svc.arm('u1', 'b')
     svc.release('a')
     w.fire('/repo', ['/repo/x'])
-    expect(events.map((e) => e.sessionId)).toEqual(['b'])
+    expect(events.map((e) => e.projectId)).toEqual(['b'])
   })
 
   // A session's root is not fixed: `resolveSessionWorkingDir` lets a provisioned git
@@ -172,7 +171,7 @@ describe('createFileWatchService', () => {
     const { registry, events } = fakeRegistry()
     let root = '/repo'
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       resolveRoot: async () => ({ root, local: true }),
     })
@@ -192,7 +191,7 @@ describe('createFileWatchService', () => {
 
     // And the new root still works.
     w.fire('/repo-wt', ['/repo-wt/src'])
-    expect(events.map((e) => e.sessionId)).toEqual(['s1'])
+    expect(events.map((e) => e.projectId)).toEqual(['s1'])
   })
 
   test('a move does NOT close a root another session still shares', async () => {
@@ -201,9 +200,9 @@ describe('createFileWatchService', () => {
     const { registry, events } = fakeRegistry()
     const roots: Record<string, string> = { mover: '/repo', stayer: '/repo' }
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
-      resolveRoot: async (_u, sessionId) => ({ root: roots[sessionId], local: true }),
+      resolveRoot: async (_u, projectId) => ({ root: roots[projectId], local: true }),
     })
 
     await svc.arm('u1', 'stayer')
@@ -213,7 +212,7 @@ describe('createFileWatchService', () => {
 
     expect(w.isClosed('/repo')).toBe(false)
     w.fire('/repo', ['/repo/src'])
-    expect(events.map((e) => e.sessionId)).toEqual(['stayer'])
+    expect(events.map((e) => e.projectId)).toEqual(['stayer'])
   })
 
   test('re-arming the SAME root is still idempotent', async () => {
@@ -222,7 +221,7 @@ describe('createFileWatchService', () => {
     const w = fakeWatchers()
     const { registry } = fakeRegistry()
     const svc = createFileWatchService({
-      streamRegistry: registry,
+      stream: registry,
       createWatcher: w.factory,
       resolveRoot: async () => ({ root: '/repo', local: true }),
     })

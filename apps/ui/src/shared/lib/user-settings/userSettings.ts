@@ -1,5 +1,5 @@
 import { loadJSON, saveJSON } from '@localixai/mini-app-sdk/ui/storage'
-import type { UiSettings, AgentSettings } from '@/shared/api/contracts'
+import type { UiSettings, EditorSettings } from '@/shared/api/contracts'
 
 /**
  * THE SETTINGS SHAPE, AND THE FIRST-PAINT CACHE — deliberately the only module that touches
@@ -14,12 +14,12 @@ import type { UiSettings, AgentSettings } from '@/shared/api/contracts'
  */
 export interface UserSettings {
   uiSettings: UiSettings
-  agentSettings: AgentSettings
+  editorSettings: EditorSettings
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
   uiSettings: {},
-  agentSettings: {},
+  editorSettings: {},
 }
 
 const LS_KEY = 'localix_user_settings_v2'
@@ -27,7 +27,7 @@ const LS_KEY = 'localix_user_settings_v2'
 export function loadLocalSettings(): UserSettings {
   const stored = loadJSON<Partial<UserSettings>>(LS_KEY)
   if (!stored) return { ...DEFAULT_SETTINGS }
-  return { uiSettings: stored.uiSettings ?? {}, agentSettings: stored.agentSettings ?? {} }
+  return { uiSettings: stored.uiSettings ?? {}, editorSettings: stored.editorSettings ?? {} }
 }
 
 export function saveLocalSettings(s: UserSettings): void {

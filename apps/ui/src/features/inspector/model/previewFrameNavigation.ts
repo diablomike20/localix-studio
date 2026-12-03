@@ -13,7 +13,6 @@
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { toast } from '@/shared/lib/notify'
 import { platformCapabilities } from '@/shared/lib/platformCapabilities'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 import { browserEngine, isLocalBrowserUrl } from './browserUrl'
 import { usePreviewStore } from './previewStore'
 
@@ -21,7 +20,7 @@ export const FRAME_NAVIGATION_EVENT = 'browser:frame-navigation'
 
 /** A preview frame on screen and the tab it shows. */
 export interface PreviewFrame {
-  sessionId: string
+  projectId: string
   previewId: string
   /** Read when a navigation arrives: the element is replaced on every reload of the page. */
   frame: () => HTMLIFrameElement | null
@@ -78,13 +77,13 @@ export function routeFrameNavigation(url: string): void {
   const owner = focusedFrame()
   const store = usePreviewStore.getState()
   const tab = owner
-    ? store.previewTabsBySession[workspaceOf(owner.sessionId)]?.find(
+    ? store.previewTabsByProject[owner.projectId]?.find(
         (entry) => entry.previewId === owner.previewId,
       )
     : undefined
   // The event only exists in the desktop shell, which hosts native pages.
   if (owner && tab && browserEngine(tab, true) === 'frame') {
-    store.updateBrowserTab(owner.sessionId, owner.previewId, {
+    store.updateBrowserTab(owner.projectId, owner.previewId, {
       nativePage: true,
       url,
       title: undefined,

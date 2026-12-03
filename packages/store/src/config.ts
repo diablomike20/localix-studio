@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { listingRefSchema, scopeSchema, type Scope } from './contract'
+import { scopeSchema, type Scope } from './contract'
 
 /**
  * What a package lets its person set, as the Store shows it: one field list a provider supplies
@@ -8,28 +8,11 @@ import { listingRefSchema, scopeSchema, type Scope } from './contract'
  * storage, the vault and the validation; the form knows no kind.
  */
 
-export const CONFIG_FIELD_TYPES = [
-  'string',
-  'number',
-  'boolean',
-  'choice',
-  'list',
-  'model',
-  /** Name and value pairs: a server's environment or headers. */
-  'map',
-  /** Any of the field's `options`, as a list of their values. */
-  'multichoice',
-] as const
+export const CONFIG_FIELD_TYPES = ['string', 'number', 'boolean', 'choice', 'list'] as const
 export const configFieldTypeSchema = z.enum(CONFIG_FIELD_TYPES)
 
-/** What a stored value can be: a list is its items, a map its name and value pairs. */
-export const configValueSchema = z.union([
-  z.string(),
-  z.number(),
-  z.boolean(),
-  z.array(z.string()),
-  z.record(z.string(), z.string()),
-])
+/** What a stored value can be: a list is its items. */
+export const configValueSchema = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])
 export type ConfigValue = z.infer<typeof configValueSchema>
 
 export const configFieldSchema = z.object({
@@ -57,47 +40,6 @@ export const configFieldSchema = z.object({
 })
 export type ConfigField = z.infer<typeof configFieldSchema>
 
-/** A button on an item's Settings tab that does something other than save: Test connection. */
-export const itemActionSchema = z.object({
-  id: z.string().min(1),
-  label: z.string(),
-  help: z.string().optional(),
-  /** Drawn as a destructive choice. */
-  danger: z.boolean().optional(),
-})
-export type ItemAction = z.infer<typeof itemActionSchema>
-
-/** What running an action says: shown beside the buttons; `open` is an address to open. */
-export const actionResultSchema = z.object({
-  ok: z.boolean(),
-  message: z.string().optional(),
-  open: z
-    .string()
-    .refine((address) => /^https?:\/\//u.test(address), 'Only a web address opens')
-    .optional(),
-})
-export type ActionResult = z.infer<typeof actionResultSchema>
-
-/**
- * What a shelf-level action would change, shown before the person confirms: each item with the
- * reason it is in it (`docs/internals/store.md`, "Shelf actions"). An empty list is "nothing to do".
- */
-export const shelfPlanSchema = z.object({
-  /** One line for the dialog: what confirming does. */
-  summary: z.string(),
-  items: z.array(z.object({ ref: listingRefSchema, name: z.string(), reason: z.string() })),
-})
-export type ShelfPlan = z.infer<typeof shelfPlanSchema>
-
-/** What making a new item asks for: the fields of its form, and where it can be kept. */
-export const createFormSchema = z.object({
-  fields: z.array(configFieldSchema),
-  scopes: z.array(scopeSchema).min(1),
-  /** A noun for the button and dialog: "MCP server". */
-  noun: z.string(),
-})
-export type CreateForm = z.infer<typeof createFormSchema>
-
 /** One scope's settings for an installed package. */
 export const listingConfigSchema = z.object({
   fields: z.array(configFieldSchema),
@@ -108,8 +50,6 @@ export const listingConfigSchema = z.object({
   /** The scope these values are for, and the scopes the package has settings in. */
   scope: scopeSchema,
   scopes: z.array(scopeSchema),
-  /** What else can be done with it, by `runAction`; absent: nothing. */
-  actions: z.array(itemActionSchema).optional(),
   /**
    * Which version of the stored settings these values are. A form sends it back as the reserved
    * value `_revision` when it saves; a provider whose settings changed meanwhile refuses with a
@@ -119,7 +59,7 @@ export const listingConfigSchema = z.object({
 })
 export type ListingConfig = z.infer<typeof listingConfigSchema>
 
-/** A declared setting with its current value, the shape plugins and mini apps both keep. */
+/** A declared setting with its current value, as a mini app keeps it. */
 export interface DeclaredField {
   key: string
   type: string
@@ -151,8 +91,7 @@ function typeOf(field: DeclaredField): ConfigField['type'] {
   if (field.type === 'number') return 'number'
   if (field.secret) return 'string'
   if (field.multiple) return 'list'
-  // A model picker: a provider names such a field by ending its key in `_model`.
-  return field.key.endsWith('_model') ? 'model' : 'string'
+  return 'string'
 }
 
 /** A provider's declared settings as the Store's config: typed, secrets only said to be set. */
@@ -185,14 +124,14 @@ export function listingConfigFromFields(
   return { fields, values, set, ...where }
 }
 
-/** Values as providers store them: a list is a JSON array of strings, a map a JSON object, the rest as given. */
+/** Values as providers store them: a list is a JSON array of strings, the rest as given. */
 export function scalarConfigValues(
   values: Record<string, ConfigValue>,
 ): Record<string, string | number | boolean> {
   return Object.fromEntries(
     Object.entries(values).map(([key, value]) => [
       key,
-      typeof value === 'object' ? JSON.stringify(value) : value,
+      Array.isArray(value) ? JSON.stringify(value) : value,
     ]),
   )
 }

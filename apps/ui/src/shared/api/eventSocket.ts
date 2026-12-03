@@ -9,9 +9,8 @@
  *
  *   transport.ts       dial, open, close and redial the socket (backoff, startup barrier)
  *   refcount.ts        keep it open exactly while a subscriber or request needs it
- *   subscription.ts    who receives what: handler registries + the watched-session scope
+ *   subscription.ts    who receives what: handler registries + the watched projects
  *   dispatch.ts        route one wire frame to its consumers
- *   session-frames.ts  coalesce the session firehose into one render pass per tick
  *   rpc.ts             correlated request/response over the socket
  *   observers.ts       lifecycle, RPC instrumentation and diagnostics channels
  *   state.ts           the one socket's shared mutable state
@@ -22,7 +21,6 @@ import {
   disconnectHandlers,
   realtimeDiagnosticHandlers,
   reconnectHandlers,
-  resyncHandlers,
   rpcRequestEventHandlers,
   type ConnectionHandler,
   type RealtimeDiagnosticEventHandler,
@@ -30,16 +28,15 @@ import {
 } from './eventSocket/observers'
 import { cancelIdleDisconnect, pendingRequests, release } from './eventSocket/refcount'
 import { request } from './eventSocket/rpc'
-import { dropSessionFrames } from './eventSocket/session-frames'
 import { conn, resetConnState } from './eventSocket/state'
 import {
   clearSubscriptions,
   frameHandlers,
-  sessionHandlers,
-  watchSession,
-  watchedSessionIds,
+  watchProject,
+  watchedProjectIds,
+  workspaceHandlers,
   type FrameHandler,
-  type SessionEventHandler,
+  type WorkspaceEventHandler,
 } from './eventSocket/subscription'
 import { connect, retain } from './eventSocket/transport'
 
@@ -49,7 +46,7 @@ export type {
   RpcRequestEvent,
   RpcRequestPhase,
 } from './eventSocket/observers'
-export { SESSION_FLUSH_MS, SESSION_FRAMES_PER_SLICE } from './eventSocket/session-frames'
+export type { WorkspaceEventHandler } from './eventSocket/subscription'
 
 /** Subscribe `handler` into `set`, holding one transport reference until the unsubscribe. */
 function retained<T>(set: Set<T>, handler: T): () => void {
@@ -72,7 +69,6 @@ function observed<T>(set: Set<T>, handler: T): () => void {
 export function resetEventSocketForTests(): void {
   cancelIdleDisconnect()
   if (conn.reconnectTimer) clearTimeout(conn.reconnectTimer)
-  dropSessionFrames()
   const ws = conn.socket
   conn.socket = null
   ws?.close()
@@ -108,15 +104,17 @@ export const eventSocket = {
   isConnected(): boolean {
     return conn.socket?.readyState === WebSocket.OPEN
   },
-  /** Subscribe to every session's stream events (demuxed by routing session id). */
-  onSessionEvent(handler: SessionEventHandler): () => void {
-    return retained(sessionHandlers, handler)
+  /**
+   * Subscribe to the workspace stream: user-wide events (`resources.changed`) and the events of
+   * every project this tab watches ({@link watchProject}), with the project they belong to.
+   */
+  onWorkspaceEvent(handler: WorkspaceEventHandler): () => void {
+    return retained(workspaceHandlers, handler)
   },
   /**
    * Subscribe to a GENERIC subsystem live-stream frame tagged with `tag` (a single
    * wire char). Backend subsystems (mini apps) contribute a live stream that
-   * pushes `<tag>\n<payload-json>` frames NOT tied to a chat session — they ride the
-   * tab-global socket rather than the per-session firehose. The handler receives the
+   * pushes `<tag>\n<payload-json>` frames on the tab-global socket. The handler receives the
    * raw payload JSON string (JSON.parse it). The caller starts/stops the server-side
    * stream via its own subscribe/unsubscribe RPCs (see `request`).
    */
@@ -138,19 +136,16 @@ export const eventSocket = {
     }
   },
   /**
-   * Declare that this tab is RENDERING `sessionId`, so the server sends its FULL stream (deltas,
-   * panels, child activity) instead of roster frames only. Refcounted: call it from every surface
-   * bound to a session and release on unmount; the last release drops the declaration.
-   *
-   * Observer-only with respect to the socket — it does not retain the transport, because a
-   * declaration is meaningless without an event subscription and every caller already has one.
+   * Watch a project, so the server sends its file, terminal and language-server events.
+   * Refcounted: call it from every surface showing the project and release on unmount; the last
+   * release drops the watch. It does not retain the socket: pair it with a subscription.
    */
-  watchSession(sessionId: string): () => void {
-    return watchSession(sessionId)
+  watchProject(projectId: string): () => void {
+    return watchProject(projectId)
   },
-  /** The sessions some surface currently declares it renders — what a reconnect must resync. */
-  watchedSessionIds(): string[] {
-    return watchedSessionIds()
+  /** The projects some surface currently watches. */
+  watchedProjectIds(): string[] {
+    return watchedProjectIds()
   },
   /**
    * Fired after a RECONNECT (never the first connect). Observer-only — does not
@@ -179,20 +174,6 @@ export const eventSocket = {
   onDisconnect(handler: ConnectionHandler): () => void {
     return observed(disconnectHandlers, handler)
   },
-  /**
-   * Whether the open socket resumed after a short outage from a cursor of the same server boot, so
-   * the server replayed every frame missed since. A later {@link onResyncRequired} withdraws it.
-   */
-  resumedWithReplay(): boolean {
-    return conn.openResumed
-  },
-  /**
-   * Fired when a resumed stream turns out to have missed frames: a lag marker arrived, or the first
-   * frame came from a restarted server. State that trusted the replay must be read again.
-   */
-  onResyncRequired(handler: ConnectionHandler): () => void {
-    return observed(resyncHandlers, handler)
-  },
   /** Observer-only RPC instrumentation seam; never retains or mutates the transport. */
   onRequestEvent(handler: RpcRequestEventHandler): () => void {
     rpcRequestEventHandlers.add(handler)
@@ -206,9 +187,8 @@ export const eventSocket = {
   /**
    * Client→server RPC over the same socket: assigns a correlation id, sends the
    * payload (queued if the socket is still connecting), and resolves with the
-   * server's result (or rejects with an ApiError carrying its code). Used for
-   * message sends and HITL responses so they ride the one connection instead of
-   * competing for an HTTP slot.
+   * server's result (or rejects with an ApiError carrying its code), so a command rides the one
+   * connection instead of competing for an HTTP slot.
    */
   request<T = unknown>(
     payload: Record<string, unknown>,

@@ -4,8 +4,6 @@ import { createMiniAppBackendHost } from './backend-host'
 import { createSubsystemRegistry, type BackendSubsystem } from '../ext/subsystem-contrib'
 import { createCapabilityRegistry } from '../ext/capability-registry'
 import { createWsFrameRegistry } from '../ext/ws-frame-registry'
-import { createResourceProviderRegistry } from '@localixai/mini-app-sdk/backend'
-import { createContextProviderRegistry } from '../context-fabric/registry'
 
 describe('stopping the mini app backend host (server shutdown)', () => {
   it('waits out the boot reconcile in flight and wires, reports and reconciles nothing after', async () => {
@@ -18,8 +16,6 @@ describe('stopping the mini app backend host (server shutdown)', () => {
       subsystemRegistry,
       capabilityRegistry: createCapabilityRegistry(),
       wsFrameRegistry: createWsFrameRegistry(),
-      resourceRefsRegistry: createResourceProviderRegistry(),
-      contextProviderRegistry: createContextProviderRegistry(),
       loadBackends: async () => {
         loads++
         await loading

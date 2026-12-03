@@ -13,12 +13,10 @@ import {
 
 /** High-frequency/editor reads add noise but their failures remain diagnostically useful. */
 const PASSIVE_OPERATION_PREFIXES = ['inline.', 'lsp.'] as const
-const PASSIVE_OPERATIONS = new Set(['predictNextEdit'])
+const PASSIVE_OPERATIONS = new Set<string>()
 
 const RESOURCE_ATTRIBUTES = [
-  ['toolCallId', 'tool'],
   ['terminalId', 'terminal'],
-  ['requestId', 'interaction'],
   ['commandId', 'command'],
 ] as const
 
@@ -30,19 +28,9 @@ function isPassiveOperation(operation: string): boolean {
 }
 
 function requestOrigin(event: RpcRequestEvent): NotificationOrigin {
-  const active = activeEventOrigin()
-  const sessionId = event.attributes.sessionId
+  const projectId = event.attributes.projectId
   const base: NotificationOrigin =
-    typeof sessionId === 'string'
-      ? {
-          kind: 'session',
-          sessionId,
-          projectId:
-            active.kind !== 'application' && active.sessionId === sessionId
-              ? active.projectId
-              : null,
-        }
-      : active
+    typeof projectId === 'string' ? { kind: 'project', projectId } : activeEventOrigin()
 
   const resource = RESOURCE_ATTRIBUTES.find(
     ([attribute]) => typeof event.attributes[attribute] === 'string',
@@ -51,7 +39,6 @@ function requestOrigin(event: RpcRequestEvent): NotificationOrigin {
   const [attribute, resourceKind] = resource
   return {
     kind: 'resource',
-    sessionId: base.sessionId,
     projectId: base.projectId,
     resourceKind,
     resourceId: String(event.attributes[attribute]),

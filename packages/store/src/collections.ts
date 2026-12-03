@@ -7,7 +7,6 @@ import { isRecord } from './curation'
 
 /** How a Discover collection is drawn: a scrolling row, or a grid. */
 export const collectionStyleSchema = z.enum(['row', 'grid'])
-export type CollectionStyle = z.infer<typeof collectionStyleSchema>
 
 /**
  * A group of listings Discover shows together: an editorial source's collection or one the

@@ -6,7 +6,6 @@ export default defineUiLocation({
   uri: 'localix://ui/sidebar/files',
   title: 'Files',
   description: 'Open the workspace file explorer',
-  agent: { description: 'Open the workspace file explorer' },
   keywords: ['explorer', 'tree', 'workspace'],
   group: 'Navigation',
   Icon: FolderTree,

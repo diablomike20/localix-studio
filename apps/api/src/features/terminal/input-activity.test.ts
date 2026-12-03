@@ -65,7 +65,7 @@ describe('terminal input activity', () => {
     })
     const emulator = new Terminal({ cols: 80, rows: 24 })
     try {
-      const terminal = await service.spawnCommand('u1', { sessionId: 's1', command: 'tui' })
+      const terminal = await service.spawnCommand('u1', { projectId: 's1', command: 'tui' })
       emulator.onData((data) => {
         service.writeUserInput('u1', terminal.id, data)
       })

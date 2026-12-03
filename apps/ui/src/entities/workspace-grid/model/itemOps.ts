@@ -25,7 +25,7 @@ import {
 import { roleForKind, resolveOpenTarget } from './placement'
 import { recordTabHistory } from './tab-history'
 
-export { MAX_CLOSED, MAX_TAB_HISTORY, type ClosedTab } from './tab-history'
+export { MAX_CLOSED, MAX_TAB_HISTORY } from './tab-history'
 
 /** Move tab `id` into `toGroup` at `index` (default: end). Cleans an emptied source. */
 export function moveTabState(

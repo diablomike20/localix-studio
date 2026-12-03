@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button } from '@localixai/kit/button'
-import { restartToUpdate } from '@/entities/chat/model/restartToUpdate'
 import {
   checkDesktopUpdate,
   hasDesktopUpdater,
@@ -47,7 +46,7 @@ function DesktopUpdateRow() {
     setChecking(false)
   }
 
-  // Shared with the composer strip and the rail, which can start the same install.
+  // Shared with the titlebar button and the update dialog, which can start the same install.
   const applying = state?.installing ?? false
   const version = state?.currentVersion ? `Localix ${state.currentVersion}` : 'Localix'
   const summary = state ? state.message : 'Not checked yet in this window.'
@@ -81,8 +80,8 @@ function DesktopUpdateRow() {
             size="xl"
             aria-busy={applying || undefined}
             disabled={applying}
-            // Warns first when the restart would stop a running turn or background job.
-            onClick={() => void restartToUpdate(applyUpdate, () => {})}
+            // Chats run in localixd, so a restart of Studio cuts none of them off.
+            onClick={() => void applyUpdate()}
           >
             {applying ? <SettingsActionActivity label="Installing" /> : 'Restart to update'}
           </Button>

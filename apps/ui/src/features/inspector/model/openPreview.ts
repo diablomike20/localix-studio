@@ -16,10 +16,10 @@ import { revealPreview } from './revealPreview'
  * a file tab or a mini app view while the chat tab was elsewhere would otherwise record the preview
  * and show it to nobody.
  */
-export function openPreviewFromClick(sessionId: string, url: string): void {
+export function openPreviewFromClick(projectId: string, url: string): void {
   void backendClient
-    .openPreview(sessionId, url)
-    .then((opened) => revealPreview(sessionId, opened))
+    .openPreview(projectId, url)
+    .then((opened) => revealPreview(projectId, opened))
     .catch((error: unknown) => {
       toast.error('Could not open the preview', {
         description: errorMessage(error, '') || undefined,

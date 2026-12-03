@@ -20,7 +20,7 @@ import { DOCUMENT_SYMBOL_OVERLAY_ID } from './GoToSymbol.surface'
 import { useOverlayPaletteQuery } from './useOverlayPaletteQuery'
 
 interface GoToSymbolProps {
-  sessionId: string | null
+  projectId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -31,7 +31,7 @@ interface GoToSymbolProps {
  * `documentSymbol` request — and jumps to the pick. cmdk filters the in-memory
  * list by name. No-op (with a hint) when no file is open.
  */
-export function GoToSymbol({ sessionId, open, onOpenChange }: GoToSymbolProps) {
+export function GoToSymbol({ projectId, open, onOpenChange }: GoToSymbolProps) {
   // The file currently shown in the focused grid group (file or diff).
   const filePath = useActiveFilePath()
   const [symbols, setSymbols] = useState<LspDocumentSymbol[]>([])
@@ -42,7 +42,7 @@ export function GoToSymbol({ sessionId, open, onOpenChange }: GoToSymbolProps) {
   const [query, setQuery] = useOverlayPaletteQuery(DOCUMENT_SYMBOL_OVERLAY_ID, open, onOpenChange)
 
   useEffect(() => {
-    if (!open || !sessionId || !filePath) {
+    if (!open || !projectId || !filePath) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- clear when closed / no file open
       setSymbols([])
       setResultKey(null)
@@ -56,11 +56,11 @@ export function GoToSymbol({ sessionId, open, onOpenChange }: GoToSymbolProps) {
     setResultKey(null)
     setLoading(true)
     void backendClient
-      .lspDocumentSymbols(sessionId, filePath)
+      .lspDocumentSymbols(projectId, filePath)
       .then((res) => {
         if (!cancelled) {
           setSymbols(res)
-          setResultKey(JSON.stringify([sessionId, filePath]))
+          setResultKey(JSON.stringify([projectId, filePath]))
         }
       })
       .catch(() => {
@@ -72,14 +72,14 @@ export function GoToSymbol({ sessionId, open, onOpenChange }: GoToSymbolProps) {
     return () => {
       cancelled = true
     }
-  }, [open, sessionId, filePath])
+  }, [open, projectId, filePath])
 
   const pick = (s: LspDocumentSymbol) => {
-    if (sessionId && filePath)
-      openFileInGrid({ sessionId, path: filePath, line: s.line + 1, column: s.character })
+    if (projectId && filePath)
+      openFileInGrid({ projectId, path: filePath, line: s.line + 1, column: s.character })
     onOpenChange(false)
   }
-  const currentKey = JSON.stringify([sessionId, filePath])
+  const currentKey = JSON.stringify([projectId, filePath])
   const visibleSymbols = resultKey === currentKey ? symbols : []
 
   return (

@@ -8,12 +8,6 @@ yourself.
 **Trust boundary:** A mini app the agent installs is enabled when it is installed, and its native
 code runs unsandboxed in the Localix API process. Read what it made before you rely on it.
 
-![A working Release Checklist fixture mini app beside its demo conversation](../assets/screenshots/plugins/agent-build--2026-10-07.png)
-
-The screenshot uses a functioning Release Checklist fixture with a counter checked through a real UI
-toggle. Its conversation is seeded illustrative content; the frame is not a recording of an agent
-creating the mini app.
-
 ## What you can do
 
 | Capability               | Mechanism                                                                                  | Boundary                                                                                          |
@@ -66,8 +60,8 @@ Localix is not running), so the agent reads the SDK's declarations inside the ap
    installed, the plugin's `get-localix` command downloads the latest release, verified against its
    checksums.
 
-After you change an installed mini app's files by hand, `/mini-app reload` in Localix reloads every
-mini app.
+To change an installed mini app, run `mini-app install` again from its folder. Files copied into
+`~/.localix/mini-apps/` by hand are read when Localix next starts.
 
 The template it starts from, Daily Log, shows the pattern: entries the agent logs from what you say
 or show, a daily goal and unit set in Settings, and a screen with today's total, a chart of the week
@@ -77,8 +71,8 @@ A mini app keeps state and shows it, and the chat agent does the understanding. 
 already reads the files and photos you attach, a meal photo can arrive as a call to a calorie
 counter's own `log_meal` tool with structured items. That workflow needs no separate upload, OCR, or
 model service in the app. The same split serves a deployment dashboard whose tools read your
-cluster, a research board that ranks notes with the embedding model, or a game whose opponent is a
-decision model; [what a mini app can use](mini-apps.md#what-you-can-build) lists the host's APIs.
+cluster, a research board that ranks notes by their words, or a game whose opponent is your agent;
+[what a mini app can use](mini-apps.md#what-you-can-build) lists the host's APIs.
 
 A mini app can also answer back. The turn-based games of the Localix marketplace call
 `ctx.host.wake` when you move, so your move starts an agent turn and its reply lands on the same

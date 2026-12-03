@@ -25,7 +25,7 @@ import type {
  * instead of leaving it inlined in the 1200-line client.
  *
  * Document sync (open/change/close) is fire-and-forget: diagnostics for the file ride
- * back on the firehose as `lsp.diagnostics` (handled in applyStreamEvent).
+ * back on the workspace stream as `lsp.diagnostics` (into `entities/project`'s LSP state).
  */
 
 /** A request whose "nothing to report" answer is an EMPTY LIST, not null. The server
@@ -39,116 +39,116 @@ async function requestList<T>(payload: Record<string, unknown>): Promise<T[]> {
 const NO_EDIT: RenameResult = { changedFiles: [], files: [] }
 
 export const lspApi = {
-  async lspOpen(sessionId: string, file: string, content: string): Promise<void> {
-    await eventSocket.request<{ ok: true }>({ t: 'lsp.open', sessionId, file, content })
+  async lspOpen(projectId: string, file: string, content: string): Promise<void> {
+    await eventSocket.request<{ ok: true }>({ t: 'lsp.open', projectId, file, content })
   },
-  async lspChange(sessionId: string, file: string, content: string): Promise<void> {
-    await eventSocket.request<{ ok: true }>({ t: 'lsp.change', sessionId, file, content })
+  async lspChange(projectId: string, file: string, content: string): Promise<void> {
+    await eventSocket.request<{ ok: true }>({ t: 'lsp.change', projectId, file, content })
   },
   /** The buffer was written to disk — the language server hears `didSave` (never per keystroke). */
-  async lspSave(sessionId: string, file: string): Promise<void> {
-    await eventSocket.request<{ ok: true }>({ t: 'lsp.save', sessionId, file })
+  async lspSave(projectId: string, file: string): Promise<void> {
+    await eventSocket.request<{ ok: true }>({ t: 'lsp.save', projectId, file })
   },
-  async lspClose(sessionId: string, file: string): Promise<void> {
-    await eventSocket.request<{ ok: true }>({ t: 'lsp.close', sessionId, file })
+  async lspClose(projectId: string, file: string): Promise<void> {
+    await eventSocket.request<{ ok: true }>({ t: 'lsp.close', projectId, file })
   },
   async lspHover(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspHoverInfo | null> {
-    return eventSocket.request<LspHoverInfo | null>({ t: 'lsp.hover', sessionId, file, position })
+    return eventSocket.request<LspHoverInfo | null>({ t: 'lsp.hover', projectId, file, position })
   },
   async lspCompletion(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspCompletionItem[]> {
-    return requestList<LspCompletionItem>({ t: 'lsp.completion', sessionId, file, position })
+    return requestList<LspCompletionItem>({ t: 'lsp.completion', projectId, file, position })
   },
   async lspDefinition(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeLocation[]> {
     return requestList<CodeLocation>({
       t: 'lsp.definition',
-      sessionId,
+      projectId,
       file,
       position,
     })
   },
   async lspImplementation(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeReference[]> {
-    return requestList<CodeReference>({ t: 'lsp.implementation', sessionId, file, position })
+    return requestList<CodeReference>({ t: 'lsp.implementation', projectId, file, position })
   },
   async lspTypeDefinition(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeReference[]> {
-    return requestList<CodeReference>({ t: 'lsp.typeDefinition', sessionId, file, position })
+    return requestList<CodeReference>({ t: 'lsp.typeDefinition', projectId, file, position })
   },
   async lspReferences(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeReference[]> {
-    return requestList<CodeReference>({ t: 'lsp.references', sessionId, file, position })
+    return requestList<CodeReference>({ t: 'lsp.references', projectId, file, position })
   },
   async lspSignatureHelp(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspSignatureHelp | null> {
     return eventSocket.request<LspSignatureHelp | null>({
       t: 'lsp.signatureHelp',
-      sessionId,
+      projectId,
       file,
       position,
     })
   },
   async lspDocumentHighlight(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspDocumentHighlight[]> {
     return requestList<LspDocumentHighlight>({
       t: 'lsp.documentHighlight',
-      sessionId,
+      projectId,
       file,
       position,
     })
   },
-  async lspInlayHint(sessionId: string, file: string, range: LspRange): Promise<LspInlayHint[]> {
-    return requestList<LspInlayHint>({ t: 'lsp.inlayHint', sessionId, file, range })
+  async lspInlayHint(projectId: string, file: string, range: LspRange): Promise<LspInlayHint[]> {
+    return requestList<LspInlayHint>({ t: 'lsp.inlayHint', projectId, file, range })
   },
-  async lspDocumentColor(sessionId: string, file: string): Promise<LspColorInfo[]> {
-    return requestList<LspColorInfo>({ t: 'lsp.documentColor', sessionId, file })
+  async lspDocumentColor(projectId: string, file: string): Promise<LspColorInfo[]> {
+    return requestList<LspColorInfo>({ t: 'lsp.documentColor', projectId, file })
   },
-  async lspDocumentSymbols(sessionId: string, file: string): Promise<LspDocumentSymbol[]> {
-    return requestList<LspDocumentSymbol>({ t: 'lsp.documentSymbols', sessionId, file })
+  async lspDocumentSymbols(projectId: string, file: string): Promise<LspDocumentSymbol[]> {
+    return requestList<LspDocumentSymbol>({ t: 'lsp.documentSymbols', projectId, file })
   },
-  async lspWorkspaceSymbols(sessionId: string, query: string): Promise<WorkspaceSymbol[]> {
-    return requestList<WorkspaceSymbol>({ t: 'lsp.workspaceSymbols', sessionId, query })
+  async lspWorkspaceSymbols(projectId: string, query: string): Promise<WorkspaceSymbol[]> {
+    return requestList<WorkspaceSymbol>({ t: 'lsp.workspaceSymbols', projectId, query })
   },
   async lspPrepareRename(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<RenamePrepare | null> {
     return eventSocket.request<RenamePrepare | null>({
       t: 'lsp.prepareRename',
-      sessionId,
+      projectId,
       file,
       position,
     })
   },
   async lspRename(
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
     newName: string,
@@ -156,7 +156,7 @@ export const lspApi = {
     return (
       (await eventSocket.request<RenameResult | null>({
         t: 'lsp.rename',
-        sessionId,
+        projectId,
         file,
         position,
         newName,
@@ -164,19 +164,19 @@ export const lspApi = {
     )
   },
   async lspFormatDocument(
-    sessionId: string,
+    projectId: string,
     file: string,
     options: { tabSize: number; insertSpaces: boolean },
   ): Promise<BufferEdit | null> {
     return eventSocket.request<BufferEdit | null>({
       t: 'lsp.formatDocument',
-      sessionId,
+      projectId,
       file,
       options,
     })
   },
   async lspCodeAction(
-    sessionId: string,
+    projectId: string,
     file: string,
     range: LspRange,
     kinds?: string[],
@@ -184,7 +184,7 @@ export const lspApi = {
   ): Promise<LspCodeAction[]> {
     return requestList<LspCodeAction>({
       t: 'lsp.codeAction',
-      sessionId,
+      projectId,
       file,
       range,
       kinds,
@@ -192,14 +192,14 @@ export const lspApi = {
     })
   },
   async lspApplyCodeAction(
-    sessionId: string,
+    projectId: string,
     file: string,
     action: LspCodeAction,
   ): Promise<RenameResult> {
     return (
       (await eventSocket.request<RenameResult | null>({
         t: 'lsp.applyCodeAction',
-        sessionId,
+        projectId,
         file,
         action,
       })) ?? NO_EDIT

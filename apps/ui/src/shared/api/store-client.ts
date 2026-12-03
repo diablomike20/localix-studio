@@ -1,8 +1,5 @@
 import type {
-  ActionResult,
   ConfigValue,
-  CreateForm,
-  ItemAction,
   DiscoverResponse,
   InstallPlan,
   ListingConfig,
@@ -13,7 +10,6 @@ import type {
   PackageKind,
   RemoveResult,
   Scope,
-  ShelfPlan,
   SourcePreview,
   SourcesResponse,
   StoreActivity,
@@ -21,7 +17,6 @@ import type {
   Trust,
 } from '@localixai/store'
 import { assertOk, cleanQuery, client, unwrap } from './internal'
-import { storeRecommendApi } from './store-recommend-client'
 
 const listing = () => client.rpc.store[':kind'][':id']
 const param = (ref: ListingRef) => ({ param: { kind: ref.kind, id: ref.id } })
@@ -37,7 +32,7 @@ export interface StorePageQuery {
   source?: string
   trust?: Trust
   installed?: boolean
-  /** The open project: lifts what suits it and shows its installs. */
+  /** The open project: its installs show beside the person's. */
   projectId?: string | null
   /** Where the previous page ended (`nextCursor`). */
   cursor?: string
@@ -153,87 +148,6 @@ export const storeApi = {
     )
   },
 
-  /** Run one of an install's own actions (Test connection, Sign in) and say what happened. */
-  async runAction(
-    ref: ListingRef,
-    scope: Scope,
-    action: string,
-    projectId?: string | null,
-  ): Promise<ActionResult> {
-    return unwrap(
-      await listing().action.$post({
-        ...param(ref),
-        json: { scope, action, ...project(projectId) },
-      }),
-    )
-  },
-
-  /** The kinds whose provider can make a new item here. */
-  async creatable(): Promise<PackageKind[]> {
-    return (await unwrap(await client.rpc.store.create.$get())).kinds
-  },
-
-  /** The form for a new item of a kind. */
-  async createFields(kind: PackageKind): Promise<CreateForm> {
-    return unwrap(await client.rpc.store.create[':kind'].$get({ param: { kind } }))
-  },
-
-  /** Make an item from its form; answers its ref. */
-  async create(
-    kind: PackageKind,
-    scope: Scope,
-    values: Record<string, ConfigValue>,
-    projectId?: string | null,
-  ): Promise<ListingRef> {
-    const made = await unwrap(
-      await client.rpc.store.create[':kind'].$post({
-        param: { kind },
-        json: { scope, values, ...project(projectId) },
-      }),
-    )
-    return made.ref
-  },
-
-  /** What each kind's provider can do to a whole shelf of its own items, for one scope. */
-  async shelfActions(
-    scope: Scope,
-    projectId?: string | null,
-  ): Promise<Array<ItemAction & { kind: PackageKind }>> {
-    const query = cleanQuery({ scope, ...project(projectId) })
-    return (await unwrap(await client.rpc.store['shelf-actions'].$get({ query }))).actions
-  },
-
-  /** What a shelf action would change, to show before it is confirmed. Writes nothing. */
-  async planShelfAction(
-    kind: PackageKind,
-    action: string,
-    scope: Scope,
-    projectId?: string | null,
-  ): Promise<ShelfPlan> {
-    return unwrap(
-      await client.rpc.store.shelf[':kind'].plan.$post({
-        param: { kind },
-        json: { scope, action, ...project(projectId) },
-      }),
-    )
-  },
-
-  /** Do a shelf action to the items the person confirmed (their ids from the plan). */
-  async runShelfAction(
-    kind: PackageKind,
-    action: string,
-    scope: Scope,
-    ids: string[],
-    projectId?: string | null,
-  ): Promise<ActionResult> {
-    return unwrap(
-      await client.rpc.store.shelf[':kind'].run.$post({
-        param: { kind },
-        json: { scope, action, ids, ...project(projectId) },
-      }),
-    )
-  },
-
   /** Every source, and the kinds a source can be added for. */
   async sources(): Promise<SourcesResponse> {
     return unwrap(await client.rpc.store.sources.$get())
@@ -257,13 +171,6 @@ export const storeApi = {
     await assertOk(await client.rpc.store.sources.refresh.$post({ json: { kind, id } }))
   },
 
-  /** Whether a source is read again, and what it installed updated, on its own. */
-  async setSourceAutoUpdate(kind: PackageKind, id: string, autoUpdate: boolean): Promise<void> {
-    await assertOk(
-      await client.rpc.store.sources['auto-update'].$post({ json: { kind, id, autoUpdate } }),
-    )
-  },
-
   /** What Discover shows: its rows and every listing they name. */
   async discover(query: { projectId?: string | null } = {}): Promise<DiscoverResponse> {
     return unwrap(
@@ -279,8 +186,6 @@ export const storeApi = {
   async applyUpdates(): Promise<ListingRef[]> {
     return (await unwrap(await client.rpc.store.updates.apply.$post())).queued
   },
-
-  ...storeRecommendApi,
 }
 
 export type StoreClient = typeof storeApi

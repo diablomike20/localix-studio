@@ -5,11 +5,9 @@ import type { AppContext } from '../../app'
 import { defaultErrorHandler } from '../../lib/http'
 import { createTerminalRequestSchema, spawnTerminalRequestSchema } from './contracts'
 import type { TerminalService } from './service'
-import type { WorkRegistry } from '../work/registry'
-import { recordTerminalWork } from './terminal-work'
 
 /** REST surface for terminal lifecycle; the I/O stream rides the WS route (ws.ts). */
-export function createTerminalRoutes(service: TerminalService, work: WorkRegistry) {
+export function createTerminalRoutes(service: TerminalService) {
   const app = new Hono<AppContext>()
 
   const routes = app
@@ -23,15 +21,6 @@ export function createTerminalRoutes(service: TerminalService, work: WorkRegistr
       const input = c.req.valid('json')
       const userId = c.get('userId')
       const session = await service.spawnCommand(userId, input)
-      // A server started from the preview, a mini app, or by hand is the session's background
-      // work as much as an agent's job is — without a record the composer, which lists work,
-      // would not show it. Agent bash jobs are recorded by the runner; the agent's interactive
-      // panes by the terminal port, through this same `recordTerminalWork`.
-      recordTerminalWork(work, {
-        owner: { userId, sessionId: input.sessionId },
-        label: input.command,
-        terminal: session,
-      })
       return c.json({ terminalId: session.id, cwd: session.cwd }, 201)
     })
     .get('/', (c) => c.json(service.list(c.get('userId')), 200))

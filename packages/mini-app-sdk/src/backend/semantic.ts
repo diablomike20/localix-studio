@@ -1,22 +1,16 @@
 /**
- * SEMANTIC INDEX — the embedding seam the host offers to search providers and mini apps.
+ * SEMANTIC INDEX — the search seam the host offers mini apps over their own items.
  *
- * One mechanism, three consumers. The host runs ONE embedding engine (a local model by
- * default) and keeps ONE vector store. A producer never computes or stores vectors itself:
- * it describes its items as a {@link SemanticSource} (pull: the host pages through them on
- * first enable, on a model change, and again for the keys it is told changed), and asks
- * questions through a {@link SemanticQuery} (the search strategy of one query) or a
- * collection's `query`.
+ * LEXICAL NOW. Localix runs no embedding model: a query matches the words of an item's title and
+ * text, ranked by how many of the query's words an item holds and how close they sit. The shapes
+ * below keep their meaning-search names so a mini app written against them keeps working; where a
+ * field speaks of vectors, the host fills it from the word score (`cosine` is the share of the
+ * query's words found, `z` the same score spread over the collection), and `embed` answers null.
  *
- * Why pull and not push. A push API drops everything written while semantic search was off,
- * and every model change would need every producer to replay its data. A source that can be
- * scanned is re-indexed by the host alone: enabling the feature, swapping the model or
- * bumping a source's `version` re-embeds exactly what changed (items carry a content hash).
- *
- * Why a z-score. Cosine similarity has no absolute meaning: with one model "unrelated" sits
- * around 0.6. Every vector of a collection is scored anyway, so the host standardizes the
- * scores per query and a match counts only when it stands out (`z >= zGate`). That is what
- * lets a search honestly answer "no good matches" instead of always returning a top ten.
+ * A producer describes its items as a {@link SemanticSource} (pull: the host pages through them
+ * when it answers a query) and asks through a collection's `query`, or a search strategy through a
+ * {@link SemanticQuery}. A match counts only when it stands out (`z >= zGate`), so a search can
+ * still answer "no good matches" instead of always returning a top ten.
  */
 
 /**
@@ -25,18 +19,18 @@
  */
 export const SEMANTIC_GLOBAL_SCOPE = 'global'
 
-/** What the embedding is for — picks the model's task prompt. */
+/** What the search is for; kept for sources written for meaning search, unused by word match. */
 export type SemanticTask = 'search' | 'question' | 'code' | 'similarity' | 'classification'
 
-/** One item a source hands to the index. Text is embedded as a document. */
+/** One item a source hands to the index; its title and text are what a query's words match. */
 export interface SemanticSourceItem {
   /** Stable key within the collection — the producer's own id (message id, card id…). */
   key: string
   /** Owner. The index never answers one user's query with another user's items. */
   userId: string
-  /** The text to embed. Long text is chunked by the host. Empty text removes the item. */
+  /** The text a query matches. Empty text leaves the item out. */
   text: string
-  /** Optional heading the model sees with every chunk (`title: … | text: …`). */
+  /** Optional heading, matched with the text: a query's words count in either. */
   title?: string
   /** One filter value queries may restrict to (a project id, a board id). */
   scope?: string | null
@@ -69,7 +63,7 @@ export interface SemanticSource {
   collection: string
   /** What a person calls these items (`Messages`, `Cards`), where the index lists its categories. */
   label?: string
-  /** Bump to re-embed every item, e.g. after changing what `text` contains. */
+  /** Bump to re-read every item, e.g. after changing what `text` contains. */
   version: number
   scan(cursor: string | null, limit: number): Promise<SemanticSourcePage>
   read(keys: string[]): Promise<SemanticSourceItem[]>
@@ -82,7 +76,7 @@ export interface SemanticMatch {
   key: string
   /** Which chunk of the item matched (0 for short items). */
   chunk: number
-  /** The chunk's text, as embedded (without the task prompt). */
+  /** The matched chunk's text. */
   excerpt: string
   /** Standardized score for THIS query against the whole collection of this user. */
   z: number
@@ -108,20 +102,20 @@ export interface SemanticSimilarOptions {
 /**
  * The semantic half of one search query. Present on a `SearchQuery` only when the person
  * turned semantic search on AND the engine can answer; absent means the lexical strategy.
- * The query text is embedded once and shared by every provider that asks.
+ * The query is read once and shared by every provider that asks.
  */
 export interface SemanticQuery {
   /** The floor of every collection's `gate` (small collections use it as is). */
   readonly zGate: number
   /**
-   * True when the query's vector was not ready within its budget (the model was still loading):
-   * `similar` then answered empty and this search was effectively words only.
+   * True when the index could not answer within its budget: `similar` then answered empty and
+   * this search was the lexical strategy alone.
    */
   readonly missed?: boolean
   similar(collection: string, options?: SemanticSimilarOptions): Promise<SemanticMatch[]>
 }
 
-/** Where the index stands, for a mini app deciding whether to offer meaning-based features. */
+/** Where the index stands, for a mini app deciding whether to offer its search. */
 export interface SemanticIndexStatus {
   ready: boolean
   model: { id: string; label: string; dimensions: number } | null
@@ -133,19 +127,19 @@ export interface SemanticCandidate {
   text: string
 }
 
-/** Candidates nearest first, with the cosine of each to the query. */
+/** Candidates best match first, with each one's word score (`cosine`) against the query. */
 export interface SemanticRanking {
   model: string
   ranked: { key: string; cosine: number }[]
 }
 
 /**
- * Vectors without an index: the embedding model on demand, for a consumer that compares a few
- * texts now (routing, a picker, dedupe) rather than searching a stored collection. Null while the
- * model cannot run (downloading, failed) — the caller falls back to its own way.
+ * Comparing a few texts now (a picker, dedupe) rather than searching a stored collection. The host
+ * ranks them by the same word score as its index; `embed` answers null, as the host has no vectors.
+ * A null answer means the host cannot compare now, and the caller falls back to its own way.
  */
 export interface SemanticVectors {
-  /** The model that would embed now, or null while it cannot. */
+  /** What would compare now, or null while nothing can. */
   ready(): { model: string; dimensions: number } | null
   /** Raw vectors, for a consumer that needs them (clustering, dedupe). */
   embed(
@@ -153,8 +147,8 @@ export interface SemanticVectors {
     options: { role: 'query' | 'document'; task?: SemanticTask },
   ): Promise<{ model: string; dimensions: number; vectors: Float32Array[] } | null>
   /**
-   * `candidates` nearest to `query` first. `task` picks the prompts: `similarity` and
-   * `classification` embed both sides alike; the retrieval tasks embed candidates as documents.
+   * `candidates` that hold the most of `query`'s words first. `task` is kept for callers written
+   * for an earlier host; word match ignores it.
    */
   rank(
     query: string,
@@ -170,7 +164,7 @@ export interface SemanticIndexHost extends Omit<SemanticVectors, 'ready'> {
   registerSource(source: SemanticSource): () => void
   /** Tell the host these keys of the mini app's collection changed (or were deleted). */
   changed(collection: string, keys: readonly string[]): void
-  /** Query one of the mini app's own collections. Empty until the embedding model is ready. */
+  /** Query one of the mini app's own collections by the words of `text`. */
   query(
     userId: string,
     collection: string,

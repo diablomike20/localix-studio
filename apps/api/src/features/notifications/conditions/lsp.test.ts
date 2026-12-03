@@ -22,7 +22,6 @@ const client = (serverId: string) =>
   ({
     serverId,
     rootUri: 'file:///workspace',
-    touchFileAndWait: async () => {},
     syncDocument: async () => {},
     closeDocument: async () => {},
     hasOpenDocuments: () => true,
@@ -48,6 +47,7 @@ describe('a language server that crashed or never started', () => {
     const hooks: { crash?: () => void } = {}
     let startFails = true
     const manager = createLspManager({
+      servers: [server],
       health: createLspConditions(test.journal, U),
       createClient: (async (input) => {
         if (startFails) return null
@@ -56,7 +56,6 @@ describe('a language server that crashed or never started', () => {
         return client(input.serverId)
       }) as typeof createLspClient,
     })
-    manager.setPluginServers('/workspace', [server])
 
     await manager.openDocument('/workspace', '/workspace/a.fake', 'x')
     expect(await openRows(test)).toMatchObject([
@@ -64,7 +63,7 @@ describe('a language server that crashed or never started', () => {
         title: 'Could not start the fake language server',
         // Degraded, not unavailable: a warning, like every other condition that is.
         severity: 'warning',
-        actions: [{ kind: 'navigate', uri: 'localix://ui/settings/diagnostics' }],
+        actions: [{ kind: 'navigate', uri: 'localix://ui/settings/editor' }],
       },
     ])
 

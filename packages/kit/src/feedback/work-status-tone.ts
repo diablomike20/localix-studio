@@ -1,9 +1,8 @@
 /**
- * One standardized status vocabulary for WORK in progress — the composer row strips (sub-sessions,
- * background jobs, mini app strips). Each domain maps its own status onto a small set of TONES; the
- * tone picks a `StatusDot` color from the shared palette, so a green "done" / amber "running" /
- * red "error" pip means the same thing in every strip — and, through the kit, in every mini app
- * surface that draws the same work.
+ * One standardized status vocabulary for WORK in progress (jobs, tasks, a board's cards). Each
+ * domain maps its own status onto a small set of TONES; the tone picks a `StatusDot` color from
+ * the shared palette, so a green "done" / amber "running" / red "error" pip means the same thing
+ * in every list — and, through the kit, in every mini app surface that draws the same work.
  *
  * Named for what it describes, a unit of work, because the SDK's `StatusTone` (`status-tone.ts`)
  * is a different vocabulary — the severity of a message (info / warning / error). The two used to

@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useComposerAttachments } from '@/shared/lib/attachments/useComposerAttachments'
+import { useStagedAttachments } from '@/shared/lib/attachments/useStagedAttachments'
 import { mediaSrc } from '@/shared/lib/mediaSrc'
-import type { PendingAttachment } from '@/shared/lib/attachment-policy'
-import type { MessageAttachment } from '@/shared/api/contracts'
+import type { MessageAttachment, PendingAttachment } from '@/shared/lib/attachment'
 
 /** The ids surface-provided evidence is staged under — removable like any other file. */
 const SEED_PREFIX = 'comment-evidence'
@@ -22,7 +21,6 @@ export interface CommentDraft {
   setNote: (value: string) => void
   /** The seeded evidence (unless dropped) plus whatever the person added. */
   attachments: PendingAttachment[]
-  gate: ReturnType<typeof useComposerAttachments>['gate']
   addFiles: (files: File[]) => void
   removeAttachment: (id: string) => void
   /** Start over — after attaching, or on cancel. */
@@ -41,11 +39,10 @@ export function useCommentDraft(
   const [dropped, setDropped] = useState<ReadonlySet<string>>(() => new Set())
   const {
     attachments: added,
-    gate,
     addFiles,
     removeAttachment,
     clearAttachments,
-  } = useComposerAttachments(undefined)
+  } = useStagedAttachments()
 
   const attachments = useMemo(() => {
     const seeds: readonly MessageAttachment[] = !seed ? [] : 'kind' in seed ? [seed] : seed
@@ -92,7 +89,6 @@ export function useCommentDraft(
     note,
     setNote,
     attachments,
-    gate,
     addFiles: (files) => void addFiles(files),
     removeAttachment: remove,
     reset,

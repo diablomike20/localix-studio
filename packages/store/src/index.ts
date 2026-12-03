@@ -30,32 +30,13 @@ export type {
   StoreJob,
   Trust,
 } from './contract'
-export {
-  actionResultSchema,
-  createFormSchema,
-  listingConfigFromFields,
-  listingConfigSchema,
-  scalarConfigValues,
-  shelfPlanSchema,
-} from './config'
-export type {
-  ActionResult,
-  ConfigField,
-  ConfigValue,
-  CreateForm,
-  ItemAction,
-  ListingConfig,
-  ShelfPlan,
-} from './config'
+export { listingConfigFromFields, listingConfigSchema, scalarConfigValues } from './config'
+export type { ConfigField, ConfigValue, ListingConfig } from './config'
 export type { InstallableProvider, StoreActor, StoreProvider } from './provider'
-export { createChangeSignal } from './change-signal'
 export {
-  actionRequestSchema,
   projectQuerySchema,
   scopedSchema,
   scopedValuesSchema,
-  createParamsSchema,
-  creatableResponseSchema,
   discoverResponseSchema,
   autoUpdateRequestSchema,
   enableRequestSchema,
@@ -65,10 +46,7 @@ export {
   listingParamsSchema,
   listingsQuerySchema,
   listingsResponseSchema,
-  shelfActionsResponseSchema,
-  shelfRunRequestSchema,
   sourceInputSchema,
-  sourceAutoUpdateSchema,
   sourceRefSchema,
   sourcesResponseSchema,
   openersQuerySchema,
@@ -85,24 +63,6 @@ export type {
   StoreFacets,
   StoreProblem,
 } from './routes'
-export {
-  recommendDismissalSchema,
-  recommendDismissalsSchema,
-  recommendEventsSchema,
-  recommendStatsSchema,
-  recommendQuerySchema,
-  recommendReadSchema,
-  recommendRequestSchema,
-} from './recommend-routes'
-export type {
-  RecommendDismissals,
-  RecommendEvent,
-  RecommendRead,
-  RecommendReason,
-  RecommendRequest,
-  RecommendResponse,
-  WorkingReference,
-} from './recommend-routes'
 export {
   BROWSABLE_COMPONENT_KINDS,
   PACKAGE_SHELF_KINDS,

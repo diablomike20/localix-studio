@@ -2,12 +2,11 @@ import { expect, test } from 'bun:test'
 import { createProvisionalWindowDrag, type WindowDragPacket } from './provisionalWindowDrag'
 
 const packet: WindowDragPacket = {
-  route: '/project/project/session',
+  route: '/project/project',
   payload: {
     version: 1,
     projectId: 'project',
-    sessionId: 'session',
-    item: { id: 'chat:session', kind: 'chat', title: 'Chat', scope: 'session' },
+    item: { id: 'chat:project', kind: 'chat', title: 'Chat', scope: 'project' },
   },
 }
 function fixture() {
@@ -33,11 +32,11 @@ function fixture() {
 
 test('the same held gesture prepares once and promotes its window only after preparation', async () => {
   const { drag, calls, complete } = fixture()
-  drag.begin('session:session', packet)
-  drag.begin('session:session', packet)
+  drag.begin('project:project', packet)
+  drag.begin('project:project', packet)
   // Object field ordering at the call site does not make a fresh snapshot.
   const moved = drag.claim(
-    'session:session',
+    'project:project',
     { payload: packet.payload, route: packet.route },
     'tab',
   )
@@ -84,9 +83,9 @@ test('changed content cancels the stale prepared window and leaves a fresh trans
 
 test('a failed preview can still use the existing release-time transfer', async () => {
   const { drag, calls, fail } = fixture()
-  drag.begin('session:session', packet)
+  drag.begin('project:project', packet)
   fail(new Error('Preparation failed'))
-  expect(await drag.claim('session:session', packet, 'window')).toBe('target')
+  expect(await drag.claim('project:project', packet, 'window')).toBe('target')
   expect(calls[1]).toEqual({
     command: 'workspace_transfer_open',
     args: { ...packet, asTab: false },
@@ -109,10 +108,10 @@ test('a new gesture cancels the old ID before preparing its own provisional wind
 test('prepares a content snapshot once without changing the transferable packet identity', async () => {
   const { drag, calls, complete } = fixture()
   const snapshot = { rect: [100, 50, 400, 300] as [number, number, number, number] }
-  drag.begin('session:session', packet, [120, 20], snapshot)
+  drag.begin('project:project', packet, [120, 20], snapshot)
   expect(calls[0].args).toEqual({ id: 'drag-1', ...packet, anchor: [120, 20], snapshot })
   complete('preview')
-  expect(await drag.claim('session:session', packet, 'window')).toBe('target')
+  expect(await drag.claim('project:project', packet, 'window')).toBe('target')
   expect(calls.map(({ command }) => command)).toEqual([
     'workspace_drag_prepare',
     'workspace_drag_commit',

@@ -23,11 +23,6 @@ export async function listUiArtifactFiles(dir: string, base: string = dir): Prom
 
 const isHashedFile = (file: string) => file.startsWith('chunks/') || file.startsWith('assets/')
 
-/** Record only files the current build emitted, excluding any chunks retained from its parent. */
-export async function recordCurrentHashedFiles(dir: string, files: string[]): Promise<void> {
-  await fs.writeFile(join(dir, CURRENT_FILES), `${JSON.stringify(files.filter(isHashedFile))}\n`)
-}
-
 async function readRevision(dir: string): Promise<string | null> {
   try {
     const manifest: unknown = JSON.parse(

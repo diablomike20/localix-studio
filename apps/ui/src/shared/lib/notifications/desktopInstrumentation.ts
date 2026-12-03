@@ -27,7 +27,6 @@ const BEST_EFFORT_COMMANDS = new Set([
   'resync_runtime_status',
   'save_file',
   'set_projects',
-  'set_recent_sessions',
   'set_theme',
   'set_title',
   'updater_check',

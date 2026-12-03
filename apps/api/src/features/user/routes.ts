@@ -1,4 +1,3 @@
-import { viewStateAddressSchema, viewStateWriteSchema } from './view-state-contracts'
 import { Hono } from 'hono'
 import { zValidator } from '../../lib/validator'
 import type { AppContext } from '../../app'
@@ -11,12 +10,6 @@ export function createUserRoutes(service: UserRoutesService) {
   const app = new Hono<AppContext>()
 
   const routes = app
-    .get('/state/:kind/:key', zValidator('param', viewStateAddressSchema), async (c) =>
-      c.json(await service.getViewState(c.get('userId'), c.req.valid('param'))),
-    )
-    .put('/state', zValidator('json', viewStateWriteSchema), async (c) =>
-      c.json(await service.writeViewState(c.get('userId'), c.req.valid('json'))),
-    )
     .get('/profile', async (c) => {
       const userId = c.get('userId')
       const profile = await service.getProfile(userId)

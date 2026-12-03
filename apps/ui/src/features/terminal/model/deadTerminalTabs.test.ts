@@ -17,14 +17,14 @@ afterEach(() => {
   useGridStore.setState(original)
 })
 
-function open(id: string, sessionId = 'visible', owned = true): WorkItem {
+function open(id: string, projectId = 'visible', owned = true): WorkItem {
   const grid = useGridStore.getState()
   grid.openItem({
     id: `terminal:${id}`,
     kind: 'terminal',
     title: 'Terminal',
-    scope: sessionId,
-    payload: { terminalId: id, sessionId, owned },
+    scope: projectId,
+    payload: { terminalId: id, projectId, owned },
   })
   return useGridStore.getState().items[`terminal:${id}`]!
 }

@@ -41,7 +41,7 @@ test('tree drops omit illegal parents, refuse recursive moves, and clear cues on
   } as unknown as React.DragEvent
   try {
     await act(async () => root.render(<Harness />))
-    await act(async () => dnd!.beginDrag(event, '/src', '/src/'))
+    await act(async () => dnd!.beginDrag(event, '/src'))
     await act(async () => dnd!.dropTarget('folder', '/src/nested').onDragOver(event))
     expect(host.firstElementChild?.getAttribute('data-over')).toBe('folder')
     await act(async () => dnd!.dropTarget('folder', '/src/nested').onDrop(event))
@@ -50,7 +50,7 @@ test('tree drops omit illegal parents, refuse recursive moves, and clear cues on
     values.set('application/x-localix-tree-path', '/src')
     await act(async () => dnd!.dropTarget('folder', '/src/nested').onDrop(event))
     expect(calls).toHaveLength(1)
-    await act(async () => dnd!.beginDrag(event, '/src', '/src/'))
+    await act(async () => dnd!.beginDrag(event, '/src'))
     await act(async () => dnd!.dropTarget('folder', '/target').onDragOver(event))
     expect(host.firstElementChild?.getAttribute('data-over')).toBe('folder')
     await act(async () => window.dispatchEvent(new Event('blur')))

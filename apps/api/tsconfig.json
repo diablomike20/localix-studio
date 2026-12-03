@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     // MUST NOT exceed tsconfig.build.json. That file emits the production bundle and its own
     // comment says "keep in sync with tsconfig.json" — it was not: this gate sat at ES2023 while
     // the build sat at ES2022, so the fast check that everyone runs ACCEPTED what the slow one

@@ -1,10 +1,9 @@
 import { create } from 'zustand'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 
 // Keyed by the workspace whose strip holds the tab (`previewStore`), so the reveal that names the
 // sub-session which opened it and the strip that holds it agree on one key.
-export const previewHostKey = (sessionId: string, previewId: string) =>
-  JSON.stringify([workspaceOf(sessionId), previewId])
+export const previewHostKey = (projectId: string, previewId: string) =>
+  JSON.stringify([projectId, previewId])
 
 /**
  * Which tabs have a renderer off screen. A tab the person is not looking at is hosted only while an

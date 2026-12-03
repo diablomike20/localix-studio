@@ -6,29 +6,17 @@
  * called before that, for what the host cannot see — its own timers, listeners and sockets.
  */
 export type {
-  MessageBindingTargetKind,
-  MessageBindingDraft,
-  MessageContextBindingDraft,
-  PublishedMessageContext,
-  PublishMessageContext,
   IconComponent,
   MiniAppOwnedContribution,
   RailSectionContribution,
   RailViewletContribution,
-  SessionSurfaceContribution,
-  SessionSurfaceProps,
+  ProjectSurface,
+  ProjectSurfaceContribution,
+  ProjectSurfaceProps,
   WorkItemKindContribution,
   WorkItemSlotContribution,
   WorkItemAgentContext,
-  WorkItemBindingContext,
   WorkItemLike,
-} from './contrib'
-export {
-  LIVE_SNIPPET_CONTENT_MAX,
-  PUBLISHED_MESSAGE_CONTEXT_MAX_BINDINGS,
-  normalizePublishedMessageContext,
-  resourceMessageBindingDraft,
-  snippetMessageBindingDraft,
 } from './contrib'
 export { enqueueMicrotask, type MicrotaskHost } from './microtask'
 export type { SearchDomainContribution, SearchDomainScope } from './search'
@@ -37,15 +25,12 @@ export type {
   UiAnchorCommand,
   UiAnchorFile,
   UiAnchorInspector,
-  UiAnchorModelPicker,
   UiAnchorNode,
   UiAnchorOpenResult,
   UiAnchorOverlay,
   UiAnchorOverlayParam,
   UiAnchorProject,
-  UiAnchorMessage,
   UiAnchorRailSection,
-  UiAnchorSession,
   UiAnchorSettings,
   UiAnchorWorkItem,
   UiAnchorWorkItemFocus,
@@ -80,9 +65,6 @@ export type {
   UiContextualSurfaceDeclaration,
   UiContextualSurfaceInput,
   UiLocationArgs,
-  UiLocationAgentMetadata,
-  UiAgentLocationCatalogSnapshot,
-  UiAgentLocationDescriptor,
   UiLocationContribution,
   UiLocationDescriptor,
   UiLocationEffect,
@@ -96,17 +78,12 @@ export type {
   UiSurfaceKind,
 } from './locations'
 export {
-  UI_AGENT_LOCATION_CATALOG_LIMIT,
-  UI_AGENT_LOCATION_CATALOG_VERSION,
   UI_LOCATION_DEFAULT_ARRAY_MAX,
   UI_LOCATION_DEFAULT_STRING_MAX,
   UI_LOCATION_QUERY_ENTRY_LIMIT,
   buildUiLocationUri,
   isValidUiLocationParamSchema,
-  isValidUiLocationAgentMetadata,
   isValidUiMutationBaseUri,
-  normalizeUiAgentLocationDescriptor,
-  normalizeUiAgentLocationCatalogSnapshot,
   normalizeUiLocationBaseUri,
   parseUiLocationArgs,
 } from './locations'
@@ -145,7 +122,6 @@ export { tonedIcon } from './toned-icon'
 export type { StatusMenuListOptions } from './status-menu'
 export { STATUS_MENU_LIST_LIMIT, statusMenuList } from './status-menu'
 export type { FileIconData, MiniAppUiHost } from './host'
-export type { ToolCardContribution, ToolPresentation } from './tool-cards'
 export type { CommentActionContribution, CommentBatch } from './comment-actions'
 export type { ActionContext, ActionContribution, ActionTarget } from './actions'
 export { ActionSurfaceProvider, useActionSurface } from './action-context'
@@ -194,8 +170,6 @@ export { downloadChartPng, downloadChartSvg } from './chart-export'
 export { ChartView } from './charts/ChartView'
 export {
   bindMiniAppUiComponents,
-  ContextBindingIcon,
-  ContextBindingPreview,
   FileTab,
   Input,
   ProblemLine,
@@ -203,29 +177,17 @@ export {
   Textarea,
 } from './components'
 export type {
-  MiniAppContextBindingIconProps,
-  MiniAppContextBindingPreviewProps,
   MiniAppEditorCompletionItem,
   MiniAppEditorPosition,
   MiniAppEditorRunContext,
   MiniAppFileTabProps,
   MiniAppInputProps,
-  MiniAppNextEditRequest,
   MiniAppStagedTableChanges,
   MiniAppTableGridProps,
   MiniAppTextareaProps,
   MiniAppUiComponents,
   EditorRunContext,
 } from './components'
-export {
-  contextBindingFilePath,
-  contextBindingFileName,
-  contextBindingFileType,
-  contextBindingMediaId,
-  contextBindingImageMimeType,
-  contextBindingPreviewKind,
-} from './binding-presentation'
-export type { ContextBindingPreviewKind } from './binding-presentation'
 export {
   Segmented,
   SegmentedControl,
@@ -244,29 +206,7 @@ export { groupComments, useComments, useScopeComments } from './comments'
 export type { Comment, CommentAnchor } from './comments'
 export { miniAppCommandBus } from './commands'
 export type { MiniAppCommandEvent, MiniAppCommandFrame, MiniAppCommandReply } from './commands'
-export { miniAppResources } from './runtime'
 export { copyText, useCopied } from './interactions'
-export {
-  MESSAGE_BINDING_DRAG_MAX_BYTES,
-  MESSAGE_BINDING_DRAG_VERSION,
-  MESSAGE_BINDING_KIND_MIME_PREFIX,
-  MESSAGE_BINDING_MIME,
-  OS_FILES_DRAG_KIND,
-  clearMessageBindingDragAvailability,
-  composerDropHint,
-  createMessageBindingDraft,
-  messageBindingDraft,
-  messageBindingDragKind,
-  messageBindingToken,
-  promptHasToken,
-  readMessageBindingDrag,
-  setMessageBindingDrag,
-} from './message-binding-drag'
-export type {
-  MessageBindingDragKind,
-  MessageBindingDragOptions,
-  MessageBindingDragPayload,
-} from './message-binding-drag'
 export { setCompactDragImage } from './drag-image'
 export type { StorageReader, StorageWriter } from './storage'
 export { loadJSON, loadString, saveJSON, saveString } from './storage'
@@ -292,36 +232,14 @@ export type * from './runtime'
 export {
   bindMiniAppUiRuntime,
   miniAppClipboard,
-  miniAppComposer,
-  miniAppEditor,
   miniAppExternal,
   miniAppFiles,
-  miniAppNavigation,
   miniAppProjects,
   miniAppRealtime,
-  miniAppSessions,
   miniAppSecrets,
   miniAppTerminal,
   miniAppWorkspace,
 } from './runtime'
-export {
-  useMiniAppEditPredictionEnabled,
-  useMiniAppSessions,
-  useMiniAppTextInputCompletion,
-} from './runtime-hooks'
-export {
-  allSessionActivityVersion,
-  applySessionActivity,
-  clearSessionActivity,
-  getSessionActivity,
-  retainSessionActivity,
-  subscribeAllSessionActivity,
-  subscribeSessionActivity,
-  useSessionActivity,
-} from './session-activity'
-export type { SessionActivity } from './session-activity'
-export { buildSessionChain } from './session-tree'
-export type { SessionTreeNode } from './session-tree'
 export type { VisiblePollingOptions } from './visibility'
 export {
   WorkItemVisibilityProvider,
@@ -336,32 +254,24 @@ export {
 export {
   MINI_APP_UI_BRIDGE_MARKER,
   MINI_APP_UI_BRIDGE_VERSION,
-  SESSION_EVENT_NAME,
   createBridgeRequests,
   errorMessage,
-  eventMessage,
-  forwardableSessionPhase,
   invokeMessage,
   isInvokePayload,
   isMessageFromWindow,
   isMiniAppBridgeMessage,
-  isSessionEventData,
   readyMessage,
   resultMessage,
-  sessionEventMessage,
   themeMessage,
 } from './bridge'
 export type {
   AcquireLocalixApi,
   BridgeRequests,
   MiniAppBridgeErrorPayload,
-  MiniAppBridgeEventPayload,
   MiniAppBridgeInvokePayload,
   MiniAppBridgeMessage,
   MiniAppBridgeMessageType,
-  MiniAppBridgeSessionEventData,
   MiniAppBridgeThemePayload,
-  MiniAppSessionPhase,
   MiniAppUiApi,
   MiniAppUiInvokeOptions,
 } from './bridge'

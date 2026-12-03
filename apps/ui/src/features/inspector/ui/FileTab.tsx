@@ -11,7 +11,7 @@ import { baseName } from '@localixai/mini-app-sdk/ui/utilities'
 import { useActiveEditorSave } from '@/shared/lib/activeEditorBus'
 import { isHtml, isMarkdown } from './fileTabHelpers'
 import {
-  useEditorMessageContext,
+  useActiveEditorContext,
   useFileDiagnostics,
   useFormatOnSaveRunner,
   useTabDirtyMark,
@@ -63,7 +63,7 @@ export function FileTab(props: FileTabProps) {
     <FileEditorEnhancements {...props}>
       {(enhancement) => (
         <SessionFileTab
-          key={`${props.sessionId}\u0000${props.path}`}
+          key={`${props.projectId}\u0000${props.path}`}
           {...props}
           enhancement={enhancement}
         />
@@ -80,15 +80,13 @@ function SessionFileTab({
   endLine,
   endColumn,
   revealAt,
-  sessionId,
+  projectId,
   auxCompletionSource,
-  nextEditContextSource,
   bottomPanel,
   onRun,
   bindRunContext,
   extensions,
   formatText,
-  publishMessageContext,
   enhancement,
 }: SessionFileTabProps) {
   const workItemVisible = useWorkItemVisible()
@@ -97,7 +95,7 @@ function SessionFileTab({
   // group's status shows).
   const workItemFocused = useWorkItemFocused()
   // Caret + scroll persistence across a tab reopen / reload.
-  const viewStateBridge = useEditorViewStateBridge(sessionId, path, line)
+  const viewStateBridge = useEditorViewStateBridge(projectId, path, line)
 
   // Format-on-save runner. Populated below once the
   // LSP `formatSource` + the setting are resolved; `useFileEditor.save()` reads it
@@ -126,17 +124,17 @@ function SessionFileTab({
     previewMarkdown,
     togglePreview,
     save,
-  } = useFileEditor(sessionId, path, formatOnSaveRef)
+  } = useFileEditor(projectId, path, formatOnSaveRef)
 
   useTabDirtyMark(itemId, dirty)
 
   const onEditorFocus = useActiveEditorSave(() => void save())
 
-  const diagnostics = useFileDiagnostics(sessionId, editPath)
+  const diagnostics = useFileDiagnostics(projectId, editPath)
 
   // Language-feature providers (hover/completion/signature/definition/references)
   // wired to the backend LSP over the realtime socket, keyed by the resolved path.
-  const lsp = useFileLsp(sessionId, editPath, nextEditContextSource, flushLspSync)
+  const lsp = useFileLsp(projectId, editPath, flushLspSync)
 
   useFormatOnSaveRunner(formatOnSaveRef, lsp.formatOnSaveEnabled, lsp.formatSource)
 
@@ -145,7 +143,7 @@ function SessionFileTab({
   // Declared before the suggestion inbox so its imperative editor handle is in scope
   // for the ephemeral Apply paths.
   const { symbolPath, docSymbols, setCursorLine, editorApiRef } = useSymbolBreadcrumb(
-    sessionId,
+    projectId,
     editPath,
     baseHash,
     buffer,
@@ -155,7 +153,6 @@ function SessionFileTab({
     useFileTabEditing({
       buffer,
       setBuffer,
-      editPath,
       setCursorLine,
       editorApiRef,
       workItemVisible,
@@ -195,7 +192,7 @@ function SessionFileTab({
   // Review-comment surface (highlighted ranges, add-from-selection/diagnostic, batch
   // send-to-agent / contributed comment actions). See useFileComments.
   const comments = useFileComments({
-    sessionId,
+    projectId,
     editPath,
     path,
     buffer,
@@ -205,20 +202,10 @@ function SessionFileTab({
     diagnostics,
   })
 
-  useEditorMessageContext({
-    publishMessageContext,
-    editPath,
-    path,
-    buffer,
-    dirty,
-    language,
-    caretLine: cursorStatus?.line ?? null,
-    diagnostics,
-    selection,
-  })
+  useActiveEditorContext({ visible: workItemVisible, editPath, language, selection })
 
   const { onLocationNavigate, peekTarget, peekView, onPeekDefinition, openPeekTarget, closePeek } =
-    useFileTabNavigation(sessionId)
+    useFileTabNavigation(projectId)
   const docContentType = useDocumentContentType(path)
 
   if (state.status !== 'ready') {
@@ -299,8 +286,8 @@ function SessionFileTab({
           splitView={splitView}
           onToggleSplit={markdownFile ? toggleSplit : undefined}
           onOpenHtmlPreview={
-            htmlFile && sessionId
-              ? () => openPreviewFromClick(sessionId, editPath || path)
+            htmlFile && projectId
+              ? () => openPreviewFromClick(projectId, editPath || path)
               : undefined
           }
           onSave={() => void save()}
@@ -366,7 +353,7 @@ function SessionFileTab({
         {bottomPanel && !editorHidden && (
           <div className="flex min-h-0 basis-2/5 flex-col">{bottomPanel}</div>
         )}
-        {peekTarget && !editorHidden && sessionId && (
+        {peekTarget && !editorHidden && projectId && (
           <PeekDefinitionPanel
             target={peekTarget}
             view={peekView}
@@ -394,5 +381,5 @@ function SessionFileTab({
     )
   }
 
-  return <FileStaticView sessionId={sessionId} path={path} state={state} line={line} />
+  return <FileStaticView projectId={projectId} path={path} state={state} line={line} />
 }

@@ -43,26 +43,26 @@ export function EditorSettings() {
   )
   const previewTabs = useSyncExternalStore(subscribePreviewTabs, getPreviewTabs, getPreviewTabs)
 
-  // Read the LIVE agentSettings at mutation time (not the render closure) so two
+  // Read the LIVE editorSettings at mutation time (not the render closure) so two
   // quick toggles can't clobber each other: each handler rebuilds the patch from
   // the freshest stored value, then merges its own field.
-  const liveAgent = () => useUserSettings.getState().settings.agentSettings ?? {}
+  const liveAgent = () => useUserSettings.getState().settings.editorSettings ?? {}
 
   // On save — format runs first, then the two pure text cleanups compose on top.
-  const formatOnSave = settings.agentSettings?.editorSave?.formatOnSave ?? true
-  const trimOnSave = settings.agentSettings?.editorSave?.trimTrailingWhitespace ?? false
-  const finalNewlineOnSave = settings.agentSettings?.editorSave?.ensureFinalNewline ?? false
+  const formatOnSave = settings.editorSettings?.editorSave?.formatOnSave ?? true
+  const trimOnSave = settings.editorSettings?.editorSave?.trimTrailingWhitespace ?? false
+  const finalNewlineOnSave = settings.editorSettings?.editorSave?.ensureFinalNewline ?? false
   const setEditorSave = (
-    patch: Partial<NonNullable<typeof settings.agentSettings>['editorSave']>,
+    patch: Partial<NonNullable<typeof settings.editorSettings>['editorSave']>,
   ) => {
     const base = liveAgent()
-    update({ agentSettings: { ...base, editorSave: { ...base.editorSave, ...patch } } })
+    update({ editorSettings: { ...base, editorSave: { ...base.editorSave, ...patch } } })
   }
 
   // Editor overlays — passive visual aids, no model.
-  const gitBlameEnabled = settings.agentSettings?.gitBlame?.enabled ?? true
-  const scrollbarMarkersEnabled = settings.agentSettings?.editorScrollbarMarkers?.enabled ?? true
-  const bracketColorsEnabled = settings.agentSettings?.bracketPairColorization?.enabled ?? true
+  const gitBlameEnabled = settings.editorSettings?.gitBlame?.enabled ?? true
+  const scrollbarMarkersEnabled = settings.editorSettings?.editorScrollbarMarkers?.enabled ?? true
+  const bracketColorsEnabled = settings.editorSettings?.bracketPairColorization?.enabled ?? true
 
   return (
     <SettingsPage title="Editor" description="Set how files open, save, and appear in the editor.">
@@ -141,7 +141,7 @@ export function EditorSettings() {
             onChange={() => {
               const base = liveAgent()
               update({
-                agentSettings: {
+                editorSettings: {
                   ...base,
                   editorScrollbarMarkers: { enabled: !scrollbarMarkersEnabled },
                 },
@@ -156,7 +156,7 @@ export function EditorSettings() {
             onChange={() => {
               const base = liveAgent()
               update({
-                agentSettings: {
+                editorSettings: {
                   ...base,
                   bracketPairColorization: { enabled: !bracketColorsEnabled },
                 },
@@ -192,7 +192,7 @@ export function EditorSettings() {
             checked={gitBlameEnabled}
             onChange={() => {
               const base = liveAgent()
-              update({ agentSettings: { ...base, gitBlame: { enabled: !gitBlameEnabled } } })
+              update({ editorSettings: { ...base, gitBlame: { enabled: !gitBlameEnabled } } })
             }}
             label="Enable inline git blame"
           />

@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { runInNewContext } from 'node:vm'
-import type {
-  MiniAppBridgeEventPayload,
-  MiniAppBridgeMessage,
-  MiniAppUiApi,
-} from '@localixai/mini-app-sdk/ui'
+import type { MiniAppBridgeMessage, MiniAppUiApi } from '@localixai/mini-app-sdk/ui'
 
 import { miniAppUiApiBootstrap } from './miniAppUiApiBootstrap'
 
@@ -181,13 +177,11 @@ describe('host-injected mini app UI API', () => {
     expect(fixture.attributes.has('data-reduce-transparency')).toBe(false)
   })
 
-  test('applies themes, publishes safe events, and exposes persisted-state helpers', async () => {
+  test('applies themes and exposes persisted-state helpers', async () => {
     const fixture = bootstrapFixture()
     const api = fixture.acquire()
     const themes: string[] = []
-    const events: MiniAppBridgeEventPayload[] = []
     api.onTheme((theme) => themes.push(theme.theme))
-    api.onEvent((event) => events.push(event))
 
     fixture.dispatch({
       lx: 'mini-app-ui',
@@ -199,19 +193,12 @@ describe('host-injected mini app UI API', () => {
         reduceTransparency: false,
       },
     })
-    fixture.dispatch({
-      lx: 'mini-app-ui',
-      v: 1,
-      type: 'event',
-      payload: { name: 'session', data: { phase: 'run-completed', sessionId: 's1' } },
-    })
     expect(api.getTheme()).toBe('light')
     expect(fixture.attributes.get('data-theme')).toBe('light')
     expect(fixture.colorScheme()).toBe('light')
     expect(fixture.styles.get('--background')).toBe('#fff')
     expect(fixture.styles.has('color')).toBe(false)
     expect(themes).toEqual(['light'])
-    expect(events).toEqual([{ name: 'session', data: { phase: 'run-completed', sessionId: 's1' } }])
 
     const getState = Promise.resolve(api.getState<{ count: number }>())
     const getRequest = fixture.posted.at(-1)!

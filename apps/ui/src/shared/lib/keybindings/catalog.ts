@@ -22,19 +22,10 @@ export const CATEGORY_META: Record<ShortcutCategory, { label: string }> = {
   navigation: { label: 'Navigation' },
   layout: { label: 'Layout & panels' },
   editor: { label: 'Editor tabs' },
-  search: { label: 'Search' },
-  composer: { label: 'Composer' },
   files: { label: 'File tree' },
 }
 
-export const CATEGORY_ORDER: ShortcutCategory[] = [
-  'navigation',
-  'layout',
-  'editor',
-  'search',
-  'composer',
-  'files',
-]
+export const CATEGORY_ORDER: ShortcutCategory[] = ['navigation', 'layout', 'editor', 'files']
 
 export const SHORTCUT_CATALOG: ShortcutCommand[] = [
   ...NAVIGATION_SHORTCUTS,
@@ -119,71 +110,6 @@ export const SHORTCUT_CATALOG: ShortcutCommand[] = [
     description: 'Reopen the most recently closed file tab.',
     category: 'editor',
     defaultChord: 'mod+shift+t',
-  },
-
-  // Search
-  {
-    id: CMD.findInChat,
-    label: 'Find in conversation',
-    description: 'Open in-conversation find for the current chat.',
-    category: 'search',
-    defaultChord: 'mod+f',
-  },
-
-  // Composer
-  {
-    id: CMD.stopGeneration,
-    label: 'Stop generation',
-    description: 'Stop the running response (after closing any open menu).',
-    category: 'composer',
-    defaultChord: 'escape',
-  },
-  {
-    id: CMD.submitMessageEdit,
-    label: 'Submit message edit',
-    description: 'Save an in-place edit to a sent message.',
-    category: 'composer',
-    defaultChord: 'mod+enter',
-  },
-  {
-    id: CMD.sendMessage,
-    label: 'Send message',
-    description: 'Send the composer message. Built-in — not rebindable.',
-    category: 'composer',
-    defaultChord: 'enter',
-    configurable: false,
-  },
-  {
-    id: CMD.insertNewline,
-    label: 'Insert newline',
-    description: 'Add a line break in the composer. Built-in — not rebindable.',
-    category: 'composer',
-    defaultChord: 'shift+enter',
-    configurable: false,
-  },
-  {
-    id: CMD.acceptSuggestion,
-    label: 'Accept suggestion',
-    description: 'Accept the inline next-step / ghost-text suggestion. Built-in.',
-    category: 'composer',
-    defaultChord: 'tab',
-    configurable: false,
-  },
-  {
-    id: CMD.promptHistoryPrev,
-    label: 'Previous prompt',
-    description: 'Recall the previous prompt from history. Built-in.',
-    category: 'composer',
-    defaultChord: 'arrowup',
-    configurable: false,
-  },
-  {
-    id: CMD.promptHistoryNext,
-    label: 'Next prompt',
-    description: 'Recall the next prompt from history. Built-in.',
-    category: 'composer',
-    defaultChord: 'arrowdown',
-    configurable: false,
   },
 
   // File tree

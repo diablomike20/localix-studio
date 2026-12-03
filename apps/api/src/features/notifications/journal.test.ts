@@ -23,11 +23,11 @@ async function journal(now = () => 1_000_000) {
 
 const fact = (over: Partial<RaiseFact> = {}): RaiseFact => ({
   key: 'hitl:r1',
-  topic: 'hitl.required',
+  topic: 'application.notification',
   category: 'human-input',
   severity: 'warning',
   title: 'Approve deployment',
-  origin: { kind: 'session', sessionId: 'S1', projectId: null },
+  origin: { kind: 'project', projectId: 'P1' },
   ...over,
 })
 
@@ -140,21 +140,46 @@ describe('the notification journal', () => {
       fact({
         actions: [
           {
-            id: 'respond',
-            label: 'Respond',
-            kind: 'navigate',
-            target: { kind: 'session', sessionId: 'S1', projectId: null, focus: 'interaction' },
+            id: 'retry',
+            label: 'Retry',
+            kind: 'invoke',
+            command: 'mini_app_install',
+            requestId: 'r1',
             available: true,
           },
         ],
       }),
     )
     j.record(U, fact({ key: 'condition:x', condition: true }))
-    j.record(U, fact({ key: 'run:1', topic: 'run.completed', severity: 'success', title: 'Done' }))
+    j.record(
+      U,
+      fact({ key: 'run:1', topic: 'terminal.finished', severity: 'success', title: 'Done' }),
+    )
     await j.flush()
     await j.apply(U, [{ id: 'c', op: 'clear' }])
     const keys = (await j.sync(U, 0)).changes.map((c) => ('entry' in c ? c.entry.key : ''))
     expect(keys.sort()).toEqual(['condition:x', 'hitl:r1'])
+  })
+
+  it("forgetting a project removes its rows and keeps the others'", async () => {
+    const j = await journal()
+    j.record(U, fact({ key: 'a', origin: { kind: 'project', projectId: 'P1' } }))
+    j.record(
+      U,
+      fact({
+        key: 'b',
+        origin: { kind: 'resource', projectId: 'P1', resourceKind: 'file', resourceId: 'f' },
+      }),
+    )
+    j.record(U, fact({ key: 'c', origin: { kind: 'project', projectId: 'P2' } }))
+    j.record(U, fact({ key: 'd', origin: { kind: 'application', label: 'Mini apps' } }))
+    await j.flush()
+    expect((await j.sync(U, 0)).changes).toHaveLength(4)
+    j.forgetProject(U, 'P1')
+    await j.flush()
+    const { changes } = await j.sync(U, 0)
+    const live = changes.filter((c) => 'entry' in c).map((c) => ('entry' in c ? c.entry.key : ''))
+    expect(live.sort()).toEqual(['c', 'd'])
   })
 
   it('reads through a position, and scrubs secrets before storing', async () => {
@@ -184,7 +209,7 @@ describe('the notification journal', () => {
     j.subscribe(U, (change) => live.push(change))
     j.record(
       U,
-      fact({ key: 'run:old', topic: 'run.completed', severity: 'success', title: 'Done' }),
+      fact({ key: 'run:old', topic: 'terminal.finished', severity: 'success', title: 'Done' }),
     )
     j.record(U, fact({ key: 'condition:old', condition: true }))
     await j.flush()

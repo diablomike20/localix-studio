@@ -18,8 +18,8 @@ setDefaultTimeout(30_000)
  * THE PATH-CONTAINMENT CONTRACT, ENFORCED.
  *
  * "Is this path inside that root?" is a SECURITY question, and it had FOUR answers —
- * `ext/fs-discovery.ts`, `ext/install-tree.ts`, `plugins/marketplace-source.ts`,
- * `plugins/panels.ts`, plus more copies in trees this file's owner could not edit.
+ * `ext/fs-discovery.ts` and three in features since removed, plus more copies in trees this
+ * file's owner could not edit.
  * Every copy re-derived the same two traps (`..` traversal; the sibling-prefix hole a
  * bare `startsWith(root)` leaves open). Four copies of a security check are four
  * chances to get it subtly wrong.
@@ -29,7 +29,7 @@ setDefaultTimeout(30_000)
  * assertion, right up until one copy is edited and the other is not. Nothing fails,
  * because nothing disagrees YET. The claim to enforce is therefore STRUCTURAL — "the
  * rule is declared in exactly one place" — so this guard reads the source. Same shape,
- * and same reason, as `env-contract.test.ts` and `resource-refs/providers.test.ts`.
+ * and same reason, as `env-contract.test.ts`.
  *
  * WHAT IT LOOKS FOR — the three spellings every hand-rolled copy has used ({@link IDIOMS}):
  *   sep-prefix    `x.startsWith(root + sep)` / `+ '/'` / `+ path.sep`
@@ -79,17 +79,9 @@ const IDIOMS = {
 
 const EXEMPTIONS: Exemptions = {
   // ── Not path containment at all: string-shape sniffs and non-path prefixes ──
-  [exemptionKey('src/features/agent-core/tools/preview/open-preview-detect.ts', 'rel-escape')]: {
+  [exemptionKey('src/features/preview/open-preview-detect.ts', 'rel-escape')]: {
     reason:
       'Sniffs whether an argument string looks like a file path vs a URL. No root, nothing to contain.',
-  },
-  [exemptionKey('src/features/capabilities/cleanup.ts', 'sep-template')]: {
-    reason:
-      'Matches an MCP server’s per-tool rule actions (`mcp:<server>/<tool>`) when the server is removed. It compares rule identifiers only; no filesystem path is resolved or accessed.',
-  },
-  [exemptionKey('src/features/context-fabric/policy.ts', 'sep-template')]: {
-    reason:
-      'Matches an already-RELATIVE path against a user-supplied EXCLUSION PREFIX (`src/secrets`), which is a glob-ish pattern, not a filesystem root — resolving it against a root would change what an empty/odd prefix means. The real root-containment check in this file DOES go through the owner.',
   },
   [exemptionKey('src/features/mini-apps/backend-host-dispatch.ts', 'sep-template')]: {
     reason:

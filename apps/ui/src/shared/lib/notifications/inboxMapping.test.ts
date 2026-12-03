@@ -15,7 +15,7 @@ describe('a recovery action keeps its destination across the journal', () => {
     category: 'system',
     severity: 'error',
     title: 'Sign in to the GitHub MCP server',
-    origin: { kind: 'session', sessionId: 'LX-1', projectId: null },
+    origin: { kind: 'project', projectId: 'LX-1' },
     actions: [
       {
         id: 'sign-in',

@@ -1,12 +1,9 @@
 import { errorMessage } from '../../lib/errors'
 import { importFreshModule } from '../../lib/module-url'
 
-import type { AgentTool } from '@localixai/agent/agents'
 import type {
-  MemoryProvider,
-  MiniAppChannel,
+  AgentTool,
   MiniAppContext,
-  MiniAppHooks,
   MiniAppHostServices,
 } from '@localixai/mini-app-sdk/backend'
 
@@ -15,25 +12,19 @@ import type { MiniAppConfigValues } from './config'
 import { capMiniAppToolDescription, isAcceptableToolName } from './tool-policy'
 import type { MiniAppToolDescriptor } from './contracts'
 import { makeContext } from './native-context'
-import {
-  asBackendSubsystemArray,
-  asChannelArray,
-  asMemoryProvider,
-  asToolArray,
-  type NativeModuleExports,
-} from './native-coerce'
+import { asBackendSubsystemArray, asToolArray, type NativeModuleExports } from './native-coerce'
 import type { BackendSubsystem } from '../ext/subsystem-contrib'
 
 /**
  * Native-mini-app runtime: the dynamic import of a backend entrypoint and the structural shaping of
- * what its `register(ctx)` returns into real AgentTools, hooks, channels and backend subsystems.
+ * what its `register(ctx)` returns into real agent tools and backend subsystems.
  * Importing a module here RUNS its top-level code, so callers only do so for enabled mini apps
  * (the trust gate lives in the loader). The context it receives is built in `native-context.ts`.
  *
  * Native mini apps are TRUSTED LOCAL CODE — imported in-process, not sandboxed. The enable toggle
  * is the security boundary; there is no isolation beyond it by design.
  *
- * The mini-app-facing CONTRACT (`MiniAppContext`, the hook and channel types) is OWNED by
+ * The mini-app-facing CONTRACT (`MiniAppContext`, the tool and backend types) is OWNED by
  * `@localixai/mini-app-sdk/backend`; the host imports it from there.
  */
 
@@ -47,20 +38,14 @@ export async function importNativeModule(
   ctx: MiniAppContext,
 ): Promise<{
   tools: AgentTool[]
-  hooks?: MiniAppHooks
-  channels: MiniAppChannel[]
-  memory?: MemoryProvider
   /** Process-global backend contributions from `register()` (empty unless it returns `backend`). */
   backends: BackendSubsystem[]
 }> {
   const mod = (await importFreshModule(absPath)) as NativeModuleExports
-  if (typeof mod.register !== 'function') return { tools: [], channels: [], backends: [] }
+  if (typeof mod.register !== 'function') return { tools: [], backends: [] }
   const result = await mod.register(ctx)
   return {
     tools: asToolArray(result?.tools),
-    hooks: result?.hooks,
-    channels: asChannelArray(result?.channels),
-    memory: asMemoryProvider(result?.memory),
     backends: asBackendSubsystemArray(result?.backend),
   }
 }
@@ -85,21 +70,15 @@ export async function inspectMiniAppTools(
   tools: MiniAppToolDescriptor[]
   backendSubsystems: string[]
   routeMounts: string[]
-  resourceProviders: string[]
   searchProviders: string[]
-  contextProviders: string[]
   wsCommands: string[]
-  channels: string[]
   error?: string
 }> {
   const descriptors = new Map<string, MiniAppToolDescriptor>()
   const backendSubsystems: string[] = []
   const routeMounts: string[] = []
-  const resourceProviders: string[] = []
   const searchProviders: string[] = []
-  const contextProviders: string[] = []
   const wsCommands: string[] = []
-  const channelNames: string[] = []
   let error: string | undefined
   // `register(ctx)` is expected to return invariant definitions, but it is ordinary
   // trusted mini app code and can still derive metadata from userId/cwd. Inspect with
@@ -120,8 +99,7 @@ export async function inspectMiniAppTools(
   )
   for (const entry of miniApp.backendEntries) {
     try {
-      const { tools, backends, channels } = await importNativeModule(entry, ctx)
-      channelNames.push(...channels.map((channel) => channel.name))
+      const { tools, backends } = await importNativeModule(entry, ctx)
       for (const tool of tools) {
         if (!isAcceptableToolName(tool.name) || descriptors.has(tool.name)) continue
         descriptors.set(tool.name, {
@@ -133,11 +111,7 @@ export async function inspectMiniAppTools(
       for (const backend of backends) {
         backendSubsystems.push(backend.id)
         if (backend.routeMount) routeMounts.push(backend.routeMount.path)
-        if (backend.resourceProvider) resourceProviders.push(backend.resourceProvider.provider)
         if (backend.searchProvider) searchProviders.push(backend.searchProvider.id)
-        for (const contribution of backend.contextProviders ?? []) {
-          contextProviders.push(contribution.provider.id)
-        }
         for (const contribution of backend.wsFrames ?? []) {
           wsCommands.push(contribution.subscribeCommand, contribution.unsubscribeCommand)
         }
@@ -154,11 +128,8 @@ export async function inspectMiniAppTools(
     tools: [...descriptors.values()],
     backendSubsystems: [...new Set(backendSubsystems)],
     routeMounts: [...new Set(routeMounts)],
-    resourceProviders: [...new Set(resourceProviders)],
     searchProviders: [...new Set(searchProviders)],
-    contextProviders: [...new Set(contextProviders)],
     wsCommands: [...new Set(wsCommands)],
-    channels: [...new Set(channelNames)],
     error,
   }
 }

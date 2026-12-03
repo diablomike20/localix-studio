@@ -22,62 +22,39 @@ function capture() {
 
 describe('inspector request channel', () => {
   test('no-ops (no throw) when no handler is registered', () => {
-    expect(() => inspector.openFile({ sessionId: 's1', path: 'a.ts' })).not.toThrow()
+    expect(() => inspector.openFile({ projectId: 's1', path: 'a.ts' })).not.toThrow()
   })
 
   test('each opener forwards the correctly-shaped request, naming its chat', () => {
     const calls = capture()
-    inspector.openFile({ sessionId: 's1', path: 'src/a.ts' })
-    inspector.openMediaFile({ sessionId: 's1', mediaId: 'm1', name: 'a.pdf' })
-    inspector.openDiff({ sessionId: 's1', path: 'b.ts', diff: '@@', title: 'B' })
-    inspector.openPreview({ url: 'http://x', version: 3, sessionId: 's1' })
-    inspector.showLiveFileChange({
-      sessionId: 's1',
-      toolCallId: 'tc1',
-      path: 'c.ts',
-      title: 'c.ts',
-      code: 'x',
-      mode: 'write',
-      startedAt: 12,
-    })
-    inspector.clearLiveFileChange('tc1')
-    inspector.openStats()
+    inspector.openFile({ projectId: 's1', path: 'src/a.ts' })
+    inspector.openMediaFile({ projectId: 's1', mediaId: 'm1', name: 'a.pdf' })
+    inspector.openDiff({ projectId: 's1', path: 'b.ts', diff: '@@', title: 'B' })
+    inspector.openPreview({ url: 'http://x', version: 3, projectId: 's1' })
+    inspector.openSettings()
     inspector.openWorkItem({ workKind: 'board', id: 'board', title: 'Board', scope: 's1' })
     inspector.openGlobalSearch('s1', 'needle')
     expect(calls).toEqual([
-      { kind: 'file', sessionId: 's1', path: 'src/a.ts' },
-      { kind: 'media-file', sessionId: 's1', mediaId: 'm1', name: 'a.pdf' },
-      { kind: 'diff', sessionId: 's1', path: 'b.ts', diff: '@@', title: 'B' },
-      { kind: 'preview', url: 'http://x', version: 3, sessionId: 's1' },
-      {
-        kind: 'live-file-change',
-        change: {
-          sessionId: 's1',
-          toolCallId: 'tc1',
-          path: 'c.ts',
-          title: 'c.ts',
-          code: 'x',
-          mode: 'write',
-          startedAt: 12,
-        },
-      },
-      { kind: 'clear-live-file-change', toolCallId: 'tc1' },
-      { kind: 'stats' },
+      { kind: 'file', projectId: 's1', path: 'src/a.ts' },
+      { kind: 'media-file', projectId: 's1', mediaId: 'm1', name: 'a.pdf' },
+      { kind: 'diff', projectId: 's1', path: 'b.ts', diff: '@@', title: 'B' },
+      { kind: 'preview', url: 'http://x', version: 3, projectId: 's1' },
+      { kind: 'settings' },
       { kind: 'work-item', workKind: 'board', id: 'board', title: 'Board', scope: 's1' },
-      { kind: 'global-search', sessionId: 's1', query: 'needle' },
+      { kind: 'global-search', projectId: 's1', query: 'needle' },
     ])
   })
 
   test('openFile carries an optional 1-indexed line', () => {
     const calls = capture()
-    inspector.openFile({ sessionId: 's1', path: 'src/a.ts', line: 42 })
-    expect(calls[0]).toEqual({ kind: 'file', sessionId: 's1', path: 'src/a.ts', line: 42 })
+    inspector.openFile({ projectId: 's1', path: 'src/a.ts', line: 42 })
+    expect(calls[0]).toEqual({ kind: 'file', projectId: 's1', path: 'src/a.ts', line: 42 })
   })
 
   test('openFile forwards an exact range (start column + end position)', () => {
     const calls = capture()
     inspector.openFile({
-      sessionId: 's1',
+      projectId: 's1',
       path: 'src/a.ts',
       line: 42,
       column: 4,
@@ -86,7 +63,7 @@ describe('inspector request channel', () => {
     })
     expect(calls[0]).toEqual({
       kind: 'file',
-      sessionId: 's1',
+      projectId: 's1',
       path: 'src/a.ts',
       line: 42,
       column: 4,
@@ -126,17 +103,17 @@ describe('inspector request channel', () => {
     inspector.openTerminal('sess-1')
     inspector.openTerminal('sess-2', { command: 'htop', title: 'Top' })
     expect(calls).toEqual([
-      { kind: 'terminal', sessionId: 'sess-1' },
-      { kind: 'terminal', sessionId: 'sess-2', command: 'htop', title: 'Top' },
+      { kind: 'terminal', projectId: 'sess-1' },
+      { kind: 'terminal', projectId: 'sess-2', command: 'htop', title: 'Top' },
     ])
   })
 
   test('unsubscribe stops delivery', () => {
     const calls = capture()
-    inspector.openFile({ sessionId: 's1', path: 'one' })
+    inspector.openFile({ projectId: 's1', path: 'one' })
     cleanup?.()
     cleanup = null
-    inspector.openFile({ sessionId: 's1', path: 'two' })
+    inspector.openFile({ projectId: 's1', path: 'two' })
     expect(calls.map((c) => (c as { path: string }).path)).toEqual(['one'])
   })
 
@@ -149,24 +126,24 @@ describe('inspector request channel', () => {
 
     test('a closed inspector swallows a normal reveal (never pops the panel open)', () => {
       const calls = captureWithOpen(false)
-      autoReveal({ kind: 'stats' })
-      autoReveal({ kind: 'file', sessionId: 's1', path: 'a.ts' })
+      autoReveal({ kind: 'settings' })
+      autoReveal({ kind: 'file', projectId: 's1', path: 'a.ts' })
       expect(calls).toEqual([])
     })
 
     test('an open inspector forwards a normal reveal', () => {
       const calls = captureWithOpen(true)
-      autoReveal({ kind: 'stats' })
-      expect(calls).toEqual([{ kind: 'stats' }])
+      autoReveal({ kind: 'settings' })
+      expect(calls).toEqual([{ kind: 'settings' }])
     })
 
     test('an important reveal lands even into a closed inspector', () => {
       const calls = captureWithOpen(false)
       autoReveal(
-        { kind: 'preview', url: 'http://x', version: 1, sessionId: 's1' },
+        { kind: 'preview', url: 'http://x', version: 1, projectId: 's1' },
         { important: true },
       )
-      expect(calls).toEqual([{ kind: 'preview', url: 'http://x', version: 1, sessionId: 's1' }])
+      expect(calls).toEqual([{ kind: 'preview', url: 'http://x', version: 1, projectId: 's1' }])
     })
   })
 
@@ -177,7 +154,7 @@ describe('inspector request channel', () => {
     cleanup = registerInspectorHandler((r) => second.push(r)) // replaces first
 
     unsubFirst() // stale: handler is now `second`, so this must be a no-op
-    inspector.openFile({ sessionId: 's1', path: 'x' })
+    inspector.openFile({ projectId: 's1', path: 'x' })
     expect(second).toHaveLength(1) // newer handler still active
     expect(first).toHaveLength(0)
   })

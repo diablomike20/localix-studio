@@ -1,4 +1,4 @@
-import type { NotificationOrigin, SessionCoordinates } from './types'
+import type { NotificationOrigin } from './types'
 
 function decoded(value: string | undefined): string | undefined {
   if (!value) return undefined
@@ -12,26 +12,20 @@ function decoded(value: string | undefined): string | undefined {
 /** Parse the React Router pathname into typed event provenance. */
 export function routeEventOrigin(pathname: string): NotificationOrigin {
   const parts = pathname.split('/').filter(Boolean)
-  // `/project/:projectId/:sessionId`.
-  const sessionId = decoded(parts[0] === 'project' ? parts[2] : undefined)
-  if (!sessionId) return { kind: 'application' }
-  return {
-    kind: 'session',
-    sessionId,
-    projectId: parts[0] === 'project' ? (decoded(parts[1]) ?? null) : null,
-  }
+  // `/project/:projectId`.
+  const projectId = decoded(parts[0] === 'project' ? parts[1] : undefined)
+  return projectId ? { kind: 'project', projectId } : { kind: 'application' }
 }
 
-export function originSession(origin: NotificationOrigin): SessionCoordinates | null {
-  return origin.kind === 'application'
-    ? null
-    : { sessionId: origin.sessionId, projectId: origin.projectId }
+/** The project an event is about, if any. */
+export function originProject(origin: NotificationOrigin): string | null {
+  return origin.kind === 'application' ? null : origin.projectId
 }
 
 export function sameOrigin(left: NotificationOrigin, right: NotificationOrigin): boolean {
   if (left.kind !== right.kind) return false
   if (left.kind === 'application' || right.kind === 'application') return true
-  if (left.sessionId !== right.sessionId || left.projectId !== right.projectId) return false
+  if (left.projectId !== right.projectId) return false
   return left.kind !== 'resource' || right.kind !== 'resource'
     ? true
     : left.resourceKind === right.resourceKind && left.resourceId === right.resourceId

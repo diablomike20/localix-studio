@@ -17,7 +17,7 @@ import { FilterMenu, type FilterFacet, type FilterOption } from '../FilterMenu'
 import { CATEGORY_ICON, CATEGORY_LABEL, SEVERITY_LABEL } from './eventPresentation'
 
 /** What the person narrows the journal by; the session the route shows is added by the centre. */
-export type JournalFilters = Omit<EventFilters, 'currentSessionId'>
+export type JournalFilters = Omit<EventFilters, 'currentProjectId'>
 
 export const DEFAULT_JOURNAL_FILTERS: JournalFilters = {
   scope: 'all',
@@ -76,7 +76,7 @@ export function EventFilterBar({
   onChange,
   actionCount,
   unread,
-  currentSessionId,
+  currentProjectId,
   shown,
   total,
 }: {
@@ -84,7 +84,7 @@ export function EventFilterBar({
   onChange: (next: Partial<JournalFilters>) => void
   actionCount: number
   unread: number
-  currentSessionId: string | null
+  currentProjectId: string | null
   shown: number
   total: number
 }) {
@@ -101,9 +101,9 @@ export function EventFilterBar({
         <ScopeButton active={scope === 'unread'} onClick={() => onChange({ scope: 'unread' })}>
           Unread {unread > 0 && <Count value={unread} />}
         </ScopeButton>
-        {currentSessionId && (
-          <ScopeButton active={scope === 'session'} onClick={() => onChange({ scope: 'session' })}>
-            This session
+        {currentProjectId && (
+          <ScopeButton active={scope === 'project'} onClick={() => onChange({ scope: 'project' })}>
+            This project
           </ScopeButton>
         )}
         {/* Only a narrowed list needs a count of its own; the header already states the total. */}

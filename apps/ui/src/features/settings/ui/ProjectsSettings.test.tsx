@@ -11,7 +11,6 @@ const project: Project = {
   userId: 'user-1',
   name: 'Localix',
   workingDir: '/workspace/localix',
-  settings: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   isDefault: false,
@@ -35,7 +34,6 @@ describe('project settings presentation', () => {
     expect(html).not.toContain('Saving…')
     expect(html).not.toContain('Deleting…')
     expect(html).toContain('aria-label="Display name"')
-    expect(html).toContain('aria-label="Custom system prompt"')
   })
 
   test('reports a failed blur save in the form instead of silently discarding it', async () => {
@@ -52,9 +50,7 @@ describe('project settings presentation', () => {
     })
 
     await act(async () => {
-      container
-        .querySelector('textarea')
-        ?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      container.querySelector('input')?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
       await settle()
     })
 
@@ -87,10 +83,9 @@ describe('project settings presentation', () => {
     })
 
     await act(async () => {
-      container.querySelector('input')?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-      container
-        .querySelector('textarea')
-        ?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      const input = container.querySelector('input')
+      input?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      input?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
       await Promise.resolve()
     })
     expect(update).toHaveBeenCalledTimes(1)
@@ -119,27 +114,17 @@ describe('project settings presentation', () => {
     await act(async () => {
       root.render(<ProjectSettingsForm project={project} />)
     })
-    const renamed = {
-      ...project,
-      name: 'Renamed',
-      settings: { customSystemPrompt: 'Be brief' },
-    } as Project
+    const renamed: Project = { ...project, name: 'Renamed' }
     await act(async () => {
       root.render(<ProjectSettingsForm project={renamed} />)
     })
     expect(container.querySelector('input')?.value).toBe('Renamed')
-    expect(container.querySelector('textarea')?.value).toBe('Be brief')
 
     await act(async () => {
-      container
-        .querySelector('textarea')
-        ?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      container.querySelector('input')?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
       await settle()
     })
-    expect(update.mock.calls[0]?.[1]).toMatchObject({
-      name: 'Renamed',
-      settingsPatch: { customSystemPrompt: 'Be brief' },
-    })
+    expect(update.mock.calls[0]?.[1]).toEqual({ name: 'Renamed' })
     await act(async () => root.unmount())
     update.mockRestore()
   })

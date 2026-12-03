@@ -3,19 +3,19 @@ import { openFileInGrid } from '@/shared/lib/recentFiles'
 import { usePeekDefinition, type PeekTarget } from './usePeekDefinition'
 
 /** Go-to-definition / cross-reference navigation plus the inline Peek Definition panel. */
-export function useFileTabNavigation(sessionId: string) {
+export function useFileTabNavigation(projectId: string) {
   // Editor go-to-definition / cross-reference navigation (distinct from comments).
   const onLocationNavigate = useCallback(
     (loc: { file: string; line: number; column?: number }) => {
-      if (!sessionId) return
+      if (!projectId) return
       openFileInGrid({
-        sessionId,
+        projectId,
         path: loc.file,
         line: loc.line + 1,
         ...(loc.column !== undefined ? { column: loc.column } : {}),
       })
     },
-    [sessionId],
+    [projectId],
   )
 
   // Peek Definition (Alt+F12): preview the definition inline in a docked panel
@@ -24,7 +24,7 @@ export function useFileTabNavigation(sessionId: string) {
   // The read lives here rather than in the panel: the panel unmounts when the peek
   // closes, and a problem owner that unmounts can never settle its row.
   const [peekTarget, setPeekTarget] = useState<PeekTarget | null>(null)
-  const peekView = usePeekDefinition(sessionId, peekTarget)
+  const peekView = usePeekDefinition(projectId, peekTarget)
   const onPeekDefinition = useCallback((loc: PeekTarget) => setPeekTarget(loc), [])
   const openPeekTarget = useCallback(
     (loc: PeekTarget) => {

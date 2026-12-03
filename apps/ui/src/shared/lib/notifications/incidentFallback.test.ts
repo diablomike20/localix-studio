@@ -17,7 +17,7 @@ const failure = {
   traceId: 'q1',
   summary: 'interact failed',
   title: 'Could not send your answer',
-  origin: { kind: 'session' as const, sessionId: 'LOCALIX-18', projectId: null },
+  origin: { kind: 'project' as const, projectId: 'LOCALIX-18' },
   ts: 1_000,
 }
 
@@ -56,9 +56,9 @@ describe('unreported incident fallback', () => {
     scheduleUnreportedFailure({ ...failure, traceId: 'd1', ts: 1_000 }, 0)
     scheduleUnreportedFailure({ ...failure, traceId: 'd2', ts: 1_050 }, 0)
     scheduleUnreportedFailure({ ...failure, traceId: 'd3', ts: 1_100 }, 0)
-    // Another session's failure, and one of this session's long before, are different facts.
+    // Another project's failure, and one of this project's long before, are different facts.
     scheduleUnreportedFailure(
-      { ...failure, traceId: 'other', origin: { ...failure.origin, sessionId: 'LOCALIX-2' } },
+      { ...failure, traceId: 'other', origin: { ...failure.origin, projectId: 'LOCALIX-2' } },
       0,
     )
     scheduleUnreportedFailure({ ...failure, traceId: 'earlier', ts: 1_000 - 60_000 }, 0)

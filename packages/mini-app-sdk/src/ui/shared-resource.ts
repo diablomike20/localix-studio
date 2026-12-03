@@ -34,7 +34,7 @@ export interface SharedResource<T> {
    *
    * `undefined` means "not loaded yet" — distinct from a loaded-but-empty value, so a caller can
    * tell "still asking" from "you have none". A `null`/empty key fetches nothing and stays
-   * `undefined`: a session-scoped resource with no session has nothing to address.
+   * `undefined`: a project-scoped resource with no project has nothing to address.
    */
   use(key: string | null | undefined): T | undefined
   /** Re-read a key after something known to have changed it. A change during an in-flight read causes one fresh follow-up. */
@@ -59,7 +59,7 @@ export interface SharedResourceOptions {
    *
    * Only registered readers, including an initial read in flight, are re-read. A key nobody has asked for has no value to correct, and
    * fetching it because something changed would turn an invalidation into a request per mini app
-   * per session.
+   * per project.
    */
   topic?: ResourceTopic
 }
@@ -67,9 +67,9 @@ export interface SharedResourceOptions {
 /**
  * The key an app-global resource is stored under.
  *
- * Most mini app data is not session-scoped — a machine has one set of saved connections whichever
- * chat is on screen. Such a resource still needs A key, and every mini app inventing its own string
- * for "the only one" is noise. Session-scoped resources pass the session id instead.
+ * Most mini app data is not project-scoped — a machine has one set of saved connections whichever
+ * project is open. Such a resource still needs A key, and every mini app inventing its own string
+ * for "the only one" is noise. Project-scoped resources pass the project id instead.
  */
 export const GLOBAL_RESOURCE_KEY = 'global'
 
@@ -164,7 +164,7 @@ export function createSharedResource<T>(
  * optimistic flip — that still has to hear about a change made elsewhere. It is the same protocol,
  * so such a surface and the status item beside it cannot disagree about when to look again.
  *
- * `key` narrows it to one session or scope; leave it out to hear every invalidation of the topic.
+ * `key` narrows it to one project or scope; leave it out to hear every invalidation of the topic.
  */
 export function useResourceTopic(
   topic: ResourceTopic,

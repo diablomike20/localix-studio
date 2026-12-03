@@ -18,7 +18,7 @@ afterAll(() => teardown())
 beforeEach(() => {
   resetNotificationsForTests()
   resetEventTrace()
-  setActiveEventRoute('/project/PRJ-1/LOCALIX-18')
+  setActiveEventRoute('/project/PRJ-1')
 })
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -50,13 +50,13 @@ describe('global application failure capture', () => {
     }
   })
 
-  it('recovers session provenance only from a causal failed operation', async () => {
+  it('recovers project provenance only from a causal failed operation', async () => {
     addEventTraceStep({
       traceId: 'request-7',
       phase: 'failed',
       kind: 'api.request',
       summary: 'Save failed',
-      origin: { kind: 'session', sessionId: 'LOCALIX-7', projectId: 'PRJ-2' },
+      origin: { kind: 'project', projectId: 'PRJ-2' },
     })
 
     captureApplicationFailure(new Error('Save continuation failed'), {
@@ -66,8 +66,7 @@ describe('global application failure capture', () => {
     await flush()
 
     expect(useNotificationsStore.getState().entries[0]?.origin).toEqual({
-      kind: 'session',
-      sessionId: 'LOCALIX-7',
+      kind: 'project',
       projectId: 'PRJ-2',
     })
   })
@@ -160,7 +159,7 @@ describe('global application failure capture', () => {
       traceId: 'h7',
       summary: 'GET sessions failed',
       title: 'Could not load the conversation',
-      origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: null },
+      origin: { kind: 'project', projectId: 'LOCALIX-18' },
       ts: Date.now(),
     })
     await flush()
@@ -168,7 +167,7 @@ describe('global application failure capture', () => {
     expect(useNotificationsStore.getState().entries[0]).toMatchObject({
       title: 'Could not load the conversation',
       message: undefined,
-      origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: null },
+      origin: { kind: 'project', projectId: 'LOCALIX-18' },
     })
   })
 })

@@ -1,7 +1,7 @@
 /**
  * Dismissable — the ONE "show this once, remember they dismissed it" primitive.
  *
- * A first-use hint (an editor tip, a composer tip) should teach a feature IN the
+ * A first-use hint (an editor tip, a board's gestures) should teach a feature IN the
  * context where it applies, then never nag again. Every such surface shares this
  * store instead of inventing its own flag: `useDismissable(key)` gives the live
  * dismissed state + a `dismiss()` that persists it.
@@ -19,9 +19,6 @@ const PREFIX = 'localix.dismissed.'
 
 /** Known hint keys — kept here so the surfaces can't drift apart or collide. */
 export const HINT = {
-  /** Editor: select code + ⌘K ⌘I to rewrite it with AI (keyboard-only, easy to miss). */
-  /** Composer: AI drafts your next message as ghost text. */
-  composerSuggest: 'hint.composer-suggest',
   /** Boards: how scroll, pinch and drag move the camera. One key for every board — one scheme. */
   canvasGestures: 'hint.canvas-gestures',
 } as const

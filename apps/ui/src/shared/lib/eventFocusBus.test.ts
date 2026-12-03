@@ -7,8 +7,7 @@ describe('event focus handoff', () => {
   it('retains a typed resource request until its owner consumes it', () => {
     requestEventFocus({
       kind: 'resource',
-      sessionId: 'LOCALIX-18',
-      projectId: null,
+      projectId: 'project-18',
       resourceKind: 'tool',
       resourceId: 'call-1',
     })
@@ -16,7 +15,7 @@ describe('event focus handoff', () => {
     expect(useEventFocusStore.getState().active).toBe(pending)
     expect(pending).toMatchObject({
       token: 1,
-      sessionId: 'LOCALIX-18',
+      projectId: 'project-18',
       resourceKind: 'tool',
       resourceId: 'call-1',
     })
@@ -32,7 +31,7 @@ describe('event focus handoff', () => {
 
   it('ignores origins that have no addressable resource', () => {
     requestEventFocus({ kind: 'application' })
-    requestEventFocus({ kind: 'session', sessionId: 'LOCALIX-18', projectId: null })
+    requestEventFocus({ kind: 'project', projectId: 'project-18' })
     expect(useEventFocusStore.getState().pending).toBeNull()
   })
 })

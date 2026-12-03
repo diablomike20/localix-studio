@@ -4,9 +4,6 @@ import { registerDom } from '@localixai/kit/testing/dom'
 import { usePreviewStore } from '../model/previewStore'
 import { useBrowserHistory } from '../model/browserHistory'
 import { BrowserWorkspace } from './BrowserWorkspace'
-import { usePersonActions } from '../model/personActions'
-import { liveTabMessageContext } from '@/entities/workspace-grid/model/liveTabMessageContext'
-import { tabIdInScope } from '@/entities/workspace-grid/model'
 
 let teardown: () => Promise<void>
 beforeAll(() => {
@@ -22,14 +19,14 @@ describe('BrowserWorkspace tabs', () => {
     const { createRoot } = await import('react-dom/client')
     const previous = usePreviewStore.getState()
     const oldVisits = useBrowserHistory.getState().visits
-    usePreviewStore.setState({ previewBySession: {}, previewTabsBySession: {} })
+    usePreviewStore.setState({ previewByProject: {}, previewTabsByProject: {} })
     useBrowserHistory.setState({
       visits: [{ url: 'https://example.com/', title: 'Example', visitedAt: Date.now() }],
     })
     const container = document.createElement('div')
     const root = createRoot(container)
     try {
-      await act(async () => root.render(<BrowserWorkspace sessionId="session-1" active={false} />))
+      await act(async () => root.render(<BrowserWorkspace projectId="session-1" active={false} />))
       // With no tab open the strip still offers history, and the new tab lists recent pages.
       expect(container.querySelector('section h2')?.textContent).toBe('Recently visited')
       expect(container.querySelector('section')?.textContent).toContain('Example')
@@ -40,7 +37,7 @@ describe('BrowserWorkspace tabs', () => {
       })
       expect(container.querySelector('[role="tab"]')?.textContent).toContain('History')
       // The History tab opened in THIS chat's Browser, nowhere else.
-      expect(Object.keys(usePreviewStore.getState().previewTabsBySession)).toEqual(['session-1'])
+      expect(Object.keys(usePreviewStore.getState().previewTabsByProject)).toEqual(['session-1'])
       expect(container.querySelector('[aria-label="Search browser history"]')).not.toBeNull()
       // The day is said once above its pages; each page reads as its title over its address.
       expect(container.querySelector('section h2')?.textContent).toBe('Today')
@@ -62,8 +59,8 @@ describe('BrowserWorkspace tabs', () => {
     } finally {
       await act(async () => root.unmount())
       usePreviewStore.setState({
-        previewBySession: previous.previewBySession,
-        previewTabsBySession: previous.previewTabsBySession,
+        previewByProject: previous.previewByProject,
+        previewTabsByProject: previous.previewTabsByProject,
       })
       useBrowserHistory.setState({ visits: oldVisits })
     }
@@ -98,14 +95,14 @@ describe('BrowserWorkspace tabs', () => {
       version: 1,
     }
     usePreviewStore.setState({
-      previewBySession: { 'session-1': staging, 'session-2': foreign },
-      previewTabsBySession: { 'session-1': [staging, docs], 'session-2': [foreign] },
+      previewByProject: { 'session-1': staging, 'session-2': foreign },
+      previewTabsByProject: { 'session-1': [staging, docs], 'session-2': [foreign] },
     })
 
     const container = document.createElement('div')
     const root = createRoot(container)
     try {
-      await act(async () => root.render(<BrowserWorkspace sessionId="session-1" active={false} />))
+      await act(async () => root.render(<BrowserWorkspace projectId="session-1" active={false} />))
 
       const tablist = container.querySelector<HTMLElement>('[role="tablist"]')
       expect(tablist?.getAttribute('aria-label')).toBe('Browser tabs')
@@ -117,10 +114,10 @@ describe('BrowserWorkspace tabs', () => {
       await act(async () => {
         tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
       })
-      expect(usePreviewStore.getState().previewBySession['session-1']?.previewId).toBe(
+      expect(usePreviewStore.getState().previewByProject['session-1']?.previewId).toBe(
         docs.previewId,
       )
-      expect(usePreviewStore.getState().previewBySession['session-2']).toEqual(foreign)
+      expect(usePreviewStore.getState().previewByProject['session-2']).toEqual(foreign)
       expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(
         'Docs',
       )
@@ -136,64 +133,21 @@ describe('BrowserWorkspace tabs', () => {
           .querySelector<HTMLButtonElement>('button[aria-label="Close Docs"]')
           ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       })
-      expect(usePreviewStore.getState().previewTabsBySession['session-1']).toEqual([staging])
-      expect(usePreviewStore.getState().previewBySession['session-1']).toEqual(staging)
-      expect(usePreviewStore.getState().previewTabsBySession['session-2']).toEqual([foreign])
+      expect(usePreviewStore.getState().previewTabsByProject['session-1']).toEqual([staging])
+      expect(usePreviewStore.getState().previewByProject['session-1']).toEqual(staging)
+      expect(usePreviewStore.getState().previewTabsByProject['session-2']).toEqual([foreign])
       expect(container.querySelector('[role="tablist"]')).not.toBeNull()
     } finally {
       await act(async () => root.unmount())
       usePreviewStore.setState({
-        previewBySession: previous.previewBySession,
-        previewTabsBySession: previous.previewTabsBySession,
+        previewByProject: previous.previewByProject,
+        previewTabsByProject: previous.previewTabsByProject,
       })
       if (originalScrollIntoView) {
         Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', originalScrollIntoView)
       } else {
         delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
       }
-    }
-  })
-})
-
-describe('BrowserWorkspace roster for the agent', () => {
-  test('tells the agent a tab it opened was closed by the person', async () => {
-    const { createRoot } = await import('react-dom/client')
-    const previous = usePreviewStore.getState()
-    const page = {
-      previewId: 'tab-a',
-      url: 'https://example.com/a',
-      title: 'Example',
-      version: 0,
-      originSessionId: 'session-1',
-      nativePage: true,
-    }
-    usePersonActions.setState({ bySession: {} })
-    usePreviewStore.setState({
-      previewBySession: { 'session-1': page },
-      previewTabsBySession: { 'session-1': [page] },
-    })
-    const container = document.createElement('div')
-    const root = createRoot(container)
-    try {
-      await act(async () => root.render(<BrowserWorkspace sessionId="session-1" active={false} />))
-      await act(async () => {
-        container
-          .querySelector<HTMLButtonElement>('button[aria-label="Close Example"]')
-          ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      })
-      const published = JSON.stringify(
-        liveTabMessageContext(tabIdInScope('preview', 'preview', 'session-1')),
-      )
-      expect(published).toContain(
-        'The person closed tab tab-a (Example, https://example.com/a), which you opened.',
-      )
-    } finally {
-      await act(async () => root.unmount())
-      usePreviewStore.setState({
-        previewBySession: previous.previewBySession,
-        previewTabsBySession: previous.previewTabsBySession,
-      })
-      usePersonActions.setState({ bySession: {} })
     }
   })
 })
@@ -224,15 +178,15 @@ describe('BrowserWorkspace — a framed page leaving for a sign-in provider', ()
       })) as unknown as typeof globalThis.fetch)
     const page = { previewId: 'tab-app', url: 'http://localhost:3000/', version: 1 }
     usePreviewStore.setState({
-      previewBySession: { 'session-1': page },
-      previewTabsBySession: { 'session-1': [page] },
+      previewByProject: { 'session-1': page },
+      previewTabsByProject: { 'session-1': [page] },
     })
     const container = document.createElement('div')
     document.body.append(container)
     const root = createRoot(container)
     const stop = startPreviewFrameNavigation()
     try {
-      await act(async () => root.render(<BrowserWorkspace sessionId="session-1" />))
+      await act(async () => root.render(<BrowserWorkspace projectId="session-1" />))
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
@@ -245,7 +199,7 @@ describe('BrowserWorkspace — a framed page leaving for a sign-in provider', ()
       await act(async () => {
         for (const callback of callbacks) callback({ payload: { url: signIn } })
       })
-      const tabs = usePreviewStore.getState().previewTabsBySession['session-1']
+      const tabs = usePreviewStore.getState().previewTabsByProject['session-1']
       expect(tabs).toHaveLength(1)
       expect(tabs?.[0]).toMatchObject({ previewId: 'tab-app', url: signIn, nativePage: true })
     } finally {
@@ -256,8 +210,8 @@ describe('BrowserWorkspace — a framed page leaving for a sign-in provider', ()
       if (previousTauri) Object.defineProperty(window, '__TAURI__', previousTauri)
       else delete (window as { __TAURI__?: unknown }).__TAURI__
       usePreviewStore.setState({
-        previewBySession: previous.previewBySession,
-        previewTabsBySession: previous.previewTabsBySession,
+        previewByProject: previous.previewByProject,
+        previewTabsByProject: previous.previewTabsByProject,
       })
     }
   })

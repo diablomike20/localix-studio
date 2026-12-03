@@ -8,8 +8,6 @@ export interface StoreTarget {
   shelf?: string
   ref?: { kind: string; id: string }
   addSource?: { kind: string; input: string }
-  /** Open on the recommendations for the work, ranked. */
-  recommended?: boolean
 }
 
 /** Open the Store in its tab, or focus it, at `target` — it belongs to no chat. */

@@ -8,6 +8,6 @@ import { originOf } from '@/shared/lib/url'
  * module because the layer that writes the batch and the toolbar that reports how big it is
  * must agree on the key without importing each other.
  */
-export function previewCommentScope(sessionId: string | null, url: string): string {
-  return sessionId ? `preview:${sessionId}:${originOf(url)}` : 'preview:none'
+export function previewCommentScope(projectId: string | null, url: string): string {
+  return projectId ? `preview:${projectId}:${originOf(url)}` : 'preview:none'
 }

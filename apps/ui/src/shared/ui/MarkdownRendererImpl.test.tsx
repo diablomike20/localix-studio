@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
 import MarkdownRendererImpl from './MarkdownRendererImpl'
-import { classifyMarkdownLink, markdownUrlTransform } from './markdownLink'
-import { TaskScope, toggleTaskInSource } from './MarkdownTaskList'
-
-const STORED = { 'content:0': true }
+import { markdownUrlTransform } from './markdownLink'
+import { toggleTaskInSource } from './MarkdownTaskList'
 
 const render = (markdown: string) =>
   renderToStaticMarkup(<MarkdownRendererImpl>{markdown}</MarkdownRendererImpl>)
@@ -24,9 +22,9 @@ describe('links', () => {
     expect(markdownUrlTransform('javascript:alert(1)', 'href')).toBeUndefined()
 
     const html = renderToStaticMarkup(
-      <WorkItemSessionProvider sessionId="s1">
+      <WorkItemProjectProvider projectId="s1">
         <MarkdownRendererImpl>{`[${label}](${href})`}</MarkdownRendererImpl>
-      </WorkItemSessionProvider>,
+      </WorkItemProjectProvider>,
     )
     expect(html).not.toContain('href=""')
     expect(html).toContain('href="sandbox:/Users/me/.localix/workspace/LOCALIX-7/')
@@ -65,22 +63,10 @@ describe('file tree (a ```tree fence)', () => {
 describe('checklists (GFM `- [ ] item`)', () => {
   const LIST = '- [ ] backup the database\n- [x] tag the release'
 
-  test('outside a message the boxes show their source state and cannot be ticked', () => {
+  test('a plain text shows its boxes in their source state and they cannot be ticked', () => {
     const html = render(LIST)
     expect(html.match(/data-slot="checkbox"/g)?.length).toBe(2)
     expect(html.match(/disabled=""/g)?.length).toBe(2)
-  })
-
-  test('in a reply the stored mark wins over the source, and the box is live', () => {
-    const html = renderToStaticMarkup(
-      // `content:0` — the first item starts the text; the key is its source offset.
-      <TaskScope messageId="m1" scope="content" states={STORED}>
-        <MarkdownRendererImpl>{LIST}</MarkdownRendererImpl>
-      </TaskScope>,
-    )
-    // Outside a chat surface there is no session to store on, so it stays read-only here; the
-    // stored state is still what it shows.
-    expect(html.match(/checked=""/g)?.length).toBe(2)
   })
 
   test('where the text is the store (a board), a box is live and a tick rewrites its item', () => {
@@ -105,20 +91,17 @@ describe('checklists (GFM `- [ ] item`)', () => {
 describe('mention chips', () => {
   test('the renderer’s own chip schemes survive the URL transform', () => {
     // Before this, the transform stripped every scheme it had no click route for — including
-    // the two our own Markdown extensions mint — so both chips silently rendered as plain text.
+    // the one our own Markdown extension mints — so the chip silently rendered as plain text.
     expect(markdownUrlTransform('mention:src%2Fa.ts', 'href')).toBe('mention:src%2Fa.ts')
-    expect(markdownUrlTransform('agent:qa', 'href')).toBe('agent:qa')
-    expect(classifyMarkdownLink('agent:qa')).toEqual({ kind: 'chip', href: 'agent:qa' })
     // Still never an image source, and still nothing a page could smuggle in.
-    expect(markdownUrlTransform('agent:qa', 'src')).toBeUndefined()
     expect(markdownUrlTransform('javascript:alert(1)', 'href')).toBeUndefined()
   })
 
   test('a file mention renders as a chip that opens the file — in its own chat only', () => {
     const html = renderToStaticMarkup(
-      <WorkItemSessionProvider sessionId="s1">
+      <WorkItemProjectProvider projectId="s1">
         <MarkdownRendererImpl linkifyMentions>{'see @src/app.ts please'}</MarkdownRendererImpl>
-      </WorkItemSessionProvider>,
+      </WorkItemProjectProvider>,
     )
     expect(html).toContain('title="Open src/app.ts"')
     // Outside a chat there is no workspace to open it in: the chip is a disabled label.

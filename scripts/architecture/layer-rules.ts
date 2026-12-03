@@ -2,28 +2,28 @@ import { importsOf, resolveSpec, type Rule } from './kit'
 
 /**
  * X1 (`docs/internals/plugins-and-mini-apps.md`): plugins and mini apps share no code. The
- * plugins feature never imports the mini app feature or SDK, and the mini app feature and SDK never
- * import the plugin side or the plugin kit (`@localix-ai/agent-plugins`). Type imports count: a type is
- * knowledge of the other layer too. A consumer of both (the chat runtime, bootstrap) is free to.
+ * plugins feature (`claude-plugins`, which drives the Claude Code CLI) never imports the mini app
+ * feature or SDK, and the mini app feature and SDK never import the plugin side. Type imports
+ * count: a type is knowledge of the other layer too. A consumer of both (bootstrap) is free to.
  */
 const SIDES = [
   {
     side: 'plugin',
-    owns: ['apps/api/src/features/plugins/'],
+    owns: ['apps/api/src/features/claude-plugins/'],
     files: ['apps/api/src/features/mini-apps/', 'packages/mini-app-sdk/'],
     packages: ['@localixai/mini-app-sdk', '@localix-mini-app/'],
   },
   {
     side: 'mini app',
     owns: ['apps/api/src/features/mini-apps/', 'packages/mini-app-sdk/'],
-    files: ['apps/api/src/features/plugins/'],
-    packages: ['@localix-ai/agent-plugins'],
+    files: ['apps/api/src/features/claude-plugins/'],
+    packages: [],
   },
 ] as const
 
 export const X1_LAYERS_APART: Rule = {
   id: 'X1',
-  fix: 'move what both need into a neutral lib, or let a consumer of both (bootstrap, chat) join them',
+  fix: 'move what both need into a neutral lib, or let a consumer of both (bootstrap) join them',
   detect(sources) {
     const found = new Set<string>()
     for (const source of sources) {

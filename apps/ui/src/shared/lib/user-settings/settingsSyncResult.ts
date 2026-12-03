@@ -15,9 +15,9 @@ export function resolveSettingsSync(
   return {
     settings: {
       uiSettings: mergeSettingDelta(committed.settings.uiSettings, visible.uiSettings, pending.ui),
-      agentSettings: mergeSettingDelta(
-        committed.settings.agentSettings,
-        visible.agentSettings,
+      editorSettings: mergeSettingDelta(
+        committed.settings.editorSettings,
+        visible.editorSettings,
         pending.agent,
       ),
     },

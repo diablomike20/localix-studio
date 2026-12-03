@@ -39,11 +39,10 @@ export const KEYMAP_PRESETS: KeymapPreset[] = [
   {
     id: 'cursor',
     label: 'Cursor',
-    description: 'VS Code navigation plus Cursor’s new chat and cancellation shortcuts.',
+    description: 'VS Code navigation plus Cursor’s new chat shortcut.',
     overrides: {
       ...desktopTabs,
       [CMD.newChat]: 'mod+n',
-      [CMD.stopGeneration]: 'mod+shift+backspace',
     },
     platformOverrides: { mac: vscodeMac },
   },
@@ -73,7 +72,6 @@ export const KEYMAP_PRESETS: KeymapPreset[] = [
       [CMD.goToFile]: 'mod+shift+n',
       [CMD.goToSymbol]: 'mod+f12',
       [CMD.goToSymbolWorkspace]: 'mod+alt+shift+n',
-      [CMD.switchSession]: 'mod+e',
       [CMD.toggleSidebar]: 'alt+1',
       [CMD.toggleTerminal]: 'alt+f12',
       [CMD.nextEditor]: 'alt+arrowright',
@@ -113,12 +111,11 @@ export const KEYMAP_PRESETS: KeymapPreset[] = [
   {
     id: 'atom',
     label: 'Atom',
-    description: 'File and symbol finders, sidebar, and recent sessions.',
+    description: 'File and symbol finders and the sidebar.',
     overrides: {
       [CMD.goToFile]: 'mod+t',
       [CMD.goToSymbol]: 'mod+r',
       [CMD.goToSymbolWorkspace]: 'mod+shift+r',
-      [CMD.switchSession]: 'mod+b',
       [CMD.toggleSidebar]: 'mod+\\',
     },
   },

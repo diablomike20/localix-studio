@@ -6,14 +6,13 @@ suggestion open through the shared navigation path.
 
 ## Terminology
 
-| Term                 | Meaning                                                                 | Boundary                                                                     |
-| -------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Addressable resource | Stable identity and presentation stored in an `AddressableResource`.    | Identity does not grant expand, bind, or open capability.                    |
-| UI anchor            | Namespace-owned resolver for resource URIs and optional child browsing. | One contribution exclusively owns each registered namespace.                 |
-| UI location          | Exact base URI with a typed query schema and semantic resolver.         | The location accepts no query key outside its declared schema.               |
-| Contextual surface   | Catalogued component boundary without an independent URI.               | It cannot be published to search, the palette, or an agent.                  |
-| Navigation target    | Host-neutral result such as `work-item`, `settings`, or `file`.         | Only the host adapter performs the concrete UI effect.                       |
-| Workbench catalog    | Immutable set of agent-published read locations for one run.            | It is scoped to one user and project and contains no callbacks or live data. |
+| Term                 | Meaning                                                                 | Boundary                                                       |
+| -------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Addressable resource | Stable identity and presentation stored in an `AddressableResource`.    | Identity does not grant expand, bind, or open capability.      |
+| UI anchor            | Namespace-owned resolver for resource URIs and optional child browsing. | One contribution exclusively owns each registered namespace.   |
+| UI location          | Exact base URI with a typed query schema and semantic resolver.         | The location accepts no query key outside its declared schema. |
+| Contextual surface   | Catalogued component boundary without an independent URI.               | It cannot be published to search or the palette.               |
+| Navigation target    | Host-neutral result such as `work-item`, `settings`, or `file`.         | Only the host adapter performs the concrete UI effect.         |
 
 ## What you can do
 
@@ -58,12 +57,7 @@ Installed mini app views register from manifest data and can be removed during l
 their HTML runs through the separate iframe bridge described by the
 [mini app guide](../../extending/mini-apps.md#ui-paths).
 
-### Agent catalogue and serialized output
-
-The frontend publishes only always-available, read-only locations with explicit agent metadata. The
-backend normalizes the complete snapshot, derives a `ui1_...` content id, and stores the immutable
-catalogue under the authenticated user and project. A run carries that id in the `workbench-ui` tool
-surface, so later registry changes do not alter its destination set.
+### Serialized output
 
 At render time, `viewUiNavigationAction` resolves availability and owner-provided copy together. The
 live owner wins over serialized fallback text. A disabled or stale destination remains a disabled
@@ -71,16 +65,14 @@ button; it never becomes a chat message or a model-blocking interaction.
 
 ### Module invariants and failure modes
 
-| Module                                                                                                                | Invariant                                                                              | Failure when violated                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [`packages/mini-app-sdk/src/navigation.ts`](../../../packages/mini-app-sdk/src/navigation.ts)                         | One strict parser and builder own Localix URI grammar.                                 | Alternate spellings can address different targets or bypass registry ownership.                                |
-| [`packages/mini-app-sdk/src/ui/locations.ts`](../../../packages/mini-app-sdk/src/ui/locations.ts)                     | Construction and resolution share one bounded query schema.                            | Unknown, duplicate, missing, malformed, or oversized arguments fail closed.                                    |
-| [`apps/ui/src/shared/contrib/uiLocations.ts`](../../../apps/ui/src/shared/contrib/uiLocations.ts)                     | Location id and base URI are first-owner-wins; batches commit atomically.              | One rejected batch restores every prior entry and logs why the catalogue stayed unchanged.                     |
-| [`apps/ui/src/shared/contrib/uiAnchors.ts`](../../../apps/ui/src/shared/contrib/uiAnchors.ts)                         | One enabled contribution owns each anchor namespace.                                   | A duplicate owner is rejected instead of shadowing the current resolver.                                       |
-| [`apps/ui/src/shared/contrib/uiSurfaceDiscovery.ts`](../../../apps/ui/src/shared/contrib/uiSurfaceDiscovery.ts)       | Every discovered module default-exports one valid, uniquely identified declaration.    | Discovery throws during startup or tests rather than dropping a surface.                                       |
-| [`apps/ui/src/shared/lib/uiNavigation.ts`](../../../apps/ui/src/shared/lib/uiNavigation.ts)                           | All consumers resolve before the host performs an effect.                              | Malformed, stale, disabled, or effect-mismatched URIs become explicit no-ops.                                  |
-| [`apps/ui/src/shared/contrib/uiLocationCatalogSync.ts`](../../../apps/ui/src/shared/contrib/uiLocationCatalogSync.ts) | A run binds only to a complete catalogue for its current project scope.                | A changed registry invalidates the old id; sending waits up to 1.5 seconds, then proceeds without a catalogue. |
-| [`apps/api/src/features/ui-locations/service.ts`](../../../apps/api/src/features/ui-locations/service.ts)             | Catalogue identity depends on normalized content, while revision orders one publisher. | Same-revision conflicts are rejected; stale revisions cannot replace a retained newer snapshot.                |
+| Module                                                                                                          | Invariant                                                                           | Failure when violated                                                                      |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`packages/mini-app-sdk/src/navigation.ts`](../../../packages/mini-app-sdk/src/navigation.ts)                   | One strict parser and builder own Localix URI grammar.                              | Alternate spellings can address different targets or bypass registry ownership.            |
+| [`packages/mini-app-sdk/src/ui/locations.ts`](../../../packages/mini-app-sdk/src/ui/locations.ts)               | Construction and resolution share one bounded query schema.                         | Unknown, duplicate, missing, malformed, or oversized arguments fail closed.                |
+| [`apps/ui/src/shared/contrib/uiLocations.ts`](../../../apps/ui/src/shared/contrib/uiLocations.ts)               | Location id and base URI are first-owner-wins; batches commit atomically.           | One rejected batch restores every prior entry and logs why the catalogue stayed unchanged. |
+| [`apps/ui/src/shared/contrib/uiAnchors.ts`](../../../apps/ui/src/shared/contrib/uiAnchors.ts)                   | One enabled contribution owns each anchor namespace.                                | A duplicate owner is rejected instead of shadowing the current resolver.                   |
+| [`apps/ui/src/shared/contrib/uiSurfaceDiscovery.ts`](../../../apps/ui/src/shared/contrib/uiSurfaceDiscovery.ts) | Every discovered module default-exports one valid, uniquely identified declaration. | Discovery throws during startup or tests rather than dropping a surface.                   |
+| [`apps/ui/src/shared/lib/uiNavigation.ts`](../../../apps/ui/src/shared/lib/uiNavigation.ts)                     | All consumers resolve before the host performs an effect.                           | Malformed, stale, disabled, or effect-mismatched URIs become explicit no-ops.              |
 
 ## Configuration
 
@@ -95,7 +87,6 @@ button; it never becomes a chat message or a model-blocking interaction.
 | `boolean`              | `true` or `false`                                                  | Other spellings are refused.                                              |
 | `integer`              | Safe base-10 integer with optional minimum and maximum             | Leading-zero aliases and unsafe integers are refused.                     |
 | `string-array`         | Repeated query key; default maximum 8 items of 512 characters each | Empty items are refused; declared limits cannot exceed the global caps.   |
-| Agent catalogue        | At most 128 normalized locations                                   | Every agent-visible parameter requires a model-facing description.        |
 | Location group         | Optional, trimmed, at most 80 characters                           | Copied from the contribution's `group`; a weak ranking signal only.       |
 
 ### Navigation output
@@ -114,15 +105,13 @@ button; it never becomes a chat message or a model-blocking interaction.
   message bindings own chat attachment, and anchors or locations own navigation.
 - The frontend location registry is process-local. A restart rebuilds it from core declarations,
   enabled mini app code, and the current manifest-derived views.
-- Backend catalogues are memory-only and globally bounded to 256 retained snapshots. An evicted id
-  yields no agent destinations for that run.
-- Runtime-only locations stay out of backend catalogues. The agent has no catalogue-search tool: it
-  links a destination by writing its exact `localix://` URI, which the workbench renders as a button
-  and revalidates before opening.
+- The agent has no catalogue of locations: it links a destination by writing its exact `localix://`
+  URI, which the workbench renders as a button and revalidates before opening.
 - UI URIs carry selectors and safe prefills, not authority. Opening a terminal profile may create a
   pane, but an ordinary navigation URI cannot execute a prefilled command.
-- The desktop deep-link forms `localix://session`, `project`, `new`, and `open` use a separate OS
-  transport parser. Internal `localix://ui` and `localix://resource` URIs do not route through it.
+- The desktop deep-link forms `localix://project` and `open` use a separate OS transport parser,
+  which also lets an outside `localix://ui/work-item/…` address open a tab. Internal `localix://ui`
+  and `localix://resource` URIs do not route through it.
 
 ## Related guides
 
@@ -135,8 +124,6 @@ button; it never becomes a chat message or a model-blocking interaction.
 
 - [Resource identity](../../../packages/mini-app-sdk/src/resource.ts)
 - [Anchor and navigation output contracts](../../../packages/mini-app-sdk/src/ui/anchors.ts)
-- [Location schemas and catalogue codec](../../../packages/mini-app-sdk/src/ui/locations.ts)
+- [Location schemas and query codec](../../../packages/mini-app-sdk/src/ui/locations.ts)
 - [Location registry](../../../apps/ui/src/shared/contrib/uiLocations.ts)
 - [Navigation resolver and activator](../../../apps/ui/src/shared/lib/uiNavigation.ts)
-- [Catalogue synchronization](../../../apps/ui/src/shared/contrib/uiLocationCatalogSync.ts)
-- [Backend catalogue service](../../../apps/api/src/features/ui-locations/service.ts)

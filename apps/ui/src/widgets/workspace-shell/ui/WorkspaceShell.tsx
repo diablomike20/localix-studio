@@ -9,7 +9,6 @@ import { WorkbenchSash } from '@localixai/kit/button'
 import { WorkbenchStatusHost, WorkbenchStatusOutlet } from '@localixai/kit/workbench-statusbar'
 import { StatusItems, useHasStatusItems } from '@/shared/contrib/statusItems'
 import { TransientStatusLine } from '@/shared/ui/notification-center/TransientStatusLine'
-import { useBrowserHistoryAgent } from '@/features/inspector/ui/useBrowserHistoryAgent'
 import { SIDEBAR_WIDTH_VAR, useSidebarResize } from '../model/useSidebarResize'
 import { useRailLayout } from '../model/useRailLayout'
 import { useRailTools } from '../model/useRailTools'
@@ -57,7 +56,7 @@ interface WorkspaceShellProps {
   footer?: ReactNode
   /** The chat whose contributed status items the status bar shows — the page's open chat, given
    *  by the page (the shell does not read the active session itself); null when none is open. */
-  statusSessionId: string | null
+  statusProjectId: string | null
   /** Compact status in the existing desktop titlebar or mobile header.
    * Hidden status must release its width instead of leaving an empty trailing slot. */
   headerStatus?: ReactNode
@@ -102,15 +101,14 @@ export function WorkspaceShell({
   onCreateChat,
   createChatBusy = false,
   footer,
-  statusSessionId,
+  statusProjectId,
   headerStatus,
   titlebarContent,
   chrome = 'workspace',
   children,
 }: WorkspaceShellProps) {
   const frame = chrome === 'workspace'
-  useBrowserHistoryAgent()
-  // Contributed status items are session-scoped (`statusSessionId`), and whether any exist decides
+  // Contributed status items are project-scoped (`statusProjectId`), and whether any exist decides
   // whether the status row is worth mounting at all when nothing else claims it.
   const hasStatusItems = useHasStatusItems('statusbar')
   const activeSection = activeSectionId !== undefined ? activeSectionId : null
@@ -462,7 +460,7 @@ export function WorkspaceShell({
             {/* CONTRIBUTED items, before the editor's own status: a mini app's summary belongs with
               the session's, and keeping the editor segment last means Ln/Col does not jump
               sideways as mini apps come and go. */}
-            <StatusItems placement="statusbar" sessionId={statusSessionId} />
+            <StatusItems placement="statusbar" projectId={statusProjectId} />
             {/* Right-aligned: the focused editor's Ln/Col,
               indentation and language land here instead of in a second bar
               docked under the editor. Zero width until something contributes. */}

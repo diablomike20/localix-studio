@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
 import { requestQueryKeys, resolveRequestUserId } from './request-identity'
-import { isInteractAllowedForOwner } from '../features/chat/runtime/interact-ownership'
 
 const DEFAULT = 'local-user'
 
@@ -26,43 +25,15 @@ describe('resolveRequestUserId — the self-asserted identity boundary', () => {
 })
 
 /**
- * The fail-open this closes, asserted end-to-end against the real ownership rule.
- *
- * A background job / HITL request / preview command records its OWNER; an `interact`
- * from a DIFFERENT user must be refused (`interact-ownership.ts`). The trusted-internal
- * path (`undefined` caller — jobs tool / shutdown) is intentionally allowed. The bug: a
- * blank `x-user-id` header yielded `''`, which `if (!callerUserId)` treats as that
- * trusted-internal caller → ownership bypassed on EVERY owned action.
- *
- * With the boundary sanitizer, a blank header resolves to a CONCRETE user id, so it is
- * subject to the same ownership check as anyone else. Mutation-check: revert
- * `resolveRequestUserId` to `rawHeader ?? defaultUserId` and the blank case below goes
- * `''` → `isInteractAllowedForOwner('userA', '')` returns true → this test goes RED.
+ * The fail-open this closes. A guard that trusts an `undefined` caller as internal and checks
+ * ownership with `if (callerUserId)` would read a blank `x-user-id` header, resolved to `''`, as
+ * that trusted caller and skip the check. The entry guarantee closes the whole class at once: a
+ * resolved request identity is always TRUTHY, so every downstream `if (callerUserId)` engages its
+ * ownership branch. Mutation-check: revert `resolveRequestUserId` to `rawHeader ?? defaultUserId`
+ * and the blank cases below go `''` — RED.
  */
-describe('a blank request identity cannot bypass owner checks', () => {
-  test('blank header identity is BLOCKED on a foreign-owned action', () => {
-    const identity = resolveRequestUserId('', DEFAULT)
-    expect(isInteractAllowedForOwner('userA', identity)).toBe(false)
-  })
-
-  test('the legitimate internal caller (undefined) is still trusted', () => {
-    expect(isInteractAllowedForOwner('userA', undefined)).toBe(true)
-  })
-
-  test('a caller that genuinely owns the action is still allowed', () => {
-    const identity = resolveRequestUserId('', DEFAULT) // → DEFAULT
-    expect(isInteractAllowedForOwner(DEFAULT, identity)).toBe(true)
-  })
-
-  /**
-   * The class, not just the one guard. `interact` centralizes on `isInteractAllowedForOwner`,
-   * but a PARALLEL guard `chatService.stop(sessionId, callerUserId?)` gates ownership with its
-   * own `if (callerUserId)` and would also skip the check on a falsy `''`. Both are closed by the
-   * SAME entry guarantee: a resolved request identity is always TRUTHY, so every downstream
-   * `if (callerUserId)` engages its ownership branch instead of the trusted-internal one. That
-   * guarantee is what this asserts — the reason the fix lives at the entry, not in each guard.
-   */
-  test('a resolved request identity is always truthy (covers every `if (callerUserId)` guard, incl. chatService.stop)', () => {
+describe('a blank request identity cannot pass for the internal caller', () => {
+  test('a resolved request identity is always truthy', () => {
     for (const raw of ['', '   ', '\t', undefined, 'alice']) {
       expect(Boolean(resolveRequestUserId(raw, DEFAULT))).toBe(true)
     }

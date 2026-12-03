@@ -28,8 +28,8 @@ export const workItemTransferReady = {
 
 export const terminalTransferReadyKey = (id: string) => `terminal:${id}`
 export const browserTransferReadyKey = (id: string) => `browser:${id}`
-export const fileTransferReadyKey = (sessionId: string, path: string) =>
-  `file:${JSON.stringify([sessionId, path])}`
+export const fileTransferReadyKey = (projectId: string, path: string) =>
+  `file:${JSON.stringify([projectId, path])}`
 
 export function waitForTransferResources(keys: readonly string[], budgetMs: number): Promise<void> {
   if (!keys.length) return Promise.resolve()

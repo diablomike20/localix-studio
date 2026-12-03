@@ -7,14 +7,12 @@ import type { LspServerDef } from './lsp-servers'
 import type { LspHealthObserver } from '../notifications/conditions/lsp'
 import { killProcessTree, stillRunning } from '../../lib/process-tree'
 
-export { INSTALL_RETRY_AFTER_MS } from './lsp-startup-policy'
-
 interface ServerStartupPorts {
   createClient: typeof createLspClient
   startingProcesses: Map<string, { pid?: number; exitCode?: number | null }>
   isDisposed: () => boolean
   getHealth: () => LspHealthObserver | undefined
-  candidateServers: (filePath: string, projectRoot: string) => LspServerDef[]
+  candidateServers: (filePath: string) => LspServerDef[]
   projectClients: (projectRoot: string) => Map<string, ManagedClient>
   projectStarting: (projectRoot: string) => Map<string, Promise<void>>
   clearIdleTimer: (client: ManagedClient) => void
@@ -221,7 +219,7 @@ export function createServerStartup({
   ): Promise<ManagedClient | null> {
     if (isDisposed()) return null
     let match: { serverDef: LspServerDef; rootDir: string } | undefined
-    for (const serverDef of candidateServers(filePath, projectRoot)) {
+    for (const serverDef of candidateServers(filePath)) {
       const rootDir = serverDef.resolveRoot(filePath, projectRoot)
       if (!rootDir) continue
       match = { serverDef, rootDir }
@@ -258,7 +256,6 @@ export function createServerStartup({
       rootDir,
       status: 'starting',
       diagnostics: {},
-      ...(serverDef.reportsDiagnostics === false ? { reportsDiagnostics: false as const } : {}),
     }
     clients.set(key, mc)
 

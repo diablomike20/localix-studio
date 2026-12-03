@@ -1,13 +1,9 @@
-import { GripVertical, KeyRound, Plus, Search } from 'lucide-react'
+import { KeyRound, Plus, Search } from 'lucide-react'
 import type { SetStateAction } from 'react'
 
 import { VAULT_ITEM_TYPE_DEFINITIONS, VAULT_ITEM_TYPES } from '@localixai/api/vault-item-types'
 import type { SecretMeta, VaultVersionMeta } from '@localixai/api/client'
 import { cn } from '@localixai/mini-app-sdk/ui/classes'
-import {
-  setMessageBindingDrag,
-  type MessageBindingDragPayload,
-} from '@localixai/mini-app-sdk/ui/message-binding-drag'
 import { Button } from '@localixai/kit/button'
 import { LoadingHint } from '@localixai/kit/empty-hint'
 import { SearchInput } from '@localixai/kit/search-input'
@@ -35,8 +31,6 @@ const TYPE_OPTIONS: readonly FilterOption<TypeFilter>[] = [
 const SOURCE_OPTIONS: readonly FilterOption<SourceFilter>[] = [
   { value: 'all', label: 'All sources' },
   { value: 'user', label: 'Personal' },
-  { value: 'provider', label: 'Providers' },
-  { value: 'plugin', label: 'Plugins' },
   { value: 'mini-app', label: 'Mini apps' },
   { value: 'system', label: 'System' },
 ]
@@ -58,7 +52,6 @@ export function VaultItemsView({
   setSelectedKey,
   setEditor,
   bindTarget,
-  bindingFor,
   copied,
   copyReference,
   beginDelete,
@@ -81,7 +74,6 @@ export function VaultItemsView({
   setSelectedKey: (value: SetStateAction<string | null>) => void
   setEditor: (value: SetStateAction<'create' | 'edit' | 'rotate' | null>) => void
   bindTarget: (key: string, element: HTMLButtonElement | null) => void
-  bindingFor: (item: SecretMeta) => MessageBindingDragPayload
   copied: string | null
   copyReference: (item: SecretMeta, template?: boolean) => Promise<void>
   beginDelete: (item: SecretMeta) => Promise<void>
@@ -137,7 +129,7 @@ export function VaultItemsView({
               body={
                 items.length
                   ? 'Change the search or filters to see more items.'
-                  : 'Add a secret once, then let agents and plugins use its alias without seeing the value.'
+                  : 'Add a secret once, then let mini apps use its alias without seeing the value.'
               }
               actions={
                 items.length ? undefined : (
@@ -161,16 +153,8 @@ export function VaultItemsView({
                       <button
                         ref={(element) => bindTarget(item.key, element)}
                         type="button"
-                        draggable
-                        title="Click for details or drag to chat to link metadata"
-                        onDragStart={(event) => {
-                          const binding = bindingFor(item)
-                          // The alias token — never the secret — is the text fallback
-                          // for a drop that lands outside the composer.
-                          setMessageBindingDrag(event.dataTransfer, binding, {
-                            plainText: binding.target.token,
-                          })
-                        }}
+                        aria-label={item.label}
+                        title="Click for details"
                         onClick={() =>
                           setSelectedKey((current) => toggleVaultSelection(current, item.key))
                         }
@@ -197,12 +181,6 @@ export function VaultItemsView({
                             <ItemMetadata item={item} detailed />
                           </span>
                         </span>
-                        {/* The row is draggable as a whole; the grip is the affordance, and in a
-                            narrow side panel it is the first thing worth its width. */}
-                        <GripVertical
-                          aria-hidden="true"
-                          className="mt-1.5 hidden size-4 cursor-grab text-text-faint @sm:block active:cursor-grabbing"
-                        />
                       </button>
                     </ContextMenuTrigger>
                     {/* The row's only behaviour was to select itself; every action lived in the

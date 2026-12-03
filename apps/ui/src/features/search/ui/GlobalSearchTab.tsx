@@ -4,9 +4,8 @@ import { WorkbenchToolbar } from '@localixai/kit/workbench-toolbar'
 import { Search } from 'lucide-react'
 import { EmptyHint, LoadingHint } from '@localixai/kit/empty-hint'
 import { StateNotice } from '@localixai/kit/state-notice'
-import { useChatStore } from '@/entities/chat/model/store'
 import { useSearchProject } from '../model/useSearchProject'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { useGlobalSearch } from '../model/useGlobalSearch'
 import { useUiNavigation } from '@/shared/hooks/useUiNavigation'
 import { activateSearchHit } from '../model/activateSearch'
@@ -33,18 +32,12 @@ export function GlobalSearchTab({
   initialQuery: string
   initialScope?: string
 }) {
-  // The chat this Search tab BELONGS to (its grid scope), and that chat's project. Reading the
-  // chat on screen instead made a kept-alive Search tab of chat A search B's workspace and open
-  // B's hits once the person switched chats.
-  const sessionId = useWorkItemSessionId()
-  const { projectId, projects } = useSearchProject(sessionId)
+  // The project this Search tab BELONGS to (its grid scope). Reading the project on screen instead
+  // made a kept-alive Search tab of project A search B and open B's hits after a switch.
+  const { projectId, projects } = useSearchProject(useWorkItemProjectId())
   const searchable = useUiLocations('search')
-  const search = useGlobalSearch({ initialQuery, initialScope, sessionId, projectId })
-  const activate = useUiNavigation({
-    sessionId,
-    sessionProjectId: (id) =>
-      useChatStore.getState().allSessions.find((session) => session.id === id)?.projectId ?? null,
-  })
+  const search = useGlobalSearch({ initialQuery, initialScope, projectId })
+  const activate = useUiNavigation({ projectId })
 
   // The tab opens on a person's request to search: focus the field once, before paint.
   const controlsRef = useRef<HTMLDivElement>(null)

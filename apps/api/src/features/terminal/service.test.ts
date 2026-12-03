@@ -18,7 +18,7 @@ const svc = (backend: PtyBackend) =>
   createTerminalService({ backend, resolveCwd: async () => '/workspace' })
 
 describe('terminal service', () => {
-  test('publishes user input and PTY exit lifecycle for a chat-bound terminal', async () => {
+  test('publishes user input and PTY exit lifecycle for a project terminal', async () => {
     let write = (_data: string) => {}
     let exit = (_code: number) => {}
     const backend: PtyBackend = {
@@ -42,11 +42,11 @@ describe('terminal service', () => {
     const s = createTerminalService({
       backend,
       resolveCwd: async () => '/workspace',
-      publishLifecycle: (userId, sessionId, event) =>
-        lifecycle.push({ userId, sessionId, ...event }),
+      publishLifecycle: (userId, projectId, event) =>
+        lifecycle.push({ userId, projectId, ...event }),
     })
     const terminal = await s.spawnCommand('u1', {
-      sessionId: 'chat-1',
+      projectId: 'chat-1',
       command: 'npm test',
     })
 
@@ -56,7 +56,7 @@ describe('terminal service', () => {
       {
         type: 'terminal.input',
         userId: 'u1',
-        sessionId: 'chat-1',
+        projectId: 'chat-1',
         terminalId: terminal.id,
         source: 'user',
         label: 'user input',
@@ -77,7 +77,7 @@ describe('terminal service', () => {
     expect(lifecycle[1]).toMatchObject({
       type: 'terminal.finished',
       userId: 'u1',
-      sessionId: 'chat-1',
+      projectId: 'chat-1',
       terminalId: terminal.id,
       exitCode: 17,
       command: 'npm test',
@@ -89,7 +89,7 @@ describe('terminal service', () => {
     expect(s.get('u1', terminal.id)).toBeUndefined()
   })
 
-  test('marks the exit of a shell the person opened, and of a job that wakes the agent', async () => {
+  test('marks the exit of a shell the person opened, not of a command it ran', async () => {
     // Each exit was reported alike, so closing your own shell added "Background terminal exited",
     // and a `bash notify` job added a row next to the woken turn's own.
     const exits: ((code: number) => void)[] = []
@@ -110,18 +110,13 @@ describe('terminal service', () => {
       },
       resolveCwd: async () => '/workspace',
       shellIntegration: false,
-      publishLifecycle: (_userId, _sessionId, event) => lifecycle.push(event),
+      publishLifecycle: (_userId, _projectId, event) => lifecycle.push(event),
     })
-    await s.open('u1', { sessionId: 'chat-1' })
-    await s.spawnCommand('u1', { sessionId: 'chat-1', command: 'npm test', wakesAgent: true })
-    await s.spawnCommand('u1', { sessionId: 'chat-1', command: 'npm run build' })
+    await s.open('u1', { projectId: 'p1' })
+    await s.spawnCommand('u1', { projectId: 'p1', command: 'npm run build' })
     for (const exit of exits) exit(1)
 
-    expect(lifecycle.map(({ interactive, wakesAgent }) => ({ interactive, wakesAgent }))).toEqual([
-      { interactive: true, wakesAgent: undefined },
-      { interactive: undefined, wakesAgent: true },
-      { interactive: undefined, wakesAgent: undefined },
-    ])
+    expect(lifecycle.map(({ interactive }) => interactive)).toEqual([true, undefined])
   })
 
   // LOCALIX-388: a job closed at its timeout reached the person as "Background terminal exited
@@ -131,13 +126,13 @@ describe('terminal service', () => {
     const s = createTerminalService({
       backend: makeBackend().backend,
       resolveCwd: async () => '/workspace',
-      publishLifecycle: (_userId, _sessionId, event) => lifecycle.push(event),
+      publishLifecycle: (_userId, _projectId, event) => lifecycle.push(event),
     })
     const timedOut = await s.spawnCommand('u1', {
-      sessionId: 'chat-1',
+      projectId: 'chat-1',
       command: 'python3 -m http.server',
     })
-    const closed = await s.spawnCommand('u1', { sessionId: 'chat-1', command: 'npm run dev' })
+    const closed = await s.spawnCommand('u1', { projectId: 'chat-1', command: 'npm run dev' })
     s.close('u1', timedOut.id, 'timeout 60 s')
     s.close('u1', closed.id)
     expect(lifecycle[0]).toMatchObject({ exitCode: 130, stopped: true, stopReason: 'timeout 60 s' })
@@ -167,10 +162,10 @@ describe('terminal service', () => {
         },
       },
       resolveCwd: async () => '/workspace',
-      publishLifecycle: (_userId, _sessionId, event) => lifecycle.push(event),
+      publishLifecycle: (_userId, _projectId, event) => lifecycle.push(event),
     })
     const terminal = await s.spawnCommand('u1', {
-      sessionId: 'chat-1',
+      projectId: 'chat-1',
       command: 'npm test',
     })
     const streamedExits: number[] = []
@@ -218,7 +213,7 @@ describe('terminal service', () => {
       },
       resolveCwd: async () => '/workspace',
     })
-    const terminal = await s.spawnCommand('owner', { sessionId: 'chat-1', command: 'printf DONE' })
+    const terminal = await s.spawnCommand('owner', { projectId: 'chat-1', command: 'printf DONE' })
 
     emitData('DONE\n')
     emitExit(0)
@@ -231,13 +226,13 @@ describe('terminal service', () => {
 
   test('open resolves the cwd and returns a descriptor', async () => {
     const { backend } = makeBackend()
-    const info = await svc(backend).open('u1', { sessionId: 'chat-1' })
+    const info = await svc(backend).open('u1', { projectId: 'chat-1' })
     expect(info.cwd).toBe('/workspace')
     expect(info.id).toBeTruthy()
     expect(typeof info.createdAt).toBe('number')
   })
 
-  test('does not spawn when session ownership resolution fails', async () => {
+  test('does not spawn when project ownership resolution fails', async () => {
     const { backend, spawns } = makeBackend()
     const s = createTerminalService({
       backend,
@@ -246,7 +241,7 @@ describe('terminal service', () => {
       },
     })
 
-    expect(s.open('intruder', { sessionId: 'foreign-session' })).rejects.toThrow(
+    expect(s.open('intruder', { projectId: 'foreign-session' })).rejects.toThrow(
       'session not found',
     )
     expect(spawns).toHaveLength(0)
@@ -254,15 +249,15 @@ describe('terminal service', () => {
 
   test('an explicit cwd overrides the resolver', async () => {
     const { backend } = makeBackend()
-    const info = await svc(backend).open('u1', { sessionId: 'chat-1', cwd: '/custom' })
+    const info = await svc(backend).open('u1', { projectId: 'chat-1', cwd: '/custom' })
     expect(info.cwd).toBe('/custom')
   })
 
   test('clamps cols/rows to sane bounds', async () => {
     const { backend, spawns } = makeBackend()
     const s = svc(backend)
-    await s.open('u1', { sessionId: 'chat-1', cols: 0, rows: -5 }) // invalid → defaults 80/24
-    await s.open('u1', { sessionId: 'chat-1', cols: 99999, rows: 99999 }) // huge → capped at 1000
+    await s.open('u1', { projectId: 'chat-1', cols: 0, rows: -5 }) // invalid → defaults 80/24
+    await s.open('u1', { projectId: 'chat-1', cols: 99999, rows: 99999 }) // huge → capped at 1000
     expect(spawns[0]).toMatchObject({ cols: 80, rows: 24 })
     expect(spawns[1]).toMatchObject({ cols: 1000, rows: 1000 })
   })
@@ -270,7 +265,7 @@ describe('terminal service', () => {
   test('get/close are ownership-scoped — a foreign user sees nothing', async () => {
     const { backend } = makeBackend()
     const s = svc(backend)
-    const info = await s.open('owner', { sessionId: 'chat-1' })
+    const info = await s.open('owner', { projectId: 'chat-1' })
     expect(s.get('owner', info.id)).toBeDefined()
     expect(s.get('intruder', info.id)).toBeUndefined()
     expect(s.close('intruder', info.id)).toBe(false) // can't close someone else's
@@ -282,9 +277,9 @@ describe('terminal service', () => {
   test("list returns only the calling user's sessions", async () => {
     const { backend } = makeBackend()
     const s = svc(backend)
-    await s.open('a', { sessionId: 'chat-a' })
-    await s.open('a', { sessionId: 'chat-a' })
-    await s.open('b', { sessionId: 'chat-b' })
+    await s.open('a', { projectId: 'chat-a' })
+    await s.open('a', { projectId: 'chat-a' })
+    await s.open('b', { projectId: 'chat-b' })
     expect(s.list('a')).toHaveLength(2)
     expect(s.list('b')).toHaveLength(1)
     expect(s.list('c')).toHaveLength(0)
@@ -310,9 +305,9 @@ describe('terminal service', () => {
       },
     }
     const s = svc(backend)
-    await s.open('u1', { sessionId: 'chat-1' })
-    await s.open('u1', { sessionId: 'chat-1' })
-    await s.open('u1', { sessionId: 'chat-1' })
+    await s.open('u1', { projectId: 'chat-1' })
+    await s.open('u1', { projectId: 'chat-1' })
+    await s.open('u1', { projectId: 'chat-1' })
 
     expect(() => s.disposeAll()).toThrow('1 terminal(s) failed to dispose')
     expect(killed).toEqual([0, 1, 2])
@@ -324,19 +319,19 @@ describe('terminal service', () => {
     expect(svc(backend).close('u1', 'nope')).toBe(false)
   })
 
-  test("closeForSession reaps only the caller's panes bound to that chat session", async () => {
+  test("closeForProject reaps only the caller's panes bound to that chat session", async () => {
     const { backend } = makeBackend()
     const s = svc(backend)
-    await s.open('u1', { sessionId: 'chat-1' })
-    await s.open('u1', { sessionId: 'chat-1' })
-    await s.open('u1', { sessionId: 'chat-2' }) // different session — must survive
-    await s.open('u2', { sessionId: 'chat-1' }) // another user — must survive
+    await s.open('u1', { projectId: 'chat-1' })
+    await s.open('u1', { projectId: 'chat-1' })
+    await s.open('u1', { projectId: 'chat-2' }) // different session — must survive
+    await s.open('u2', { projectId: 'chat-1' }) // another user — must survive
     expect(s.list('u1')).toHaveLength(3)
 
-    const closed = s.closeForSession('u1', 'chat-1')
+    const closed = s.closeForProject('u1', 'chat-1')
     expect(closed).toBe(2)
     expect(s.list('u1')).toHaveLength(1) // only chat-2 remains
-    expect(s.list('u1')[0].chatSessionId).toBe('chat-2')
+    expect(s.list('u1')[0].projectId).toBe('chat-2')
     expect(s.list('u2')).toHaveLength(1) // other user's pane untouched
   })
 })
@@ -351,13 +346,13 @@ test('a cwd override cannot bypass session ownership validation', async () => {
   })
   await expect(
     service.spawnCommand('foreign', {
-      sessionId: 'private',
+      projectId: 'private',
       cwd: '/work/frontend',
       command: 'bun dev',
     }),
   ).rejects.toThrow('session not owned')
   await expect(
-    service.open('foreign', { sessionId: 'private', cwd: '/work/frontend' }),
+    service.open('foreign', { projectId: 'private', cwd: '/work/frontend' }),
   ).rejects.toThrow('session not owned')
   expect(spawns).toEqual([])
 })

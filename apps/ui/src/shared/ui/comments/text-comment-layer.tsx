@@ -10,7 +10,7 @@ import { POPOVER_MATERIAL, POPOVER_SURFACE } from '@localixai/kit/popover-surfac
 import { AnchoredCommentCard } from './AnchoredCommentCard'
 import { focusOnMount } from '@/shared/lib/focusOnMount'
 import { useCommentDraft } from './useCommentDraft'
-import type { MessageAttachment } from '@/shared/api/contracts'
+import type { MessageAttachment } from '@/shared/lib/attachment'
 import { matchesChord, withChordHint } from '@/shared/lib/keybindings'
 
 export interface AnchoredTextComment {

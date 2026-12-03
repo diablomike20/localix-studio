@@ -58,7 +58,7 @@ export const LISTS: readonly KitCatalogEntry[] = [
     specifier: k('selected-row'),
     category: 'lists',
     provider: 'kit',
-    exports: ['SELECTED_ROW', 'MENU_ROW'],
+    exports: ['SELECTED_ROW'],
     summary: 'The accent recipe for the selected or keyboard-active row of a picker.',
     use: 'Highlighting the current option in custom pickers and lists.',
   },

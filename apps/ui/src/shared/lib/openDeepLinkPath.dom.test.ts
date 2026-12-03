@@ -3,7 +3,7 @@ import { registerDom } from '@localixai/kit/testing/dom'
 import { backendClient } from '@/shared/api/client'
 import { ApiError } from '@/shared/api/failure'
 import { registerInspectorHandler, type InspectorRequest } from './inspectorBus'
-import { publishPageOpenChat } from './pageOpenChat'
+import { publishPageProject } from './pageProject'
 import { openDeepLinkPath } from './openDeepLinkPath'
 import { scopePath } from '@/shared/routing/routes'
 import { __resetRuntimeReady, RUNTIME_STATUS_EVENT } from './runtimeReady'
@@ -23,7 +23,7 @@ describe('OS file opens', () => {
     const resolve = spyOn(backendClient, 'resolveProjectByPath')
     const received: InspectorRequest[] = []
     const unregister = registerInspectorHandler((request) => received.push(request))
-    const withdraw = publishPageOpenChat('chat')
+    const withdraw = publishPageProject('chat')
     const oldStatus = window.__LOCALIX_RUNTIME_STATUS
     window.__LOCALIX_RUNTIME_STATUS = 'starting'
     try {
@@ -54,7 +54,7 @@ describe('OS file opens', () => {
     const resolve = spyOn(backendClient, 'resolveProjectByPath')
     const received: InspectorRequest[] = []
     const unregister = registerInspectorHandler((request) => received.push(request))
-    const withdraw = publishPageOpenChat('current-chat')
+    const withdraw = publishPageProject('current-chat')
     const previousHash = window.location.hash
     window.location.hash = `#${scopePath('current-project')}`
     try {
@@ -62,7 +62,7 @@ describe('OS file opens', () => {
       expect(resolve).not.toHaveBeenCalled()
       expect(window.location.hash).toBe(`#${scopePath('current-project')}`)
       expect(received).toEqual([
-        { kind: 'file', sessionId: 'current-chat', path: '/Downloads/data.json' },
+        { kind: 'file', projectId: 'current-chat', path: '/Downloads/data.json' },
       ])
     } finally {
       inspect.mockRestore()
@@ -113,7 +113,7 @@ describe('OS file opens', () => {
     const resolve = spyOn(backendClient, 'resolveProjectByPath')
     const open = mock((_request: InspectorRequest) => {})
     const unregister = registerInspectorHandler(open)
-    const withdraw = publishPageOpenChat('chat')
+    const withdraw = publishPageProject('chat')
     try {
       await openDeepLinkPath('/Downloads/gone.pdf')
       expect(inspect).toHaveBeenCalledTimes(1)

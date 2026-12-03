@@ -6,10 +6,9 @@
  *
  * Built on `@xterm/headless` — the same xterm.js core the UI renders with, minus
  * the DOM/renderer. Pure JS, runs under Bun. The terminal feature owns this;
- * agent-core only sees the `ScreenSnapshot` data shape (terminal-job.ts).
  */
 import { Terminal } from '@xterm/headless'
-import type { ScreenSnapshot } from '../agent-core/tools/terminal/terminal-job'
+import type { ScreenSnapshot } from './session-contracts'
 
 export type { ScreenSnapshot }
 

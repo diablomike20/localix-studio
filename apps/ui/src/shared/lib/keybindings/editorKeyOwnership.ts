@@ -13,6 +13,5 @@ export function editorOwnsDefaultBinding(
   os: OsFamily = OS_FAMILY,
 ): boolean {
   if (!codeInputFocus || resolved !== command.defaultChord) return false
-  if (command.id === CMD.switchSession) return true
   return os !== 'linux' && (command.id === CMD.focusNextGroup || command.id === CMD.focusPrevGroup)
 }

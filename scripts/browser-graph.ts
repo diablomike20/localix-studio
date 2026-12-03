@@ -7,7 +7,6 @@ export const repoRoot = resolve(import.meta.dir, '..')
 /** Workspace packages resolved from source, exactly as their export maps declare. */
 const WORKSPACE_PACKAGES: Record<string, string> = {
   '@localixai/api': 'apps/api',
-  '@localixai/agent': 'packages/agent',
   '@localixai/mini-app-sdk': 'packages/mini-app-sdk',
   '@localixai/notifications': 'packages/notifications',
   '@localixai/search': 'packages/search',

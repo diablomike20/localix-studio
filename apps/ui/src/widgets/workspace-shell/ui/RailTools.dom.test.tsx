@@ -27,7 +27,7 @@ test('core and mini app tools share pins, grouping and a catalog; management ope
   const shell = (
     <WorkspaceShell
       isMobile={false}
-      statusSessionId={null}
+      statusProjectId={null}
       sidebarOpen={false}
       miniAppsManageUri="localix://ui/work-item/mini-app-store"
       onNavigateUi={(uri) => destinations.push(uri)}

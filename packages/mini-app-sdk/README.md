@@ -11,24 +11,22 @@ checks, or [Build mini apps](../../docs/extending/mini-apps.md) for registration
 
 ## Consumers
 
-Bundled mini apps use the backend, UI, resource, and navigation contracts. The
+Bundled mini apps use the backend, UI and navigation contracts. The
 [API mini app host](../../apps/api/src/features/mini-apps/native.ts) supplies backend capabilities
 and extends the manifest schema, while the [UI host](../../apps/ui/src/shared/contrib/host.ts)
 adapts UI contributions to application registries.
 
 ## Common workspace entry points
 
-| Entry point                                    | Contract                                                                                                                                                                                 |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@localixai/mini-app-sdk/backend`              | Server-side `MiniAppContext`, `MiniAppRegistration`, `BackendSubsystem`, typed UI actions and request scope, tools, hooks, channels, providers, host-service ports, and backend helpers. |
-| `@localixai/mini-app-sdk/ui`                   | `MiniAppUiHost`, workbench and editor contributions, search and UI-location declarations, message-context drafts, notifications, and host API and bridge-protocol types.                 |
-| `@localixai/mini-app-sdk/ui/focus`             | The shared focus stack: which surface owns the keyboard, what classes of global shortcut it tolerates, and the hooks a surface or overlay uses to claim it while it is on screen.        |
-| `@localixai/mini-app-sdk/ui/work-item-session` | The host-provided session context of a tab or transcript; null outside a provider or in a global tab.                                                                                    |
-| `@localixai/mini-app-sdk/ui/runtime`           | Bound workspace, composer, terminal, external-link, and other UI host ports; imports do not implement their host behavior.                                                               |
-| `@localixai/mini-app-sdk/manifest`             | The host-independent manifest schema, API and naming constants, config and file-association schemas, surface normalization, and installability predicates.                               |
-| `@localixai/mini-app-sdk/resource-refs`        | Resource-node, provider, browse, and registry contracts plus resource URI and navigation helpers without importing the full backend barrel.                                              |
-| `@localixai/mini-app-sdk/navigation`           | Pure builders and strict parsers for canonical `localix://ui/...` and `localix://resource/...` destinations, including files, settings, and capabilities.                                |
-| `@localixai/mini-app-sdk/session-resource`     | The address of a resource that exists once per chat (a game board): its bare URI, one chat's URI, and the session a URI names, built on the navigation grammar.                          |
+| Entry point                                    | Contract                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@localixai/mini-app-sdk/backend`              | Server-side `MiniAppContext`, `MiniAppRegistration`, `BackendSubsystem`, typed UI actions and request scope, agent tools (served through Localix's MCP server), host-service ports, and backend helpers; `askAgent` starts a turn of the project's chat agent, the only way a mini app has something understood. |
+| `@localixai/mini-app-sdk/ui`                   | `MiniAppUiHost`, workbench and editor contributions, search and UI-location declarations, project surfaces, notifications, and host API and bridge-protocol types.                                                                                                                                               |
+| `@localixai/mini-app-sdk/ui/focus`             | The shared focus stack: which surface owns the keyboard, what classes of global shortcut it tolerates, and the hooks a surface or overlay uses to claim it while it is on screen.                                                                                                                                |
+| `@localixai/mini-app-sdk/ui/work-item-project` | The host-provided project of a tab; null outside a provider or in a global tab.                                                                                                                                                                                                                                  |
+| `@localixai/mini-app-sdk/ui/runtime`           | Bound workspace, terminal, external-link, and other UI host ports; imports do not implement their host behavior.                                                                                                                                                                                                 |
+| `@localixai/mini-app-sdk/manifest`             | The host-independent manifest schema, API and naming constants, config and file-association schemas, surface normalization, and installability predicates.                                                                                                                                                       |
+| `@localixai/mini-app-sdk/navigation`           | Pure builders and strict parsers for canonical `localix://ui/...` and `localix://resource/...` destinations, including files, settings, and capabilities.                                                                                                                                                        |
 
 There is no package-root export. Import the narrow entry point that owns the required contract. The
 table lists common entry points, not every export. [The manifest](package.json) also lists
@@ -54,10 +52,10 @@ Use the same source-to-read protocol as core:
 - `bounded-cache`: `createBoundedCache`, the LRU cache bounded by entries and weight that the API
   and the kit re-export.
 - `ui/now`: `useNow`, a visibility-gated clock for values derived from a stored timestamp.
-- Chat-table games: `createTurnTable` and `chatAnswer` (`backend`) keep one game per chat and ask
-  the agent or the decision model for the turn it owes; `useTableGame` (`ui/game-table`) reads and
-  acts on the board's own chat; `sessionGameUi` (`ui/session-game`) registers the board, its
-  launcher and its anchor; `opponent` and `agent-wait` carry the opponent's name and wait clock.
+- Project-table games: `createTurnTable` and `tableAnswer` (`backend`) keep one game per project and
+  wake the project's chat agent, the other side of every table, for the turn it owes; `useTableGame`
+  (`ui/game-table`) reads and acts on the board's own project; `projectGameUi` (`ui/project-game`)
+  registers the board, its launcher and its anchor; `agent-wait` carries the agent's wait clock.
 
 See [Mini app synchronization](../../docs/extending/mini-app-sync.md). Draft merging stays with the
 resource owner; a cache must expire before an invalidation can produce an authoritative read.
@@ -75,8 +73,8 @@ resource owner; a cache must expire before an invalidation can produce an author
   internal implementation.
 - The manifest entry point defines the common core only. The API host extends it with the
   contribution kinds it supports.
-- Backend utilities are not a browser surface. UI code should use the UI, navigation, or narrowly
-  selected resource-reference contracts instead.
+- Backend utilities are not a browser surface. UI code should use the UI and navigation contracts
+  instead.
 - File associations affect operating-system packaging only for bundled mini apps; declarations from
   later-installed mini apps cannot amend an already-built desktop bundle.
 
@@ -89,9 +87,7 @@ resource owner; a cache must expire before an invalidation can produce an author
 - [Host context and services](./src/backend/context.ts)
 - [UI entry point](./src/ui/index.ts)
 - [Manifest schema](./src/manifest/index.ts)
-- [Resource-reference contracts](./src/backend/resource-refs.ts)
 - [Navigation grammar](./src/navigation.ts)
-- [Per-chat resource address](./src/session-resource.ts)
 - [Runtime ports](./src/ui/runtime.ts)
-- [Tab session context](./src/ui/work-item-session.tsx)
+- [Tab project context](./src/ui/work-item-project.tsx)
 - [Mini app authoring guide](../../docs/extending/mini-apps.md)

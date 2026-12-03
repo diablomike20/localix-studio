@@ -8,7 +8,7 @@ does not pay for it.
 Localix installs the first time you open a file of that language. See [Language servers](lsp.md).
 Colors, folding, find and multi-cursor work without one.
 
-![The editor's completion list after channel., offering the properties and methods of the object](../assets/screenshots/editor/completion--2026-11-01.png)
+![The editor's completion list after channel., offering the properties and methods of the object](../assets/screenshots/editor/completion--2026-12-03.png)
 
 ## Open a file
 
@@ -42,7 +42,8 @@ A file Localix is not allowed to read is an error, and says so.
 - **Diagnostics:** errors and warnings are underlined. Unused code is faded and deprecated code is
   struck through.
 - **Quick fixes:** press **Cmd/Ctrl+.** on a problem for fixes and refactors. On an error the menu
-  also offers **Fix with Agent**, which sends the problem and the code around it to the file's chat.
+  also offers **Fix with Agent**, which writes the problem and the code around it into the chat's
+  message box for you to send.
 
 ## Move around
 
@@ -66,17 +67,6 @@ command palette lists them as **Go back** and **Go forward**. Every key can be c
 
 The breadcrumb above the file shows where the caret is. Open it to browse the file's symbols, or
 click one to jump to its line.
-
-## Suggestions as you type
-
-Localix can also predict your next edit with a model. It is off by default and uses model usage when
-on. Turn on **Inline completion** in the model picker's background workloads, and give it a model if
-the chat's model is not the one you want.
-
-After a pause, a suggestion appears as dimmed text at the caret, or as a small diff for a change
-elsewhere in the file. Press **Tab** to accept and **Escape** to reject. `Alt+\` asks for one now,
-and `Alt+]` and `Alt+[` step between several. The chat box and the commit message use the same
-setting.
 
 ## Settings
 

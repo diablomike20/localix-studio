@@ -52,10 +52,10 @@ clients must handle transport/parsing errors as well as structured schema errors
 ## Read the request scope
 
 Type contributed Hono apps with `MiniAppRouteContext` and read scope from `c.env`, including
-`userId`, `cwd` and the optional `sessionId`. Host context variables such as `c.get('userId')` are
-not forwarded to the contributed app. The host includes `sessionId` only after its live-session
-ownership check succeeds; a foreign, missing or deleted session leaves it absent. A session-owned
-route must reject that absence before accessing its storage.
+`userId`, `cwd` and `projectId`. Host context variables such as `c.get('userId')` are not forwarded
+to the contributed app. The host sets `projectId` only for a project the user owns; a foreign,
+missing or deleted project reads as `''`. A project-owned route must reject `''` before accessing
+its storage.
 
 ## Limits
 
@@ -67,9 +67,6 @@ route must reject that absence before accessing its storage.
 - An unanswered 404 before the first backend reconcile waits up to 15 seconds, then dispatches once
   more. Core responses do not wait. After that first reconcile settles, including failure, unknown
   routes return 404 immediately; the wait does not guarantee that a backend was loaded successfully.
-- The global scope loads first, then project scopes load concurrently. A project that misses its
-  1.5-second budget is left out of that pass; its eventual completion requests another reconcile.
-  The timeout does not cancel the scan, and a scope failing within the budget can fail the pass.
 
 ## Related guides
 
@@ -84,4 +81,3 @@ route must reject that absence before accessing its storage.
 - [Contributed route environment](https://github.com/localixai/localix-studio/blob/main/packages/mini-app-sdk/src/backend/http.ts)
 - [Request scope resolution](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/mini-apps/route-scope.ts)
 - [First-reconcile wait](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/mini-apps/mini-app-route-boot-hold.ts)
-- [Project-scope load budget](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/plugins/scope-load.ts)

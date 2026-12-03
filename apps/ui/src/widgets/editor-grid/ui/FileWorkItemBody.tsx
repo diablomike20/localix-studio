@@ -1,5 +1,4 @@
 import { lazy } from 'react'
-import type { PublishMessageContext } from '@localixai/mini-app-sdk/ui'
 import type { WorkItem } from '@/shared/lib/workItem'
 import { useFileEditorsFor } from '@/shared/contrib/useFileEditorsFor'
 import { loadFileEditor } from '@/features/inspector/model/fileEditorLoader'
@@ -20,15 +19,7 @@ const p = <T,>(item: WorkItem, key: string): T | undefined => item.payload?.[key
  * read through the registry's subscription (`useFileEditorsFor`), so a mini app installed while
  * the file is open (Documents for a CSV) takes the tab over without opening it again.
  */
-export function FileWorkItemBody({
-  item,
-  sessionId,
-  publishMessageContext,
-}: {
-  item: WorkItem
-  sessionId: string
-  publishMessageContext: PublishMessageContext
-}) {
+export function FileWorkItemBody({ item, projectId }: { item: WorkItem; projectId: string }) {
   const filePath = p<string>(item, 'path') ?? ''
   const mediaId = p<string>(item, 'mediaId')
   const mediaName = p<string>(item, 'name')
@@ -56,14 +47,13 @@ export function FileWorkItemBody({
       <FileTab
         key={filePath}
         itemId={item.id}
-        sessionId={sessionId}
+        projectId={projectId}
         path={filePath}
         line={p<number>(item, 'line')}
         column={p<number>(item, 'column')}
         endLine={p<number>(item, 'endLine')}
         endColumn={p<number>(item, 'endColumn')}
         revealAt={p<number>(item, 'revealAt')}
-        publishMessageContext={publishMessageContext}
       />
     )
   if (contributedEditors.length === 0) return renderBuiltin()
@@ -88,7 +78,7 @@ export function FileWorkItemBody({
       renderFallback={renderBuiltin}
       editorProps={{
         itemId: item.id,
-        sessionId,
+        projectId,
         path: filePath,
         mediaId,
         name: mediaName,
@@ -98,7 +88,6 @@ export function FileWorkItemBody({
         endLine: p<number>(item, 'endLine'),
         endColumn: p<number>(item, 'endColumn'),
         revealAt: p<number>(item, 'revealAt'),
-        publishMessageContext,
       }}
     />
   )

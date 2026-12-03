@@ -15,47 +15,18 @@
  * `MiniAppContext` should not mean reading all of that first.
  */
 
-import type {
-  MiniAppAgentDirectory,
-  MiniAppContext,
-  MiniAppPathWatch,
-  MiniAppScreenSnapshot,
-} from './context'
+import type { MiniAppContext, MiniAppPathWatch } from './context'
 import type { ChangeFeedHost } from './changes'
-import type { DecisionHost } from './decision'
 import type { SemanticIndexHost } from './semantic'
-
-/** Host-side terminal reader: the same calls, with the user the host resolves. */
-export interface TerminalReadHost {
-  screen(input: {
-    userId: string
-    sessionId: string | null
-    terminalId: string
-  }): Promise<MiniAppScreenSnapshot | null>
-  finalScreen(input: {
-    userId: string
-    sessionId: string | null
-    terminalId: string
-  }): Promise<MiniAppScreenSnapshot | null>
-  list(input: { userId: string; sessionId: string | null }): {
-    terminalId: string
-    command?: string
-  }[]
-  watch?(
-    input: { userId: string; sessionId: string | null; terminalId: string },
-    onEvent: (event: 'output' | 'exit') => void,
-  ): (() => void) | null
-}
 
 /**
  * Ownership-checked workspace lookup for project-local mini app data.
  *
- * The returned path is host authority, never a path supplied by mini app UI or encoded in an
- * opaque resource URI. This keeps project-local providers usable from background registry
- * calls (resource expansion/search), where there is no HTTP `MiniAppRouteContext` carrying cwd.
+ * The returned path is host authority, never a path supplied by mini app UI. This keeps
+ * project-local work possible outside a request (a watcher, a timer), where there is no HTTP
+ * `MiniAppRouteContext` carrying cwd.
  */
 export interface WorkspaceScopeHost {
-  resolveSessionRoot(userId: string, sessionId: string): Promise<string | null>
   resolveProjectRoot(userId: string, projectId: string): Promise<string | null>
 }
 
@@ -80,36 +51,23 @@ export interface SecretConsumer {
 }
 
 /**
- * The user's PROJECTS, for a mini app whose resource tree is rooted in them rather than in the one
- * session it was called from.
+ * The user's PROJECTS, for a mini app that works across all of them rather than in the one it was
+ * called from.
  *
  * Distinct from {@link WorkspaceScopeHost} on purpose: that answers "where does this id live?" for
- * an id the caller already has, while a resource-ref provider is asked for its ROOTS with nothing
- * but a userId — it has to enumerate. Folding enumeration into the scope host would give every
- * consumer of a narrow resolver the ability to list a user's whole workspace.
+ * an id the caller already has, while this one ENUMERATES with nothing but a userId. Folding
+ * enumeration into the scope host would give every consumer of a narrow resolver the ability to
+ * list a user's whole workspace.
  *
  * The host owns ownership: every method takes the userId it filters by.
  */
 export interface WorkspacesHost {
-  // ── Projects ─────────────────────────────────────────────────────────────────────────────
   /** Every project the user owns. `workingDirectory` is null for a project with no local root. */
   listProjects(
     userId: string,
   ): Promise<readonly { id: string; name: string; workingDirectory: string | null }[]>
   /** The project's local root, or null when unknown / not owned by this user. */
   resolveProjectDirectory(userId: string, projectId: string): Promise<string | null>
-
-  // ── Sessions ─────────────────────────────────────────────────────────────────────────────
-  //
-  // OPTIONAL, and the `?` is load-bearing rather than defensive: the host does not own these yet.
-  // Declaring them required would have this seam describe a host that does not exist — a contract
-  // nothing satisfies is worse than an honest gap, because it typechecks. A consumer must branch
-  // on absence.
-
-  /** The session's working directory — the project root, or its scratch sandbox. */
-  resolveSessionDirectory?(userId: string, sessionId: string): Promise<string | null>
-  /** The little that a commit trailer needs about the run that produced it; null when unknown. */
-  readSessionMetadata?(userId: string, sessionId: string): Promise<{ model?: string | null } | null>
 }
 
 /**
@@ -117,18 +75,17 @@ export interface WorkspacesHost {
  * condition it watches came true — and the agent should act on it now, through the mini app's
  * tools.
  *
- * The mini app names the session, what happened and which of ITS OWN tools answer it; the host does
- * the rest. The turn that answers carries the mini app's tools on the wire — for that turn, not
- * stored on the session — so the agent does not spend its first call finding them; it frames the
- * message so the agent can tell it from something
- * the person typed; and it stamps the provenance itself ("via Mini app"), so a mini app cannot pose
- * as a person or a loop.
+ * The mini app names the project, what happened and which of ITS OWN tools answer it; the host does
+ * the rest. It delivers the turn to the agent chat open in that project, names the tools so the
+ * agent does not spend its first call finding them, frames the message so the agent can tell it
+ * from something the person typed, and stamps the provenance itself ("via Mini app"), so a mini app
+ * cannot pose as a person or a loop.
  */
 export interface MiniAppWakeRequest {
-  /** The session's owner: `c.env.userId` in a route, the user who armed a watcher. */
+  /** The project's owner: `c.env.userId` in a route, the user who armed a watcher. */
   userId: string
-  /** The session to wake — for a view, the one open beside it (`c.env.sessionId`). */
-  sessionId: string
+  /** The project whose open chat takes the turn: `c.env.projectId` in a route. */
+  projectId: string
   /** What happened, in a sentence or two, for the agent to read. */
   message: string
   /**
@@ -149,9 +106,9 @@ export interface MiniAppWakeRequest {
  * happens instead — a game plays its own move, a watcher keeps its alert for later.
  */
 export type MiniAppWakeOutcome =
-  /** Queued for a turn: the session takes it now, or right after the run in flight. */
+  /** Queued for a turn: the chat takes it now, or right after the run in flight. */
   | { status: 'delivered' }
-  /** The session is gone or cannot take a wake. Nothing to retry. */
+  /** No chat is open in the project, or it cannot take a wake. Nothing to retry. */
   | { status: 'missed'; reason: string }
   /** The request broke this contract: an empty message, a tool the mini app does not own. */
   | { status: 'refused'; reason: string }
@@ -159,35 +116,23 @@ export type MiniAppWakeOutcome =
   | { status: 'failed'; reason: string }
 
 export interface MiniAppHostServices {
-  /** Resolve a trusted project root for session/project-scoped mini app resources. */
+  /** Resolve a trusted project root for project-scoped mini app data. */
   workspaceScope?: WorkspaceScopeHost
-  /** Enumerate the user's projects — the roots of a project-rooted resource provider. */
+  /** Enumerate the user's projects, for a mini app that works across them. */
   workspaces?: WorkspacesHost
-  /**
-   * Read a live terminal. The host binds the user; the mini app passes the session.
-   *
-   * READ-ONLY by construction — there is no `write` here. The host's own terminal control does
-   * write, and handing that to mini apps would let one type into a pane the user is watching. That
-   * is a decision to take on purpose, not one to inherit from a convenience.
-   */
-  terminalRead?: TerminalReadHost
   /** Native file watching for the mini app's own paths (see {@link MiniAppPathWatch}). */
   watchPath?: MiniAppPathWatch
   /**
-   * Session-isolated durable artifact storage for the owning mini app.
+   * Project-isolated durable storage for the owning mini app.
    *
    * The host binds this capability to the mini app name and verifies that `userId`
-   * owns `sessionId` before returning a directory. Mini apps never construct
-   * `~/.localix` paths themselves; a request for one session never reaches another's folder.
+   * owns `projectId` before returning a directory. Mini apps never construct
+   * `~/.localix` paths themselves; a request for one project never reaches another's folder.
    * Only the backend's own cleanup lists the folders it already has (`listDataDirs`).
    */
-  sessionStorage?: MiniAppContext['sessionStorage']
-  /** The enabled agents of a session's scope, read-only (see {@link MiniAppAgentDirectory}). */
-  agents?: MiniAppAgentDirectory
-  /** The embedding seam: the index of the mini app's own collections, and vectors on demand. */
+  projectStorage?: MiniAppContext['projectStorage']
+  /** The semantic index: word-match search over the mini app's own collections. */
   semantic?: SemanticIndexHost
-  /** The decision-model seam (see {@link DecisionHost}); spend is recorded per session. */
-  decisions?: DecisionHost
   changes?: ChangeFeedHost
   /**
    * Provider-neutral desktop file intents. Mini apps may prepare an artifact, while
@@ -249,9 +194,8 @@ export interface MiniAppHostServices {
    */
   bindSecret?: (userId: string, key: string, consumer: SecretConsumer) => Promise<boolean>
   /**
-   * Start a turn in a session, answered through this mini app's tools — see
-   * {@link MiniAppWakeRequest}. Wake-only: a mini app can wake a session it was given the id of,
-   * never read one.
+   * Start a turn in a project's open chat, answered through this mini app's tools — see
+   * {@link MiniAppWakeRequest}. Wake-only: a mini app can wake a chat, never read one.
    *
    * For events the agent did not cause: a person acting in the mini app's view, a condition a
    * watcher saw. Never from the mini app's own tool — the agent's call would wake the agent, whose

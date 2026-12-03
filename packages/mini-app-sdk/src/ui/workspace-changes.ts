@@ -35,7 +35,7 @@ const realTimers: Timers = {
 }
 
 export function createWorkspaceChangeCoalescer(
-  sessionId: string,
+  projectId: string,
   deliver: (change: MiniAppWorkspaceChange) => void,
   windowMs: number = DEFAULT_WORKSPACE_CHANGE_WINDOW_MS,
   timers: Timers = realTimers,
@@ -48,7 +48,7 @@ export function createWorkspaceChangeCoalescer(
   const flush = () => {
     timer = null
     if (closed) return
-    const change: MiniAppWorkspaceChange = { sessionId, paths: coarse ? null : [...paths] }
+    const change: MiniAppWorkspaceChange = { projectId, paths: coarse ? null : [...paths] }
     paths = new Set()
     coarse = false
     deliver(change)

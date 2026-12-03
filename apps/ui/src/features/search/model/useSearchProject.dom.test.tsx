@@ -15,9 +15,9 @@ describe('useSearchProject', () => {
   test('reads the projects without re-rendering forever, and falls back to the active one', async () => {
     const { act, useEffect } = await import('react')
     const { createRoot } = await import('react-dom/client')
-    const { useChatStore } = await import('@/entities/chat/model/store')
+    const { useProjectStore } = await import('@/entities/project')
     const { useSearchProject } = await import('./useSearchProject')
-    useChatStore.setState({
+    useProjectStore.setState({
       projects: [
         { id: 'p1', name: 'localix' },
         { id: 'p2', name: 'site' },

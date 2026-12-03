@@ -9,7 +9,7 @@ notifications are harmless. Navigation, selections and unsaved drafts remain loc
 | Resource                                  | SDK entry point                                                            | Healthy behavior                                                          |
 | ----------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Project files, including agent file edits | `ui/file-resource-sync`: `useFileResourceSync`                             | Read on matching file notifications; no periodic polling.                 |
-| Session or user JSON stores               | `backend`: `createStoreChangeFeed`; `ui/store-resource`: `useStoreChanges` | Commit and native file notifications share one scoped feed.               |
+| Project or user JSON stores               | `backend`: `createStoreChangeFeed`; `ui/store-resource`: `useStoreChanges` | Commit and native file notifications share one scoped feed.               |
 | A board whose routes return snapshots     | `ui/store-snapshot`: `useStoreSnapshot`                                    | Validated reads on notifications; mutation answers supersede older reads. |
 | Service-owned state                       | `backend`: `observeMutations` and an owned `wsFrames` contribution         | Explicit successful mutation maps; read methods stay silent.              |
 | High-frequency external data              | `ui/realtime-feed`: `createRealtimeFeed`, `useRealtimeFeed`                | Scoped typed deltas; source-specific recovery.                            |
@@ -18,10 +18,10 @@ For a project file read model:
 
 ```ts
 const sync = useFileResourceSync({
-  sessionId,
+  projectId,
   prefix: '.localix/my-app',
   enabled: visible,
-  read: (signal) => api.list(sessionId, signal),
+  read: (signal) => api.list(projectId, signal),
   apply: (snapshot) => setSaved(snapshot),
   onError: (error) => setReadError(error),
 })
@@ -62,14 +62,14 @@ idempotency contract.
 ## Publish after commit
 
 A JSON-store backend registers `createStoreChangeFeed` with its mini app name, an ownership-checking
-`resolveDir(userId, sessionId)`, a committed-write subscription, and `ctx.watchPath` when available.
+`resolveDir(userId, projectId)`, a committed-write subscription, and `ctx.watchPath` when available.
 Register its `wsFrames` and release it through `onShutdown`. Never accept an absolute subscription
 path or trust a user ID from the command payload. `acceptPath` can narrow a directory to the owning
 user's file; coarse filesystem events invalidate conservatively.
 
 The shared protocol uses commands `<app>:store.subscribe` and `<app>:store.unsubscribe`, frame tag
-`c`, and `{ plugin, sessionId }` invalidations. A status frame additionally supplies `live`.
-`sessionId: null` names installation-owned mini app state, not an arbitrary user's state. The
+`d`, and `{ miniApp, projectId }` invalidations. A status frame additionally supplies `live`.
+`projectId: null` names installation-owned mini app state, not an arbitrary user's state. The
 socket's host-supplied user ID still governs resolution and reads. The local API uses self-asserted
 identity; this scope contract does not authenticate a network caller. Frames never contain
 credentials or documents.
@@ -135,7 +135,6 @@ makes no periodic requests. Test user isolation and release both write and files
 ## Related guides
 
 - [Workbench UI](mini-app-ui.md)
-- [Permission rules](../features/permissions.md)
 
 ## Source of truth
 

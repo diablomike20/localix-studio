@@ -20,13 +20,13 @@ export type {
 const SOLE_CONSUMER = '@sole'
 
 /**
- * Bridges the transport-agnostic `LspManager` to per-session diagnostics
- * pushes. Tracks which (session, file) pairs the editor has open so an async
+ * Bridges the transport-agnostic `LspManager` to per-project diagnostics
+ * pushes. Tracks which (project, file) pairs the editor has open so an async
  * re-publish from the language server (diagnostics often arrive in several waves)
- * reaches the right session's stream.
+ * reaches the right project's stream.
  */
 export function createLspDocumentService(deps: LspServiceDeps): LspDocumentService {
-  const key = (sessionId: string, file: string) => `${sessionId}\n${file}`
+  const key = (projectId: string, file: string) => `${projectId}\n${file}`
   const open = new Map<string, OpenDoc>()
   // Recorded synchronously when open() is called, before its first await settles.
   // The websocket acknowledges lsp.open immediately, so another RPC may arrive
@@ -39,7 +39,7 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
     const payload = JSON.stringify(diagnostics)
     if (payload === doc.lastSent) return
     doc.lastSent = payload
-    deps.publish(doc.userId, doc.sessionId, { file: doc.file, diagnostics })
+    deps.publish(doc.userId, doc.projectId, { file: doc.file, diagnostics })
   }
 
   const publishStatus = createStatusPublisher(deps.publishStatus)
@@ -64,21 +64,21 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
   // optimistic-concurrency baseline of the disk half).
   const { commitWorkspaceEdit } = createLspEditCommitter(deps.writeFile)
   const applyWorkspaceEdit = createWorkspaceEditApplicator({
-    getOpenDoc: (sessionId, file) => open.get(key(sessionId, file)),
+    getOpenDoc: (projectId, file) => open.get(key(projectId, file)),
     commitWorkspaceEdit,
   })
 
   /**
    * The open doc, only for the user who opened it. Session ids are enumerable, so a
-   * sessionId-only lookup would let another user corrupt an open buffer and trigger
-   * diagnostics on a session they don't own.
+   * projectId-only lookup would let another user corrupt an open buffer and trigger
+   * diagnostics on a project they don't own.
    */
   async function ownedOpenDoc(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
   ): Promise<OpenDoc | undefined> {
-    const k = key(sessionId, file)
+    const k = key(projectId, file)
     let doc = open.get(k)
     if (doc?.userId === userId) return doc
     const pending = pendingOpen.get(k)
@@ -92,22 +92,22 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
   /** Resolve a file-scoped request against the latest unsaved editor buffer. */
   async function projectRootAfterSync(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
   ): Promise<string> {
-    const doc = await ownedOpenDoc(userId, sessionId, file)
+    const doc = await ownedOpenDoc(userId, projectId, file)
     if (doc) {
       await doc.syncing.catch(() => {})
       return doc.projectRoot
     }
-    return deps.resolveProjectRoot(userId, sessionId)
+    return deps.resolveProjectRoot(userId, projectId)
   }
 
   return {
-    open(userId, sessionId, file, content, consumerId = SOLE_CONSUMER) {
-      const k = key(sessionId, file)
+    open(userId, projectId, file, content, consumerId = SOLE_CONSUMER) {
+      const k = key(projectId, file)
       const operation = (async () => {
-        const projectRoot = await deps.resolveProjectRoot(userId, sessionId)
+        const projectRoot = await deps.resolveProjectRoot(userId, projectId)
         // A second holder of the SAME buffer joins the existing entry rather than
         // replacing it — overwriting was what lost the first holder's claim.
         const prior = open.get(k)
@@ -116,7 +116,7 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
             ? prior
             : {
                 userId,
-                sessionId,
+                projectId,
                 projectRoot,
                 file,
                 consumers: new Set(),
@@ -150,8 +150,8 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
       return operation
     },
 
-    async change(userId, sessionId, file, content) {
-      const doc = await ownedOpenDoc(userId, sessionId, file)
+    async change(userId, projectId, file, content) {
+      const doc = await ownedOpenDoc(userId, projectId, file)
       if (!doc) return // another user's doc, or a change before open (the editor opens on mount)
       // ORDERING INVARIANT: this extension of `doc.syncing` is the barrier every
       // read-side request awaits (see `projectRootAfterSync`). The editor fires
@@ -178,17 +178,17 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
       return undefined
     },
 
-    async save(userId, sessionId, file) {
-      const doc = await ownedOpenDoc(userId, sessionId, file)
+    async save(userId, projectId, file) {
+      const doc = await ownedOpenDoc(userId, projectId, file)
       if (!doc) return
       // Behind the buffer's own sync, so the save names the text the server already holds.
       await doc.syncing.catch(() => {})
       await deps.lspManager.saveDocument(doc.projectRoot, file)
     },
 
-    async close(userId, sessionId, file, consumerId = SOLE_CONSUMER) {
-      const k = key(sessionId, file)
-      const doc = await ownedOpenDoc(userId, sessionId, file)
+    async close(userId, projectId, file, consumerId = SOLE_CONSUMER) {
+      const k = key(projectId, file)
+      const doc = await ownedOpenDoc(userId, projectId, file)
       if (!doc) return
       doc.consumers.delete(consumerId)
       // Still held by another tab / split pane — nothing to release yet.
@@ -197,7 +197,7 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
       const set = byRoot.get(doc.projectRoot)
       set?.delete(k)
       if (set?.size === 0) byRoot.delete(doc.projectRoot)
-      // Only tell the server to close when no OTHER session still has it open.
+      // Only tell the server to close when no OTHER holder still has it open.
       const stillOpen = [...open.values()].some(
         (d) => d.projectRoot === doc.projectRoot && d.file === file,
       )
@@ -217,18 +217,18 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
 
     ...createServiceNavigation({
       getManager: () => deps.lspManager,
-      resolveProjectRoot: (userId, sessionId) => deps.resolveProjectRoot(userId, sessionId),
+      resolveProjectRoot: (userId, projectId) => deps.resolveProjectRoot(userId, projectId),
       projectRootAfterSync,
     }),
 
-    async rename(userId, sessionId, file, position, newName) {
-      const projectRoot = await projectRootAfterSync(userId, sessionId, file)
+    async rename(userId, projectId, file, position, newName) {
+      const projectRoot = await projectRootAfterSync(userId, projectId, file)
       const fileEdits = await deps.lspManager.rename(projectRoot, file, position, newName)
-      return applyWorkspaceEdit(userId, sessionId, fileEdits)
+      return applyWorkspaceEdit(userId, projectId, fileEdits)
     },
 
-    async applyCodeAction(userId, sessionId, file, action) {
-      const projectRoot = await projectRootAfterSync(userId, sessionId, file)
+    async applyCodeAction(userId, projectId, file, action) {
+      const projectRoot = await projectRootAfterSync(userId, projectId, file)
       // MVP prioritizes the `edit` path: use an eager edit if present, else resolve
       // it lazily (vtsls/tsserver populate edits on codeAction/resolve).
       let fileEdits = action.edit
@@ -238,14 +238,14 @@ export function createLspDocumentService(deps: LspServiceDeps): LspDocumentServi
       }
       // No edit (command-only action, no executeCommand support) → degrade to a no-op.
       if (!fileEdits || fileEdits.length === 0) return { changedFiles: [], files: [] }
-      return applyWorkspaceEdit(userId, sessionId, fileEdits)
+      return applyWorkspaceEdit(userId, projectId, fileEdits)
     },
 
-    async formatDocument(userId, sessionId, file, options) {
+    async formatDocument(userId, projectId, file, options) {
       // Formatting is a buffer operation: the editor asks for it on its live text (Format
       // Document, format-on-save) and applies the edits itself. A document nobody holds open
       // has no buffer to format, and writing to disk behind an editor is what this replaced.
-      const doc = await ownedOpenDoc(userId, sessionId, file)
+      const doc = await ownedOpenDoc(userId, projectId, file)
       if (!doc) return null
       await doc.syncing.catch(() => {})
       const edits = await deps.lspManager.formatDocument(doc.projectRoot, file, options)

@@ -71,14 +71,13 @@ export function VaultWorkspace({ requestedKey }: { requestedKey?: string }) {
         </WorkbenchToolbarSection>
       </WorkbenchToolbar>
 
-      {/* Four independent metrics, none of them expendable — so the bar WRAPS rather than
-          clipping the last two the moment the Vault is opened in a side panel. */}
+      {/* Independent metrics, none of them expendable — so the bar WRAPS rather than clipping
+          the last one the moment the Vault is opened in a side panel. */}
       <WorkbenchStatusBar aria-label="Vault summary" seam="bottom" wrap>
         {[
           ['Items', vault.items.length],
-          ['Provider & plugin', vault.managedCount],
+          ['From mini apps and Localix', vault.managedCount],
           ['Known consumers', vault.totalConsumers],
-          ['Model-visible values', 0],
         ].map(([label, value]) => (
           <WorkbenchStatusItem key={label} className="gap-1.5">
             <span className="font-medium text-foreground tabular-nums">{value}</span>

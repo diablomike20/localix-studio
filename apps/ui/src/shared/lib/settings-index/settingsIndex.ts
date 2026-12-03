@@ -72,25 +72,6 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
     keywords: ['project', 'name'],
     anchor: 'project-name',
   },
-  {
-    id: 'project.instructions',
-    tab: 'project',
-    tabLabel: 'Project',
-    title: 'Project instructions',
-    description: 'Instructions applied to every agent run in the selected project.',
-    keywords: ['project', 'instructions', 'system prompt', 'conventions'],
-    anchor: 'project-instructions',
-  },
 
   ...SYSTEM_SETTINGS_INDEX,
-
-  {
-    id: 'permissions.rules',
-    tab: 'permissions',
-    tabLabel: 'Permissions',
-    title: 'Permission rules',
-    description:
-      'Ordered allow, ask and deny rules for an agent: argument patterns and which rule wins.',
-    keywords: ['permission', 'rule', 'allow', 'deny', 'ask', 'order', 'security', 'policy'],
-  },
 ]

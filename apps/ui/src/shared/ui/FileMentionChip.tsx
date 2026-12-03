@@ -2,7 +2,7 @@
 // the composer). A mention is link-only — clicking opens the file in the
 // inspector; it never carried the file's contents into the model context.
 import { cn } from '@localixai/mini-app-sdk/ui/classes'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { inspector } from '@/shared/lib/inspectorBus'
 import { MENTION_CHIP } from '@/shared/ui/mention-chip'
 import { fileIcon } from '@/shared/ui/file-icon/fileIcon'
@@ -12,14 +12,14 @@ export function FileMentionChip({ path }: { path: string }) {
   const { Icon, color } = fileIcon(path)
   // The file opens in the chat whose transcript or tab shows the mention. Outside any chat there is
   // no workspace to open it in, so the chip stays a label rather than guessing one.
-  const sessionId = useWorkItemSessionId()
+  const projectId = useWorkItemProjectId()
   return (
     <button
       type="button"
-      title={sessionId ? `Open ${path}` : path}
-      disabled={!sessionId}
+      title={projectId ? `Open ${path}` : path}
+      disabled={!projectId}
       onClick={() => {
-        if (sessionId) inspector.openFile({ sessionId, path })
+        if (projectId) inspector.openFile({ projectId, path })
       }}
       className={MENTION_CHIP.link}
     >

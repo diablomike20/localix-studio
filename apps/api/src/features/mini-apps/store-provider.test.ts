@@ -200,23 +200,6 @@ describe('the mini apps in the Store', () => {
     })
   })
 
-  test('what Localix’s marketplace suggests an app for reaches recommendations; an added one says nothing', async () => {
-    const { offer, provider, addedByPerson } = setup()
-    offer('atlas', {
-      suggestFor: { files: ['*.pgn', 42], dependencies: ['chess.js'] },
-    })
-    offer('clock', { suggestFor: { files: 'clock.txt' } })
-
-    const [atlas, clock] = (await provider.listings(actor)).listings
-    expect(atlas!.suggestFor).toEqual({ files: ['*.pgn'], dependencies: ['chess.js'] })
-    expect(clock!.suggestFor).toBeUndefined()
-
-    addedByPerson()
-    await provider.refresh!()
-    const [added] = (await provider.listings(actor)).listings
-    expect(added!.suggestFor).toBeUndefined()
-  })
-
   test('Localix’s picks for Discover: and collections', async () => {
     const { marketplace, offer, provider, addedByPerson } = setup({
       collections: [

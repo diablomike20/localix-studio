@@ -5,7 +5,7 @@
 //   bun run coverage                     check every package against config/coverage.json
 //   bun run coverage --base origin/main  also require the changed lines to be run by tests
 //                                        (CI passes a pull request's base as COVERAGE_BASE)
-//   bun run coverage --packages apps/api,packages/agent
+//   bun run coverage --packages apps/api,packages/store
 //   bun run coverage --update            raise the recorded floors to what was measured
 //
 // Bun alone cannot gate this: its threshold counts only the files a test happened to import, and

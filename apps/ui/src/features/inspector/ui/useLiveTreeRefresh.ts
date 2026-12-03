@@ -25,32 +25,32 @@ import { createDirRefreshQueue } from '../lib/dirRefreshQueue'
  * coalesces a burst of frames and caps the reads in flight.
  */
 export function useLiveTreeRefresh(
-  sessionId: string | null,
+  projectId: string | null,
   childrenRef: RefObject<Record<string, DirEntry[]>>,
   reloadDir: (dir: string, options?: { quiet?: boolean }) => Promise<boolean>,
   /** The queue's coalesce window; a test passes 0 rather than wait it out. */
   refreshDelayMs?: number,
 ) {
   useEffect(() => {
-    if (!sessionId) return
+    if (!projectId) return
     // Quiet: a failed watch-driven refresh is churn, not news — see `reloadDir`.
     const queue = createDirRefreshQueue((dir) => reloadDir(dir, { quiet: true }), {
       delayMs: refreshDelayMs,
     })
     const reloadLoaded = () => queue.request(Object.keys(childrenRef.current))
-    const offChange = onFsChange(({ sessionId: changed, paths }) => {
-      if (changed !== sessionId) return
+    const offChange = onFsChange(({ projectId: changed, paths }) => {
+      if (changed !== projectId) return
       if (!paths.length) return reloadLoaded()
       const loaded = childrenRef.current
       queue.request(paths.filter((p) => p in loaded))
     })
     const offReconnect = eventSocket.onReconnect(reloadLoaded)
-    const unwatch = eventSocket.watchSession(sessionId)
+    const unwatch = eventSocket.watchProject(projectId)
     return () => {
       offChange()
       offReconnect()
       unwatch()
       queue.reset()
     }
-  }, [sessionId, childrenRef, reloadDir, refreshDelayMs])
+  }, [projectId, childrenRef, reloadDir, refreshDelayMs])
 }

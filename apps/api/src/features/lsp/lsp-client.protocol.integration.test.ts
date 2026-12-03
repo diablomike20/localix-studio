@@ -192,21 +192,6 @@ describe('editor buffer sync — what reaches the server', () => {
     expect(seen.filter((m) => m === 'workspace/didChangeWatchedFiles')).toEqual([])
   })
 
-  test('a real disk change IS announced to the watcher', async () => {
-    const lsp = await connect()
-    const file = path.join(dir, 'written.ts')
-    writeFileSync(file, 'export const written = 1')
-
-    // `touchFileAndWait` is the agent-write path: the content is read back FROM
-    // DISK precisely because it changed there. Here the notification is correct,
-    // and gating it on the editor path must not have silenced this one too.
-    await lsp.touchFileAndWait(file)
-
-    const seen = await methods()
-    expect(seen.filter((m) => m === 'workspace/didChangeWatchedFiles').length).toBe(1)
-    expect(seen).toContain('textDocument/didOpen')
-  })
-
   test('an editor buffer never announces a watcher event, however many syncs', async () => {
     const lsp = await connect()
     const file = path.join(dir, 'new.ts')

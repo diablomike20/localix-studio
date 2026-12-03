@@ -3,9 +3,9 @@ import { promises as fs } from 'node:fs'
 import { resolveWithin } from '../../lib/path-containment'
 
 /**
- * Shared filesystem-discovery primitives used by both the plugins subsystem
- * (`features/plugins/discovery.ts`). Keep this module dependency-light:
- * only Node built-ins, no imports from `chat`, `ui`, or feature-specific code.
+ * Filesystem-discovery primitives for extensions found on disk (`features/mini-apps/discovery.ts`).
+ * Keep this module dependency-light: only Node built-ins, no imports from `ui` or
+ * feature-specific code — the mini app kit bundles it (`scripts/stage-mini-app-kit-tools.mjs`).
  */
 
 /**
@@ -48,22 +48,3 @@ export async function listSubdirs(dir: string): Promise<string[]> {
  * discovery call sites keep reading in the vocabulary of their own layer.
  */
 export const confineToDir = resolveWithin
-
-/**
- * Merge ordered scan batches into a single, name-deduped, name-sorted list.
- * Batches MUST be passed in precedence order (highest first): the FIRST item
- * with a given `manifest.name` wins, so an earlier batch shadows a later one on a
- * name clash. The result is sorted by name for a stable UI ordering.
- *
- * Used by the plugin discovery layer, which applies the
- * identical "project > global > … > bundled, first-wins" precedence rule.
- */
-export function mergeByPrecedence<T extends { manifest: { name: string } }>(batches: T[][]): T[] {
-  const byName = new Map<string, T>()
-  for (const batch of batches) {
-    for (const item of batch) {
-      if (!byName.has(item.manifest.name)) byName.set(item.manifest.name, item)
-    }
-  }
-  return [...byName.values()].sort((a, b) => a.manifest.name.localeCompare(b.manifest.name))
-}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { VfCapture } from '@localixai/visual-feedback/protocol'
-import type { MessageAttachment } from '@/shared/api/contracts'
+import type { MessageAttachment } from '@/shared/lib/attachment'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { toast } from '@/shared/lib/notify'
 import { previewPickMode } from '../model/previewSelection'

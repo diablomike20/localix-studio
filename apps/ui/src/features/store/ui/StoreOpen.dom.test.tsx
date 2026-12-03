@@ -32,8 +32,8 @@ const board = listing({
 })
 
 /**
- * The Store as a person meets it, with an installed mini app whose screen is a session-scoped
- * tab (one board per chat) in the rail, and a chat open beside it. Every request the Store sends
+ * The Store as a person meets it, with an installed mini app whose screen is a project-scoped
+ * tab (one board per project) in the rail, and a project open beside it. Every request the Store sends
  * to the grid is recorded.
  */
 async function mountStore(target: { shelf?: string; ref?: unknown }, late = false) {
@@ -51,13 +51,13 @@ async function mountStore(target: { shelf?: string; ref?: unknown }, late = fals
   const { setEnabledMiniAppNames } = await import('@/shared/contrib/miniAppActivation')
   const { registerUi, withdrawUi } = await import('@/features/mini-app-store/contrib')
   const { registerInspectorHandler } = await import('@/shared/lib/inspectorBus')
-  const { useChatStore } = await import('@/entities/chat/model/store')
+  const { useProjectStore } = await import('@/entities/project')
   const { flushRegistryChanges } = await import('@/shared/contrib/registryChanges')
   const Nothing = () => null
   const host = miniAppUiHostFor('sample')
   // The mini app's screen: registered by its UI chunk, which may load after the page painted.
   const loadMiniAppUi = () => {
-    host.workItems.register({ kind: KIND, Component: Nothing, Icon: Nothing, scope: 'session' })
+    host.workItems.register({ kind: KIND, Component: Nothing, Icon: Nothing, scope: 'project' })
     host.railViewlets.register({
       kind: KIND,
       title: 'Sample board',
@@ -72,13 +72,13 @@ async function mountStore(target: { shelf?: string; ref?: unknown }, late = fals
   registerUi(host)
   const opened: Array<Record<string, unknown>> = []
   const unregister = registerInspectorHandler((request) => void opened.push({ ...request }))
-  useChatStore.setState({ activeSessionId: 'chat-1' })
+  useProjectStore.setState({ activeProjectId: 'project-1' })
   cleanups.push(() => {
     unregister()
     withdrawUi()
     removeMiniAppUiContributions('sample')
     setEnabledMiniAppNames(null)
-    useChatStore.setState({ activeSessionId: null })
+    useProjectStore.setState({ activeProjectId: null })
   })
 
   const { StorePage } = await import('./StorePage')
@@ -115,7 +115,7 @@ async function mountStore(target: { shelf?: string; ref?: unknown }, late = fals
 describe('Open on an installed mini app in the Store', () => {
   const expectOpened = (opened: Array<Record<string, unknown>>) =>
     expect(opened).toEqual([
-      expect.objectContaining({ kind: 'work-item', workKind: KIND, scope: 'chat-1' }),
+      expect.objectContaining({ kind: 'work-item', workKind: KIND, scope: 'project-1' }),
     ])
 
   test('the package page opens its screen in the chat that is open', async () => {

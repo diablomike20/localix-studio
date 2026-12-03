@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { inlineFailure } from '@/shared/lib/notifications/inlineReport'
 import type { Listing, PackageKind, Scope, StoreInstall } from '@localixai/store'
-import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { ApiError } from '@/shared/api/internal'
 import type { StoreClient } from '@/shared/api/store-client'
 import { storeOpenAddress, type StoreInstallExtra } from '@/shared/lib/storeInstallExtra'
@@ -24,9 +24,6 @@ export interface ConsentRequest {
 export const KIND_SCOPES: Record<PackageKind, readonly Scope[]> = {
   'mini-app': ['user'],
   plugin: ['user', 'project'],
-  'mcp-server': ['user', 'project'],
-  skill: ['user', 'project'],
-  agent: ['user', 'project'],
 }
 
 /**
@@ -53,7 +50,7 @@ export function useStoreActions(deps: {
   const run = (write: Promise<unknown>) =>
     void write
       .then(() => setProblem(null))
-      .catch((error: unknown) => setProblem(errorMessage(error, 'The Store could not do that')))
+      .catch((error: unknown) => setProblem(inlineFailure(error, 'The Store could not do that')))
 
   const install = async (request: ConsentRequest, consent: boolean) => {
     const { listing, scope, extra } = request
@@ -78,7 +75,7 @@ export function useStoreActions(deps: {
       .then(() => setProblem(null))
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 409) setAsking(request)
-        else setProblem(errorMessage(error, 'It could not be installed'))
+        else setProblem(inlineFailure(error, 'It could not be installed'))
       })
   }
 

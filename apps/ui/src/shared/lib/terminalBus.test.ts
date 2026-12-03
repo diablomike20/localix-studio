@@ -14,8 +14,8 @@ describe('terminalBus.run', () => {
   test('strips a trailing newline before sending (paste, not execute)', () => {
     const sent: string[] = []
     const off = terminal.setActiveSender('S-A', (d: string) => sent.push(d))
-    terminal.run({ sessionId: 'S-A', command: 'echo hi\n' })
-    terminal.run({ sessionId: 'S-A', command: 'ls\n\n' })
+    terminal.run({ projectId: 'S-A', command: 'echo hi\n' })
+    terminal.run({ projectId: 'S-A', command: 'ls\n\n' })
     off()
     expect(sent).toEqual(['echo hi', 'ls'])
   })
@@ -23,7 +23,7 @@ describe('terminalBus.run', () => {
   test('preserves interior newlines, only trims the trailing ones', () => {
     const sent: string[] = []
     const off = terminal.setActiveSender('S-A', (d: string) => sent.push(d))
-    terminal.run({ sessionId: 'S-A', command: 'line1\nline2\n' })
+    terminal.run({ projectId: 'S-A', command: 'line1\nline2\n' })
     off()
     expect(sent).toEqual(['line1\nline2'])
   })
@@ -35,7 +35,7 @@ describe('terminalBus.run', () => {
     const sentToB: string[] = []
     const offA = terminal.setActiveSender('S-A', (d: string) => sentToA.push(d))
     const offB = terminal.setActiveSender('S-B', (d: string) => sentToB.push(d))
-    terminal.run({ sessionId: 'S-A', command: 'make test' })
+    terminal.run({ projectId: 'S-A', command: 'make test' })
     offA()
     offB()
     expect(sentToA).toEqual(['make test'])
@@ -43,7 +43,7 @@ describe('terminalBus.run', () => {
   })
 
   test("a command waits for its OWN chat's pane: pending is per chat", () => {
-    terminal.run({ sessionId: 'S-A', command: 'queued\n' }) // no pane for A yet → pending for A
+    terminal.run({ projectId: 'S-A', command: 'queued\n' }) // no pane for A yet → pending for A
     const sentToB: string[] = []
     const offB = terminal.setActiveSender('S-B', (d: string) => sentToB.push(d))
     expect(sentToB).toEqual([]) // B's pane connecting does not take A's command
@@ -57,10 +57,10 @@ describe('terminalBus.run', () => {
 
   test("opens the named chat's terminal (via the registered opener) on run", () => {
     const opened: string[] = []
-    const offOpener = terminal.setOpener((sessionId) => {
-      opened.push(sessionId)
+    const offOpener = terminal.setOpener((projectId) => {
+      opened.push(projectId)
     })
-    terminal.run({ sessionId: 'S-B', command: 'x' })
+    terminal.run({ projectId: 'S-B', command: 'x' })
     offOpener()
     expect(opened).toEqual(['S-B'])
   })

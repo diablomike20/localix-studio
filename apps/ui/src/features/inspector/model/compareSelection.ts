@@ -17,14 +17,14 @@ interface CompareSelectionStore {
   selectedSessionId: string | null
   /** Absolute path last "Select for Compare"d, or null. */
   selectedPath: string | null
-  selectForCompare: (sessionId: string, path: string) => void
+  selectForCompare: (projectId: string, path: string) => void
   clear: () => void
 }
 
 export const useCompareSelection = create<CompareSelectionStore>((set) => ({
   selectedSessionId: null,
   selectedPath: null,
-  selectForCompare: (sessionId, path) => set({ selectedSessionId: sessionId, selectedPath: path }),
+  selectForCompare: (projectId, path) => set({ selectedSessionId: projectId, selectedPath: path }),
   clear: () => set({ selectedSessionId: null, selectedPath: null }),
 }))
 
@@ -32,9 +32,9 @@ export const useCompareSelection = create<CompareSelectionStore>((set) => ({
 export function selectedComparePathForSession(
   selectedSessionId: string | null,
   selectedPath: string | null,
-  sessionId: string | null,
+  projectId: string | null,
 ): string | null {
-  return selectedSessionId === sessionId ? selectedPath : null
+  return selectedSessionId === projectId ? selectedPath : null
 }
 
 /**
@@ -44,25 +44,25 @@ export function selectedComparePathForSession(
  * original.
  */
 export async function compareTwoFiles(
-  sessionId: string | null,
+  projectId: string | null,
   aPath: string,
   bPath: string,
   isCurrent: () => boolean,
 ): Promise<void> {
-  if (!sessionId) return
+  if (!projectId) return
   if (aPath === bPath) {
     toast.info('Select two different files to compare')
     return
   }
   try {
     const [a, b] = await Promise.all([
-      backendClient.getFileContent(sessionId, aPath, { full: true }),
-      backendClient.getFileContent(sessionId, bPath, { full: true }),
+      backendClient.getFileContent(projectId, aPath, { full: true }),
+      backendClient.getFileContent(projectId, bPath, { full: true }),
     ])
     if (!isCurrent()) return
     const diff = buildCompareDiff(aPath, bPath, a.content, b.content)
     inspector.openDiff({
-      sessionId,
+      projectId,
       // Synthetic identity keeps this tab distinct from any git diff of either file.
       path: compareDiffPath(aPath, bPath),
       diff,
@@ -94,11 +94,11 @@ const CLIPBOARD_COMPARE_PATH = 'clipboard://Clipboard'
  * throw.
  */
 export async function compareFileWithClipboard(
-  sessionId: string | null,
+  projectId: string | null,
   path: string,
   isCurrent: () => boolean,
 ): Promise<void> {
-  if (!sessionId) return
+  if (!projectId) return
   const clip = await platformCapabilities().clipboard.readText()
   if (clip === null) {
     // Worded like the editor's and the terminal's paste: one failure, one headline.
@@ -110,11 +110,11 @@ export async function compareFileWithClipboard(
   }
   if (!isCurrent()) return
   try {
-    const file = await backendClient.getFileContent(sessionId, path, { full: true })
+    const file = await backendClient.getFileContent(projectId, path, { full: true })
     if (!isCurrent()) return
     const diff = buildCompareDiff(CLIPBOARD_COMPARE_PATH, path, clip, file.content)
     inspector.openDiff({
-      sessionId,
+      projectId,
       path: compareDiffPath(CLIPBOARD_COMPARE_PATH, path),
       diff,
       title: `Clipboard ↔ ${baseName(path)}`,

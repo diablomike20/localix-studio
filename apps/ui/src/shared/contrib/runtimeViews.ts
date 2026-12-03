@@ -37,7 +37,6 @@ function syncViewLocations(specs: readonly MiniAppViewSpec[]): void {
           uri: `localix://ui/mini-app/view/${encodeURIComponent(spec.fullName)}`,
           title: spec.title,
           description: `Open ${spec.app} mini app view`,
-          ...(spec.agentDescription ? { agent: { description: spec.agentDescription } } : {}),
           keywords: [spec.app, 'mini app'],
           group: 'Mini apps',
           miniAppName: spec.app,
@@ -73,8 +72,7 @@ function sameView(left: MiniAppViewSpec, right: MiniAppViewSpec): boolean {
     left.id === right.id &&
     left.fullName === right.fullName &&
     left.title === right.title &&
-    left.icon === right.icon &&
-    left.agentDescription === right.agentDescription
+    left.icon === right.icon
   )
 }
 

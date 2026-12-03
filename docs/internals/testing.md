@@ -39,7 +39,7 @@ Work red, green, refactor, as
    see it fail for the right reason. Then fix the code and see the test pass. The red run proves the
    test can fail; never break working code to get one.
 2. For a feature or a change of behaviour, write its tests first, from what a person does and sees:
-   the keys pressed, what is on screen, what the model was sent. Then write the code.
+   the keys pressed, what is on screen, what was sent. Then write the code.
 3. Refactor only on green. Delete a test that cannot fail, or that restates a text or a constant.
 
 ## Writing a test
@@ -93,9 +93,8 @@ Before you finish, run the file alone and with `bun test --isolate --randomize <
 `bunfig.toml` does not list the preload.
 
 Do not use `bun test --parallel` for a whole suite. It isolates every file, so each one loads and
-transpiles the module graph again: on apps/api's chat tests four isolated workers spent four times
-the CPU of a serial run, while four shards finished 2.5 times faster than serial at 1.4 times its
-CPU.
+transpiles the module graph again: on apps/api's tests four isolated workers spent four times the
+CPU of a serial run, while four shards finished 2.5 times faster than serial at 1.4 times its CPU.
 
 ## Coverage
 
@@ -124,7 +123,7 @@ that tests covered lowers the percentage without adding an untested line. The re
 gets stricter. `bun run coverage --update` raises each floor to what was measured and removes files
 that tests now load from the `unloaded` list; it never lowers a floor or adds a file. A file that a
 test starts to load, or that is deleted, fails the run until the list is updated, so the list cannot
-go stale. Use `--packages apps/api,packages/agent` while working on a few packages and
+go stale. Use `--packages apps/api,packages/store` while working on a few packages and
 `--base origin/main` to see the changed-lines gate locally.
 
 Test helpers, fixtures and generated files are excluded by `exclude` in the config. Everything else

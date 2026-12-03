@@ -4,24 +4,24 @@ import { createMiniAppBackendHost } from './backend-host'
 import { createSubsystemRegistry, type BackendSubsystem } from '../ext/subsystem-contrib'
 import { createCapabilityRegistry } from '../ext/capability-registry'
 import { createWsFrameRegistry } from '../ext/ws-frame-registry'
-import { createResourceProviderRegistry } from '@localixai/mini-app-sdk/backend'
-import { createContextProviderRegistry } from '../context-fabric/registry'
 import { createOwnedRegistrations } from '../../lib/owned-registrations'
-import { createMiniAppSemanticHost } from '../embeddings/mini-app-host'
-import type { SemanticService } from '../embeddings/service'
+import { createLexicalIndex, createMiniAppSemanticHost } from './semantic-host'
 
-/** The semantic service's source table, with its real refusal of a second holder of a name. */
+/** The index's source table, with its real refusal of a second holder of a name. */
 function fakeService() {
   const sources = new Map<string, SemanticSource>()
+  const index = createLexicalIndex()
   const service = {
     registerSource(source: SemanticSource) {
-      if (sources.has(source.collection)) throw new Error('already registered')
+      const release = index.registerSource(source)
       sources.set(source.collection, source)
       return () => {
+        release()
         if (sources.get(source.collection) === source) sources.delete(source.collection)
       }
     },
-  } as unknown as SemanticService
+    source: (...args: Parameters<typeof index.source>) => index.source(...args),
+  }
   return { service, sources }
 }
 
@@ -39,8 +39,6 @@ function setup(
     subsystemRegistry: createSubsystemRegistry(),
     capabilityRegistry: createCapabilityRegistry(),
     wsFrameRegistry: createWsFrameRegistry(),
-    resourceRefsRegistry: createResourceProviderRegistry(),
-    contextProviderRegistry: createContextProviderRegistry(),
     // A fresh load per reconcile, each with its own host services and closures, like the loader.
     loadBackends: async () =>
       loads().map(({ app, revision, backendId }) => {

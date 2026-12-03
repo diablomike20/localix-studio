@@ -14,12 +14,12 @@ const read = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8').replaceA
 const TITLE = 'Localix Studio: the agentic development environment'
 const HEADLINE = 'The Agentic Development Environment'
 const DESCRIPTION =
-  'Localix is an open source Agentic Development Environment: an AI agent, its subagents, your editor, terminals and browser. Use any model, or run one locally.'
+  'Localix is an open source Agentic Development Environment: your own coding agent beside your editor, terminals and browser. Claude Code, Codex or any ACP agent.'
 /** The same sentence without the product name, for fields that already sit under it. */
 const REPO_SHORT =
-  'Open source Agentic Development Environment: an AI agent, its subagents, your editor, terminals and browser. Use any model, or run one locally.'
+  'Open source Agentic Development Environment: your own coding agent beside your editor, terminals and browser. Claude Code, Codex or any ACP agent.'
 const LEDE =
-  'An AI agent and its subagents work with you in one desktop app: your editor, terminals and browser. Any model, or run one on your own computer.'
+  'Your own coding agent, Claude Code, Codex or any ACP agent, works with you in one desktop app: a shared chat, your editor, terminals and browser, project by project.'
 
 describe('product positioning', () => {
   test('the short form is the description without the product name', () => {

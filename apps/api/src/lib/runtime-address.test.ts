@@ -3,9 +3,7 @@ import { loadEnv } from './env'
 import {
   dialableRuntimeBaseUrl,
   resolveRuntimeAddress,
-  resolveWebhookUrl,
   runtimeBaseUrlMatchesHost,
-  WEBHOOK_MESSAGES_PATH,
 } from './runtime-address'
 
 const env = (over: Record<string, string | undefined>) => loadEnv({ ...over })
@@ -36,22 +34,11 @@ describe('resolveRuntimeAddress', () => {
   it('formats concrete IPv6 origins with brackets', () => {
     expect(dialableRuntimeBaseUrl('::1', 5051)).toBe('http://[::1]:5051')
     expect(dialableRuntimeBaseUrl('[::1]', 5051)).toBe('http://[::1]:5051')
-    expect(resolveWebhookUrl(env({ HOST: '::1', PORT: '5051' }))).toBe(
-      `http://[::1]:5051${WEBHOOK_MESSAGES_PATH}`,
-    )
   })
 
   it('falls back to env defaults when unset', () => {
     const a = resolveRuntimeAddress(env({ HOST: undefined, PORT: undefined }))
     const port = 5051 // the default, only compared, never bound
     expect(a).toEqual({ host: '127.0.0.1', port, baseUrl: `http://127.0.0.1:${port}` })
-  })
-})
-
-describe('resolveWebhookUrl', () => {
-  it('appends the single-source webhook route path to the base URL', () => {
-    expect(resolveWebhookUrl(env({ HOST: '0.0.0.0', PORT: '9000' }))).toBe(
-      `http://127.0.0.1:9000${WEBHOOK_MESSAGES_PATH}`,
-    )
   })
 })

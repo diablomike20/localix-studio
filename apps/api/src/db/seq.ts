@@ -1,13 +1,13 @@
 import { sql, type Kysely } from 'kysely'
 
-import { backoffMs } from '@localixai/agent/backoff'
+import { backoffMs } from '@localixai/mini-app-sdk/backoff'
 import type { AppDatabase } from './types'
 
 /** 5ms, then 10ms: lock contention between local writers clears in milliseconds. */
 const SQLITE_BUSY_BACKOFF = { baseMs: 5, maxMs: 20 }
 
 /** Tables whose globally unique canonical id is derived from a numeric `seq`. */
-type RefSeqTable = 'agent_sessions' | 'projects'
+type RefSeqTable = 'projects'
 
 function isSqliteBusy(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false

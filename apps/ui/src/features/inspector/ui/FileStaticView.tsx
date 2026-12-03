@@ -20,9 +20,9 @@ type ReadyState = Extract<FileLoadState, { status: 'ready' }>
  * Show a path in the OS file manager — the app's way to open what it has no viewer for (a folder,
  * a `.zip`), the same handoff as the Files sidebar's own menu item. A failure is a one-off event.
  */
-function RevealInOs({ sessionId, absPath }: { sessionId: string; absPath: string }) {
+function RevealInOs({ projectId, absPath }: { projectId: string; absPath: string }) {
   const reveal = () =>
-    backendClient.revealFileEntry(sessionId, absPath).catch((e) =>
+    backendClient.revealFileEntry(projectId, absPath).catch((e) =>
       toast.error('Could not reveal this file in your file manager', {
         description: errorMessage(e, '') || undefined,
       }),
@@ -36,12 +36,12 @@ function RevealInOs({ sessionId, absPath }: { sessionId: string; absPath: string
 
 /** A loaded file the editor does not take: an image, a binary, a folder, an empty or a read-only file. */
 export function FileStaticView({
-  sessionId,
+  projectId,
   path,
   state,
   line,
 }: {
-  sessionId: string
+  projectId: string
   path: string
   state: ReadyState
   line?: number
@@ -54,7 +54,7 @@ export function FileStaticView({
         icon={FileQuestion}
         title={baseName(path)}
         body="This is not a regular file."
-        actions={<RevealInOs sessionId={sessionId} absPath={state.absPath} />}
+        actions={<RevealInOs projectId={projectId} absPath={state.absPath} />}
       />
     )
   }
@@ -65,7 +65,7 @@ export function FileStaticView({
         icon={Folder}
         title={baseName(path)}
         body="This is a folder."
-        actions={<RevealInOs sessionId={sessionId} absPath={state.absPath} />}
+        actions={<RevealInOs projectId={projectId} absPath={state.absPath} />}
       />
     )
   }
@@ -92,7 +92,7 @@ export function FileStaticView({
           icon={FileX2}
           title={baseName(path)}
           body="Binary file — preview not supported."
-          actions={<RevealInOs sessionId={sessionId} absPath={state.absPath} />}
+          actions={<RevealInOs projectId={projectId} absPath={state.absPath} />}
         />
       </div>
     )

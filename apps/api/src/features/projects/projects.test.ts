@@ -3,18 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, test, beforeAll, afterAll } from 'bun:test'
-import { testWork } from '../../testing/work-fixture'
 
 import { createDatabase, destroyDatabase } from '../../db/connection'
 import { migrateToLatest } from '../../db/migrator'
 import { createProjectsService } from './service'
 import type { Project } from './contracts'
-import {
-  createTestCatalogService as createCatalogService,
-  createTestChatService as createChatService,
-  testChatFeaturePorts,
-} from '../chat/test-harness'
-import { createProviderConnectionsService } from '../provider-connections/service'
 
 const tempDir = join(tmpdir(), `localix-projects-tests-${process.pid}`)
 
@@ -28,7 +21,6 @@ const realDir = async (name: string) => {
 describe('projects feature', () => {
   let db: any
   let projectsService: any
-  let chatService: any
 
   beforeAll(async () => {
     await mkdir(tempDir, { recursive: true })
@@ -36,16 +28,6 @@ describe('projects feature', () => {
     await migrateToLatest(db)
 
     projectsService = createProjectsService({ db })
-
-    const catalogService = createCatalogService()
-    const providerConnectionsService = createProviderConnectionsService({ db })
-    chatService = createChatService({
-      db,
-      work: testWork(db),
-      ports: testChatFeaturePorts(db),
-      catalogService,
-      providerConnectionsService,
-    })
   })
 
   afterAll(async () => {
@@ -126,78 +108,6 @@ describe('projects feature', () => {
       workingDir: join(tempDir, 'real-work'),
     })
     await projectsService.deleteProject(userId, ordinary.id)
-  })
-
-  test('atomic settings patches preserve unrelated fields and null deletes one field', async () => {
-    const userId = 'user_settings_patch'
-    const project = await projectsService.createProject(userId, {
-      name: 'Patch Project',
-      workingDir: '/workspace/patch-project',
-    })
-    await projectsService.updateProject(userId, project.id, {
-      settings: {
-        customSystemPrompt: 'Keep changes small.',
-        contextExclusions: ['**/.env'],
-      },
-    })
-
-    await Promise.all([
-      projectsService.updateProject(userId, project.id, {
-        settingsPatch: { modelId: 'anthropic/opus' },
-      }),
-      projectsService.updateProject(userId, project.id, {
-        settingsPatch: { contextExclusions: ['**/.env', '**/secrets/**'] },
-      }),
-    ])
-    const patched = await projectsService.getProject(userId, project.id)
-    expect(patched.settings).toEqual({
-      customSystemPrompt: 'Keep changes small.',
-      contextExclusions: ['**/.env', '**/secrets/**'],
-      modelId: 'anthropic/opus',
-    })
-
-    const cleared = await projectsService.updateProject(userId, project.id, {
-      settingsPatch: { customSystemPrompt: null },
-    })
-    expect(cleared.settings).toEqual({
-      contextExclusions: ['**/.env', '**/secrets/**'],
-      modelId: 'anthropic/opus',
-    })
-  })
-
-  test('associate session with project', async () => {
-    const userId = 'user_p2'
-
-    const project = await projectsService.createProject(userId, {
-      name: 'Widget Project',
-      workingDir: await realDir('widget'),
-    })
-
-    const session = await chatService.createSession(userId, {
-      title: 'Chat 1',
-      modelId: 'openai/gpt-4',
-      projectId: project.id,
-    })
-
-    expect(session.projectId).toBe(project.id)
-
-    // Fetch session details and verify project ID
-    const fetchedSession = await chatService.getSession(userId, session.id)
-    expect(fetchedSession.projectId).toBe(project.id)
-
-    // MOVED, never unset: a session always belongs to a project, so the update takes another
-    // project id rather than a null that used to mean "the global capability scope".
-    const other = await projectsService.createProject(userId, {
-      name: 'Other Project',
-      workingDir: await realDir('other'),
-    })
-    const updatedSession = await chatService.updateSession(userId, session.id, {
-      projectId: other.id,
-    })
-    expect(updatedSession.projectId).toBe(other.id)
-
-    const fetchedSessionAfterUpdate = await chatService.getSession(userId, session.id)
-    expect(fetchedSessionAfterUpdate.projectId).toBe(other.id)
   })
 
   // This endpoint serves the trusted CLI (`localix .`) AND the untrusted `localix://open`

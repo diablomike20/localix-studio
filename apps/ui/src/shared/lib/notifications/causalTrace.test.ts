@@ -9,7 +9,7 @@ import {
 
 beforeEach(resetEventTrace)
 
-const session = { kind: 'session' as const, sessionId: 'LOCALIX-215', projectId: 'PRJ-9' }
+const session = { kind: 'project' as const, projectId: 'PRJ-9' }
 
 /**
  * The shipped defect, from a real Event Center row (seq 6862): a mini app "Docker returned an
@@ -67,6 +67,6 @@ describe('a named cause decides the trace', () => {
       phase: 'failed',
       origin: { ...session, label: 'Fleet' },
     })
-    expect(traceOrigin(['h7'])).toMatchObject({ sessionId: 'LOCALIX-215', label: 'Fleet' })
+    expect(traceOrigin(['h7'])).toMatchObject({ projectId: 'PRJ-9', label: 'Fleet' })
   })
 })

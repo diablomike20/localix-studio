@@ -21,7 +21,7 @@ function intentMatchesOrigin(
     return intent.origin.kind === origin.kind
   }
   return (
-    intent.origin.sessionId === origin.sessionId &&
+    intent.origin.projectId === origin.projectId &&
     (intent.origin.projectId === null ||
       origin.projectId === null ||
       intent.origin.projectId === origin.projectId)

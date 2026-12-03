@@ -21,7 +21,7 @@ import { WORKSPACE_SYMBOL_OVERLAY_ID } from './WorkspaceSymbols.surface'
 import { useOverlayPaletteQuery } from './useOverlayPaletteQuery'
 
 interface WorkspaceSymbolsProps {
-  sessionId: string | null
+  projectId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -33,7 +33,7 @@ interface WorkspaceSymbolsProps {
  * symbols in files that aren't open. Server-side filtering by the typed query
  * (debounced); jumps to the pick across files.
  */
-export function WorkspaceSymbols({ sessionId, open, onOpenChange }: WorkspaceSymbolsProps) {
+export function WorkspaceSymbols({ projectId, open, onOpenChange }: WorkspaceSymbolsProps) {
   const [query, setQuery] = useOverlayPaletteQuery(WORKSPACE_SYMBOL_OVERLAY_ID, open, onOpenChange)
   const [symbols, setSymbols] = useState<WorkspaceSymbol[]>([])
   const [loading, setLoading] = useState(false)
@@ -42,8 +42,8 @@ export function WorkspaceSymbols({ sessionId, open, onOpenChange }: WorkspaceSym
   // ⌘T is explicit cross-file navigation intent. Warm the editor graph while the
   // language server searches instead of waiting for the selected symbol to render.
   useEffect(() => {
-    if (open && sessionId) void loadFileEditor()
-  }, [open, sessionId])
+    if (open && projectId) void loadFileEditor()
+  }, [open, projectId])
 
   // Each opening starts from fresh results as well as a fresh query.
   useEffect(() => {
@@ -53,11 +53,11 @@ export function WorkspaceSymbols({ sessionId, open, onOpenChange }: WorkspaceSym
 
   // workspace/symbol is server-side filtering — re-query (debounced) as the user types.
   const trimmedQuery = query.trim()
-  const symbolKey = JSON.stringify([sessionId, trimmedQuery])
-  useDebouncedQuery([open, sessionId, query], 200, {
+  const symbolKey = JSON.stringify([projectId, trimmedQuery])
+  useDebouncedQuery([open, projectId, query], 200, {
     run:
-      open && sessionId && trimmedQuery
-        ? () => backendClient.lspWorkspaceSymbols(sessionId, trimmedQuery)
+      open && projectId && trimmedQuery
+        ? () => backendClient.lspWorkspaceSymbols(projectId, trimmedQuery)
         : null,
     onIdle: () => {
       setSymbols([])
@@ -74,15 +74,15 @@ export function WorkspaceSymbols({ sessionId, open, onOpenChange }: WorkspaceSym
   })
 
   const pick = (s: WorkspaceSymbol) => {
-    if (sessionId)
-      openFileInGrid({ sessionId, path: s.file, line: s.line + 1, column: s.character })
+    if (projectId)
+      openFileInGrid({ projectId, path: s.file, line: s.line + 1, column: s.character })
     onOpenChange(false)
   }
 
   // Clearing results when the query empties is a pure DERIVATION (an empty query
   // never has matches), so the effect no longer has to setState to reset them.
   const trimmed = query.trim()
-  const currentKey = JSON.stringify([sessionId, trimmed])
+  const currentKey = JSON.stringify([projectId, trimmed])
   const visibleSymbols = trimmed && resultKey === currentKey ? symbols : []
   const busy = trimmed ? loading : false
 

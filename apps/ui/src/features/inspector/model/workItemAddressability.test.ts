@@ -11,16 +11,12 @@ import {
 } from '@/entities/workspace-grid/model/workItemAddressability'
 
 describe('core WorkItem addressability metadata', () => {
-  test('publishes one read-only runtime location in the canonical Localix namespace', () => {
+  test('publishes one read-only location in the canonical Localix namespace', () => {
     expect(workItemFocusSurface).toMatchObject({
       id: 'work-item.focus',
       uri: 'localix://ui/work-item/focus',
       effect: 'read',
       surface: 'work-item',
-      agent: {
-        description: 'Focus an existing workspace tab when its live tab id is already known.',
-        availability: 'runtime',
-      },
       exposure: { search: false, palette: false },
       params: { id: { type: 'string' } },
     })

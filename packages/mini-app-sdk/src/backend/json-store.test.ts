@@ -35,13 +35,13 @@ const settle = async () => {
 function start(dirs: Record<string, string>) {
   const feed = createStoreFeed({
     miniApp: 'probe',
-    resolveDir: async (userId, sessionId) =>
-      userId === 'me' && sessionId ? (dirs[sessionId] ?? null) : null,
+    resolveDir: async (userId, projectId) =>
+      userId === 'me' && projectId ? (dirs[projectId] ?? null) : null,
     windowMs: WINDOW_MS,
   })
   const contribution = feed.wsFrames[0]!
   const sent: string[] = []
-  const handle = contribution.start({ sessionId: 'a' }, (data) => sent.push(data), {
+  const handle = contribution.start({ projectId: 'a' }, (data) => sent.push(data), {
     userId: 'me',
   })
   return { feed, contribution, handle, sent }
@@ -57,8 +57,8 @@ test('a write under the followed folder nudges once per burst, and only that sco
   await settle()
   // The first nudge closes the gap between the view's last read and the subscription.
   expect(sent).toEqual([
-    JSON.stringify({ miniApp: 'probe', sessionId: 'a', live: false }),
-    JSON.stringify({ miniApp: 'probe', sessionId: 'a' }),
+    JSON.stringify({ miniApp: 'probe', projectId: 'a', live: false }),
+    JSON.stringify({ miniApp: 'probe', projectId: 'a' }),
   ])
 
   const store = counter(mine)
@@ -82,10 +82,10 @@ test('a scope the socket’s user may not follow reports unavailable without dat
     windowMs: WINDOW_MS,
   })
   const sent: string[] = []
-  feed.wsFrames[0]!.start({ sessionId: 'a' }, (data) => sent.push(data), { userId: 'someone' })
+  feed.wsFrames[0]!.start({ projectId: 'a' }, (data) => sent.push(data), { userId: 'someone' })
   await counter(mine).update(() => ({ n: 1 }))
   await settle()
-  expect(sent).toEqual([JSON.stringify({ miniApp: 'probe', sessionId: 'a', live: false })])
+  expect(sent).toEqual([JSON.stringify({ miniApp: 'probe', projectId: 'a', live: false })])
 })
 
 test('the commands are the mini app’s own, and shutdown releases live streams', async () => {

@@ -24,7 +24,7 @@ describe('WorkspaceShell responsive ownership', () => {
     const renderShell = (isMobile: boolean) => (
       <WorkspaceShell
         isMobile={isMobile}
-        statusSessionId={null}
+        statusProjectId={null}
         sidebarOpen={false}
         sidebarContent={<div data-sidebar-probe />}
         railSections={[]}
@@ -76,7 +76,7 @@ describe('WorkspaceShell responsive ownership', () => {
       return (
         <WorkspaceShell
           isMobile={false}
-          statusSessionId={null}
+          statusProjectId={null}
           sidebarOpen={sidebarOpen}
           activeSectionId={activeSectionId}
           onSectionChange={setActiveSectionId}
@@ -400,7 +400,7 @@ describe('WorkspaceShell status contribution', () => {
     const renderShell = (focused: boolean) => (
       <WorkspaceShell
         isMobile={false}
-        statusSessionId={null}
+        statusProjectId={null}
         sidebarOpen={false}
         onOpenSidebar={noOp}
         onCloseSidebar={noOp}
@@ -467,7 +467,7 @@ describe('WorkspaceShell status contribution', () => {
     const renderShell = (sections: string[]) => (
       <WorkspaceShell
         isMobile={false}
-        statusSessionId={null}
+        statusProjectId={null}
         sidebarOpen={false}
         railActions={sections.map((id) => ({
           id,

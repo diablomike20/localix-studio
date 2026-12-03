@@ -113,8 +113,8 @@ describe('only this module may import the raw validator', () => {
       readFileSync(file, 'utf8').includes("import { zValidator } from '"),
     )
     // A floor, not a census: it proves routers validate at all, so a router deleted with its
-    // feature must not trip it (the workflows routes' removal left exactly 20).
-    expect(users.length).toBeGreaterThan(15)
+    // feature must not trip it (the agent runtime's removal left exactly 14).
+    expect(users.length).toBeGreaterThan(10)
   })
 })
 

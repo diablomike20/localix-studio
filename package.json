@@ -1,13 +1,14 @@
 {
   "name": "localix",
   "private": true,
-  "description": "Open source Agentic Development Environment: an AI agent, its subagents, your editor, terminals and browser. Use any model, or run one locally.",
+  "description": "Open source Agentic Development Environment: your own coding agent beside your editor, terminals and browser. Claude Code, Codex or any ACP agent.",
   "license": "MIT",
   "workspaces": [
     "apps/*",
     "packages/*",
     "scripts",
-    "vendor/monaco-editor-runtime"
+    "vendor/monaco-editor-runtime",
+    "vendor/localix-code/packages/*"
   ],
   "scripts": {
     "dev": "cd apps/desktop-tauri && bun run tauri:dev",
@@ -26,7 +27,6 @@
     "logs": "bun scripts/logs.mjs",
     "lint": "oxlint --type-aware",
     "type-check": "bunx turbo type-check --concurrency=${TURBO_CONCURRENCY:-2} ${TURBO_FILTER:-}",
-    "check:compression": "bun apps/api/scripts/check-compression.ts",
     "check:ui-startup": "bun run --cwd apps/ui check:startup",
     "check:tests": "bunx turbo type-check:tests --concurrency=${TURBO_CONCURRENCY:-2} ${TURBO_FILTER:-}",
     "check:rust": "bunx turbo tauri:check",
@@ -68,8 +68,7 @@
     "sharp": "^0.35.5",
     "shx": "^0.4.0",
     "turbo": "^2.11.10",
-    "typescript": "^7.0.2",
-    "zod": "^4.6.7"
+    "typescript": "^7.0.2"
   },
   "overrides": {
     "@hono/node-server": "2.0.11",

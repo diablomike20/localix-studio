@@ -1,24 +1,24 @@
 /**
- * Singleton registry + dispatcher for `mini-app.command` session-stream frames — the
- * typed channel for mini app→UI COMMANDS. A mini app's
- * `ui/register.tsx` registers a sink for its (mini app, channel) key; the chat
- * runtime's demultiplexer publishes every `mini-app.command` frame here.
+ * Singleton registry + dispatcher for `mini-app.command` frames — the typed channel for
+ * mini app→UI COMMANDS. A mini app's `ui/register.tsx` registers a sink for its
+ * (mini app, channel) key; the host's stream router publishes every
+ * `mini-app.command` frame here.
  *
  * Three properties a coalescing data bus (the retired `ui.data` path) cannot give a command:
  * - NON-COALESCING — every command is delivered, in stream order (no 32 ms
  *   drop-to-latest that can swallow one of two near-simultaneous commands);
  * - REPLAY-SAFE — the frame is replayable server-side, so a reconnecting client
  *   still receives it; delivery here dedups by `commandId`, so a replayed frame
- *   is applied at most once per page session;
- * - SESSION-AWARE — each delivery carries the originating session id and whether
- *   that session is the ACTIVE one, so a sink can apply the focus policy
- *   ("background sessions must not steal focus") without importing the chat store.
+ *   is applied at most once per page load;
+ * - PROJECT-AWARE — each delivery carries the originating project id and whether
+ *   that project is the ACTIVE one, so a sink can apply the focus policy
+ *   ("background projects must not steal focus") without importing the host's state.
  */
 
 export interface MiniAppCommandEvent {
-  /** The session whose agent issued the command. */
-  sessionId: string
-  /** True when that session is the one on screen — the sink's focus-policy input. */
+  /** The project whose agent issued the command. */
+  projectId: string
+  /** True when that project is the one on screen — the sink's focus-policy input. */
   active: boolean
   /** Opaque mini app payload — the sink parses it with its own structural guard. */
   payload: unknown
@@ -44,7 +44,7 @@ export interface MiniAppCommandReply {
 
 /** The `mini-app.command` frame as the stream router hands it over (sans `type`). */
 export interface MiniAppCommandFrame {
-  sessionId: string
+  projectId: string
   miniApp: string
   channel: string
   payload: unknown
@@ -58,7 +58,7 @@ const key = (miniApp: string, channel: string) => `${miniApp}:${channel}`
 
 const handlers = new Map<string, Set<Handler>>()
 
-// Command ids already applied this page session — an SSE replay on reconnect
+// Command ids already applied this page load — an SSE replay on reconnect
 // re-delivers replayable frames, and a command (open a tab, change a timeframe)
 // must not re-run. Capped like the router's other per-page guards.
 const appliedCommandIds = new Set<string>()
@@ -84,7 +84,7 @@ export const miniAppCommandBus = {
 
   /**
    * Dispatch one frame to its (mini app, channel) sinks. `active` is computed by the
-   * caller (the stream router) against the chat store. A frame whose `commandId`
+   * caller (the stream router) against the open projects. A frame whose `commandId`
    * was already applied (replay) is dropped; a frame with no registered sink is
    * dropped too — core cannot queue for a mini app UI that never registered.
    */
@@ -99,7 +99,7 @@ export const miniAppCommandBus = {
     const set = handlers.get(key(frame.miniApp, frame.channel))
     if (!set) return
     const event: MiniAppCommandEvent = {
-      sessionId: frame.sessionId,
+      projectId: frame.projectId,
       active,
       payload: frame.payload,
       commandId: frame.commandId,

@@ -11,7 +11,6 @@ export default defineUiLocation({
   // journal commands (mark read, clear) so the three sit together.
   title: 'Event Center',
   description: 'Open the searchable event journal',
-  agent: { description: 'Open the searchable event journal' },
   keywords: ['alerts', 'bell', 'inbox', 'history', 'events', 'journal'],
   group: 'Events',
   Icon: Bell,

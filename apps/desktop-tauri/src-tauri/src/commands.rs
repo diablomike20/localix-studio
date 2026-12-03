@@ -19,12 +19,6 @@ use crate::prefs::save_theme;
 #[cfg(target_os = "macos")]
 const PASTEBOARD_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(500);
 
-/// Return to the application after a user-initiated provider sign-in completes.
-#[tauri::command]
-pub(crate) fn focus_app(app: AppHandle) {
-    crate::deeplink::show_main_window(&app);
-}
-
 /// Full-process recovery for a failed managed API boot. Relaunching is safer than
 /// trying to replace a child while its SQLite lease and shutdown hooks are still
 /// draining, and works uniformly on every desktop OS.
@@ -298,9 +292,7 @@ pub(crate) fn set_theme(
     material_theme: Option<String>,
     header_tint: Option<[f64; 4]>,
 ) {
-    if crate::workspace_windows::require_workspace(&caller).is_err()
-        && !crate::island::is_island(&caller)
-    {
+    if crate::workspace_windows::require_workspace(&caller).is_err() {
         return;
     }
     use tauri::Theme;
@@ -312,20 +304,6 @@ pub(crate) fn set_theme(
             Theme::Light
         }
     });
-    // The island shares the workspace material, clipped to its visible shape.
-    if crate::island::is_island(&caller) {
-        let _ = caller.window().set_theme(resolved);
-        #[cfg(target_os = "macos")]
-        if let Some(appearance) =
-            crate::window_material::Appearance::parse(material_theme.as_deref().unwrap_or(&theme))
-        {
-            if let Err(error) = crate::island_material::apply(&caller.window(), appearance) {
-                logln(format!("island material: {error}"));
-            }
-            crate::island_material::shape(&app);
-        }
-        return;
-    }
     {
         let w = caller.window();
         let _ = w.set_theme(resolved);
@@ -353,29 +331,6 @@ pub(crate) fn set_theme(
     crate::native_browser::apply_browser_theme(&app, &theme);
     // Remember it so the next launch can paint the startup background to match.
     save_theme(&app, saved);
-}
-
-/// Set the dock/taskbar badge count (e.g. background HITL requests awaiting the
-/// user). `0` clears it. macOS shows the system's red Dock badge (`NSDockTile`'s
-/// badge label, drawn by the Dock at the display's scale); Linux (Unity/GNOME)
-/// shows a launcher count. Both are per app, so any window sets them. Windows has
-/// no numeric badge: a red-dot overlay (32 px, drawn for 200% scaling) stands in,
-/// and an overlay belongs to one taskbar button, so it is set on, and cleared
-/// from, every workspace window: setting it on the focused one alone left a dot
-/// on a window that had been focused before.
-#[tauri::command]
-pub(crate) fn set_badge(app: AppHandle, count: i64) {
-    if let Some(w) = crate::workspace_windows::active_window(&app) {
-        let _ = w.set_badge_count(if count > 0 { Some(count) } else { None });
-    }
-    #[cfg(windows)]
-    for view in crate::workspace_windows::views(&app) {
-        let _ = view.window().set_overlay_icon(if count > 0 {
-            Some(tauri::include_image!("icons/badge-overlay.png"))
-        } else {
-            None
-        });
-    }
 }
 
 /// Save arbitrary bytes to a user-chosen path via a NATIVE save dialog. The UI
@@ -497,10 +452,10 @@ fn read_drag_pasteboard_paths() -> Vec<DraggedPath> {
                 // A path that does not EXIST is dropped rather than reported. The drag
                 // pasteboard can name a file that was never written: drag the macOS
                 // screenshot thumbnail out of the corner before it lands on the Desktop
-                // and the promised name is all there is. Reporting it made the composer
-                // prefer a copy-free `path` attachment over the real bytes sitting in the
-                // drop's own `File`, so the picture the user dragged became "this file is
-                // no longer available". Dropping the entry breaks the strict count match
+                // and the promised name is all there is. Reporting it made a drop prefer
+                // a copy-free `path` over the real bytes sitting in the drop's own `File`,
+                // so the picture the user dragged became "this file is no longer
+                // available". Dropping the entry breaks the strict count match
                 // in `matchDroppedPaths`, which is exactly the signal that sends the drop
                 // down the byte-carrying media route instead.
                 let meta = std::fs::metadata(&path).ok()?;

@@ -27,12 +27,12 @@ const useRecentFilesStore = create<RecentFilesStore>((set) => ({
  *  the grid's focused scope put a file opened for a background chat in the wrong chat's list. */
 export function openFileInGrid(request: OpenFileRequest): void {
   inspector.openFile(request)
-  useRecentFilesStore.getState().push(request.sessionId, request.path)
+  useRecentFilesStore.getState().push(request.projectId, request.path)
 }
 
 /** Recently opened files in this session, most-recent first (quick-open palette). */
-export function useRecentFiles(sessionId: string | null): string[] {
+export function useRecentFiles(projectId: string | null): string[] {
   return useRecentFilesStore((s) =>
-    sessionId ? (s.recentByScope[sessionId] ?? EMPTY_RECENTS) : EMPTY_RECENTS,
+    projectId ? (s.recentByScope[projectId] ?? EMPTY_RECENTS) : EMPTY_RECENTS,
   )
 }

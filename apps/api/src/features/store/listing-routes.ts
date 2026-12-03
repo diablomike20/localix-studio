@@ -1,7 +1,5 @@
 import { Hono } from 'hono'
 import {
-  actionRequestSchema,
-  actionResultSchema,
   autoUpdateRequestSchema,
   enableRequestSchema,
   installPlanSchema,
@@ -102,21 +100,6 @@ export function createListingRoutes(store: StoreService) {
         const { scope, values, projectId } = c.req.valid('json')
         await store.setConfig(c.req.valid('param'), scope, values, actor(c, projectId))
         return c.body(null, 204)
-      },
-    )
-    .post(
-      '/:kind/:id/action',
-      zValidator('param', listingParamsSchema),
-      zValidator('json', actionRequestSchema),
-      async (c) => {
-        const { scope, action, projectId } = c.req.valid('json')
-        const result = await store.runAction(
-          c.req.valid('param'),
-          scope,
-          action,
-          actor(c, projectId),
-        )
-        return c.json(actionResultSchema.parse(result), 200)
       },
     )
     .post(

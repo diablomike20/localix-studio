@@ -19,16 +19,14 @@ async function fixture(overrides: (id: string) => Partial<LspClientInfo>) {
         ...overrides(input.serverId),
       } as LspClientInfo
     },
-  })
-  manager.setPluginServers(
-    root,
-    ['first', 'second'].map((id) => ({
+
+    servers: ['first', 'second'].map((id) => ({
       id,
       extensions: [`.operations-${id}`],
       resolveRoot: () => root,
       spawn: async () => ({ process: {} as ChildProcessWithoutNullStreams, initialization: {} }),
     })),
-  )
+  })
   await manager.openDocument(root, `${root}/a.operations-first`, '')
   await manager.openDocument(root, `${root}/b.operations-second`, '')
   return manager

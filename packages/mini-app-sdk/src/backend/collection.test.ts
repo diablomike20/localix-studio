@@ -47,8 +47,8 @@ function fakeContext(overrides: Partial<MiniAppContext> = {}): MiniAppContext {
     miniAppName: 'diary',
     userId: 'me',
     dataDir: join(root, 'app'),
-    sessionStorage: {
-      resolveDataDir: async (_userId, sessionId) => join(root, 'chats', sessionId),
+    projectStorage: {
+      resolveDataDir: async (_userId, projectId) => join(root, 'projects', projectId),
     },
     ...overrides,
   } as MiniAppContext
@@ -59,17 +59,16 @@ function serve(ctx: MiniAppContext, register: (app: ReturnType<typeof createMini
   register(app)
   const registration = app.registration()
   const backend = registration.backend![0]!
-  const scope = (sessionId?: string): MiniAppRouteScope => ({
+  const scope = (projectId?: string): MiniAppRouteScope => ({
     userId: 'me',
-    projectId: '',
+    projectId: projectId ?? '',
     cwd: '/',
-    ...(sessionId ? { sessionId } : {}),
   })
   const request = async (
     method: string,
     path: string,
     body?: unknown,
-    sessionId?: string,
+    projectId?: string,
   ): Promise<{ status: number; json: any }> => {
     const response = await backend.routeMount!.app.request(
       path,
@@ -79,7 +78,7 @@ function serve(ctx: MiniAppContext, register: (app: ReturnType<typeof createMini
           ? {}
           : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       },
-      scope(sessionId),
+      scope(projectId),
     )
     return { status: response.status, json: await response.json() }
   }
@@ -180,25 +179,25 @@ describe('a collection', () => {
     expect((await diary.list()).map((item) => item.title)).toEqual(['b', 'c'])
   })
 
-  test("in a chat's scope, each chat has its own items and a request outside a chat is refused", async () => {
+  test("in a project's scope, each project has its own items and one outside a project is refused", async () => {
     let board!: Entries
     const { request } = serve(fakeContext(), (app) => {
-      board = app.collection(defineCollection({ ...entries, scope: 'chat' }))
+      board = app.collection(defineCollection({ ...entries, scope: 'project' }))
     })
 
-    await board.add({ title: 'in chat A', amount: 1 }, { sessionId: 'chat-a' })
-    await request('POST', '/entries', { title: 'in chat B', amount: 2 }, 'chat-b')
+    await board.add({ title: 'in project A', amount: 1 }, { projectId: 'project-a' })
+    await request('POST', '/entries', { title: 'in project B', amount: 2 }, 'project-b')
 
-    const titles = async (sessionId: string) =>
-      (await request('GET', '/entries', undefined, sessionId)).json.items.map(
+    const titles = async (projectId: string) =>
+      (await request('GET', '/entries', undefined, projectId)).json.items.map(
         (item: { title: string }) => item.title,
       )
-    expect(await titles('chat-a')).toEqual(['in chat A'])
-    expect(await titles('chat-b')).toEqual(['in chat B'])
+    expect(await titles('project-a')).toEqual(['in project A'])
+    expect(await titles('project-b')).toEqual(['in project B'])
     const outside = await request('GET', '/entries')
     expect(outside.status).toBe(400)
-    expect(outside.json.error.message).toBe('Open this in a chat.')
-    await expect(board.list()).rejects.toThrow('needs the chat')
+    expect(outside.json.error.message).toBe('Open this in a project.')
+    await expect(board.list()).rejects.toThrow('needs the project')
   })
 
   test('an open view hears every write, the agent’s included', async () => {
@@ -216,12 +215,12 @@ describe('a collection', () => {
     await settle()
 
     expect(frames.map((frame) => JSON.parse(frame))).toEqual([
-      { miniApp: 'diary', sessionId: null },
+      { miniApp: 'diary', projectId: null },
     ])
     feed.stop(handle)
   })
 
-  test('finds items by meaning when the host can embed, and by nothing before', async () => {
+  test('finds items through the host’s search index once it answers, and nothing before', async () => {
     const sources: SemanticSource[] = []
     const changed: string[][] = []
     let ready = false
@@ -265,7 +264,7 @@ describe('a collection', () => {
 
   // An agent's tool runs in a load with no `host`: its search found nothing and its writes never
   // reached the index, while the app's screen found the same entries.
-  test("searches by meaning and announces its writes from a tool's load, which has no host", async () => {
+  test("searches and announces its writes from a tool's load, which has no host", async () => {
     const changed: string[][] = []
     const asked: string[] = []
     const semantic = {

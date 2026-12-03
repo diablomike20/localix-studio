@@ -2,12 +2,10 @@ import { describe, expect, test } from 'bun:test'
 
 import { scopePath, isSectionId, parseSettingsTab } from './routes'
 
-describe('scopePath (hierarchical scope→session)', () => {
-  test('every scope is a project — there is no project-less spelling', () => {
+describe('scopePath', () => {
+  test('a project, and the rail section open in it', () => {
     expect(scopePath('p1')).toBe('/project/p1')
-    expect(scopePath('p1', 's1')).toBe('/project/p1/s1')
-    expect(scopePath('p1', 's1', 'jobs')).toBe('/project/p1/s1/jobs')
-    expect(scopePath('p1', 's1', null)).toBe('/project/p1/s1')
+    expect(scopePath('p1', 'files')).toBe('/project/p1/files')
     expect(scopePath('p1', null)).toBe('/project/p1')
   })
 })
@@ -15,7 +13,7 @@ describe('scopePath (hierarchical scope→session)', () => {
 describe('isSectionId', () => {
   test('recognizes every core sidebar section', () => {
     expect(isSectionId('files')).toBe(true)
-    expect(isSectionId('jobs')).toBe(true)
+    expect(isSectionId('jobs')).toBe(false)
     expect(isSectionId('plugins')).toBe(false)
     expect(isSectionId('plan')).toBe(false)
     expect(isSectionId(undefined)).toBe(false)

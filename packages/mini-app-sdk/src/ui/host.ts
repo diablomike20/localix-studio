@@ -1,7 +1,7 @@
 import type {
   RailSectionContribution,
   RailViewletContribution,
-  SessionSurfaceContribution,
+  ProjectSurfaceContribution,
   WorkItemKindContribution,
   WorkItemSlotContribution,
 } from './contrib'
@@ -16,7 +16,6 @@ import type { DedicatedViewerType } from './file-types'
 import type { UiAnchorContribution } from './anchors'
 import type { UiLocationContribution, UiLocationParamSchema } from './locations'
 import type { StatusItemContribution } from './status-items'
-import type { ToolCardContribution } from './tool-cards'
 import type { CommentActionContribution } from './comment-actions'
 import type { ActionContribution } from './actions'
 
@@ -51,7 +50,7 @@ export interface MiniAppUiHost {
       contribution: UiLocationContribution<TParams>,
     ): boolean
   }
-  /** Composer @-reference resource glyphs (`resourceIcon` hint → icon). */
+  /** Resource glyphs (`resourceIcon` hint → icon), drawn by search results. */
   resourceRefIcons: { register(entries: Record<string, IconComponent>): void }
   /** Exact file name → trusted, packaged SVG data. */
   fileIcons: { register(name: string, data: FileIconData): void }
@@ -60,38 +59,27 @@ export interface MiniAppUiHost {
   /** File extension → content-type/viewer routing owned by this mini app. */
   fileFormats: { register(entries: Record<string, DedicatedViewerType>): void }
   /**
-   * Session-stream event handlers for event types CORE does not route itself
-   * (e.g. a mini app backend's own `<domain>.updated` frames). Dispatched by the
-   * chat runtime after its built-in routes; a handled type does not reach the
-   * generic store reducer. Handlers must be idempotent per (sessionId, event).
-   */
-  sessionEvents: {
-    register(type: string, handler: (sessionId: string, event: unknown) => void): void
-  }
-  /**
    * A named hole in a surface the HOST lays out — `diff.interactive`, `diff.provenance` — rather
    * than a surface of the mini app's own. The host owns the vocabulary; an unknown slot renders
    * nothing, and at most one contribution wins per slot.
    */
   workItemSlots: { register(contribution: WorkItemSlotContribution): void }
   /**
-   * A component mounted for the LIFETIME of a chat session at a host-named position
-   * (`chat.background` for a render-null poller, `composer.context`, `breadcrumb.trailing`).
+   * A component mounted for as long as a project is open, at a host-named position
+   * (`workspace.background` for a render-null poller, `breadcrumb.trailing`).
    */
-  sessionSurfaces: { register(contribution: SessionSurfaceContribution): void }
+  projectSurfaces: { register(contribution: ProjectSurfaceContribution): void }
   /**
    * Extra chrome injected into the file editor for files this mini app claims (git history, blame).
    */
   fileEditorEnhancers: { register(contribution: FileEditorEnhancerContribution): void }
-  /** Per-path badges in the file tree, indexed once per session (VCS status and the like). */
+  /** Per-path badges in the file tree, indexed once per project (VCS status and the like). */
   fileTreeDecorations: { register(contribution: FileTreeDecorationContribution): void }
   /**
    * An item in the workbench's persistent chrome — the titlebar cluster or the status bar.
    * Declarative: the mini app supplies a hook returning what to show, the host owns the control.
    */
   statusItems: { register(contribution: StatusItemContribution): void }
-  /** How the mini app's own tools read in the transcript: presentation, and optionally a card. */
-  toolCards: { register(contribution: ToolCardContribution): void }
   /** What else a batch of review comments can become, beside "Send to the agent". */
   commentActions: { register(contribution: CommentActionContribution): void }
   /** Optional for older hosts; contextual actions for typed content on host-owned surfaces. */

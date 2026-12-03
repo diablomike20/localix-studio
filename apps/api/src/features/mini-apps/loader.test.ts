@@ -3,8 +3,7 @@ import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { READ_RESULT_TOOLS } from '@localixai/agent'
-
+import type { MiniAppHostServices } from '@localixai/mini-app-sdk/backend'
 import type { AvailabilityReader } from '../capabilities/availability'
 import type {
   CapabilitySourceRecord,
@@ -100,7 +99,7 @@ beforeAll(async () => {
     },
     [
       'globalThis.__TEST_MINI_APP_IMPORTS__ = (globalThis.__TEST_MINI_APP_IMPORTS__ ?? 0) + 1',
-      `export function register() { return { tools: [${[tool('hello'), tool('bash'), tool('Bash'), tool('MixedTool')].join(', ')}], hooks: { onSessionStart: () => {} } } }`,
+      `export function register() { return { tools: [${[tool('hello'), tool('bash'), tool('Bash'), tool('MixedTool')].join(', ')}] } }`,
     ].join('\n'),
   )
   await app(
@@ -120,41 +119,12 @@ beforeAll(async () => {
     )}", inputSchema: {}, execute: async () => ({ content: "ok" }) }] } }`,
   )
   await app(
-    'boarder',
-    {},
-    `export function register() { return { tools: [${tool('work_items', 'roles: ["task-board"],')}] } }`,
-  )
-  await app(
-    'classer',
-    {},
-    `export function register() { return { tools: [${tool('classy_read', 'contextClass: "readResult",')}] } }`,
-  )
-  for (const name of ['mem-a', 'mem-b'])
-    await app(
-      name,
-      {},
-      `export function register() { return { memory: { loadContext: () => ({ context: 'from ${name}' }) } } }`,
-    )
-  await app(
     'counted',
     { config: { GREETING: { type: 'string' } } },
     [
       'export function register() {',
       '  globalThis.__TEST_MINI_APP_REGISTERS__ = (globalThis.__TEST_MINI_APP_REGISTERS__ ?? 0) + 1',
       '  return { tools: [{ name: "counted_tool", description: "x", inputSchema: {}, execute: async () => ({ content: "ok" }) }] }',
-      '}',
-    ].join('\n'),
-  )
-  await app(
-    'decider',
-    {},
-    [
-      'export function register(ctx) {',
-      '  return { tools: [{ name: "decider_pick", description: "x", inputSchema: {}, execute: async (_id, _input, _signal, _update, context) => {',
-      '    if (!ctx.decisions) return { content: "no decision model" }',
-      '    const outcome = await ctx.decisions.decide(ctx.userId, { state: {}, questions: {} }, { purpose: "pick", sessionId: context.session.id })',
-      '    return { content: `${outcome.status} by ${outcome.model}` }',
-      '  } }] }',
       '}',
     ].join('\n'),
   )
@@ -172,7 +142,9 @@ beforeAll(async () => {
       '}',
     ].join('\n'),
   )
-  await app('guided', {})
+  await app('guided', {
+    commands: { tidy: { description: 'Tidy up', prompt: 'Tidy ${arguments}' } },
+  })
   await fs.writeFile(join(dir, '.localix', 'mini-apps', 'guided', 'guide.md'), '# Guided\n')
 })
 
@@ -182,12 +154,23 @@ afterAll(async () => {
   await fs.rm(dir, { recursive: true, force: true })
 })
 
+const toolNamed = (loaded: Awaited<ReturnType<typeof load>>, name: string) =>
+  loaded.tools.find((entry) => entry.tool.name === name)?.tool
+
+/** Host services with only what a test names; the rest a tool never reaches. */
+const host = (services: Partial<MiniAppHostServices>) => () => services as MiniAppHostServices
+
 describe('loadEnabledMiniApps', () => {
-  it('loads backend tools from an enabled app and drops reserved names', async () => {
+  it('loads backend tools from an enabled app and drops invalid names', async () => {
     const loaded = await load(allowing('demo'))
-    expect(loaded.tools.map((t) => t.name)).toEqual(['hello'])
-    expect(loaded.loaded.find((entry) => entry.name === 'demo')?.toolNames).toEqual(['hello'])
-    expect(loaded.hooks.map((hook) => hook.app)).toEqual(['demo'])
+    expect(loaded.tools.map((entry) => `${entry.app}:${entry.tool.name}`)).toEqual([
+      'demo:hello',
+      'demo:bash',
+    ])
+    expect(loaded.loaded.find((entry) => entry.name === 'demo')?.toolNames).toEqual([
+      'hello',
+      'bash',
+    ])
   })
 
   it('imports no code of an app nothing switched on (the trust gate)', async () => {
@@ -199,88 +182,47 @@ describe('loadEnabledMiniApps', () => {
     expect(loaded.awaitingConsent).toContain('demo')
   })
 
-  it("registers a tool's contextClass with the context machinery, naming no tool in core", async () => {
-    expect(READ_RESULT_TOOLS.has('classy_read')).toBe(false)
-    await load(allowing('classer'))
-    expect(READ_RESULT_TOOLS.has('classy_read')).toBe(true)
-  })
-
-  // The host finds its task board by role (board rules, Claude Code's task hooks), never by name:
-  // a role a mini app's tool declares must survive loading, or the board silently goes unseen.
-  it("keeps the roles a mini app's tool declares", async () => {
-    const loaded = await load(allowing('boarder'))
-    expect(loaded.tools.find((t) => t.name === 'work_items')?.roles).toEqual(['task-board'])
-  })
-
-  // `register()` used to run on every turn: a backend that opens a watcher or a socket there
-  // opened another one per message, and a turn paid every backend's start-up again.
-  it('runs register() once per scope while the backend and its settings stand', async () => {
+  // Every load runs `register()` afresh: the backend host reloads on each enable, disable and
+  // settings change, and what it wires is the instance it just loaded.
+  it('runs register() on every load, with the settings it is given', async () => {
     const registers = () => globalThis.__TEST_MINI_APP_REGISTERS__ ?? 0
     const settings = (greeting: string) => ({
       repo: repo([row('counted', { GREETING: greeting })]),
     })
     await load(allowing('counted'), settings('hi'))
     const first = registers()
-    const again = await load(allowing('counted'), settings('hi'))
-    expect(registers()).toBe(first)
-    expect(again.tools.map((t) => t.name)).toEqual(['counted_tool'])
-    // Another project is another scope: its own context, its own register().
-    await load(allowing('counted'), { ...settings('hi'), projectId: 'p2' })
+    const again = await load(allowing('counted'), settings('hello'))
     expect(registers()).toBe(first + 1)
-    // Changed settings are a new revision of the same scope.
-    await load(allowing('counted'), settings('hello'))
-    expect(registers()).toBe(first + 2)
+    expect(again.tools.map((entry) => entry.tool.name)).toEqual(['counted_tool'])
   })
 
-  // A tool's load used to carry no decision model: `decide` in a tool answered `unavailable` in
-  // every chat, while the same call from the app's route reached the model.
-  it("hands a tool's load the decision model, bound to its app, for the chat that calls it", async () => {
-    const loaded = await load(allowing('decider'), {
-      decisionsFor: (miniApp) => ({
-        available: async () => ({ model: 'jev' }),
-        decide: async (_userId, _ask, options) => ({
-          status: 'answered',
-          model: `${miniApp} in ${options.sessionId}`,
-          ms: 1,
-          answers: {},
-        }),
-      }),
-    })
-    const pick = loaded.tools.find((t) => t.name === 'decider_pick')!
-    const result = await pick.execute('c', {}, undefined, undefined, {
-      session: { id: 'chat-1' },
-    } as never)
-    expect(result.content).toBe('answered by decider in chat-1')
-  })
-
-  // A tool's load carried no semantic index: `collection.search()` and a meaning search from an
-  // agent's tool found nothing in every chat, while the app's own screen found the same cards.
-  it("hands a tool's load the semantic index, confined to its app", async () => {
+  it("hands a tool the host's search index, confined to its app", async () => {
     const asked: string[] = []
     const loaded = await load(allowing('seeker'), {
-      semanticFor: (miniApp) => ({
-        status: () => ({ ready: true, model: { id: 'm', label: 'm', dimensions: 3 } }),
-        registerSource: () => () => {},
-        changed: () => {},
-        query: async (_userId, collection, text) => {
-          asked.push(`${miniApp}:${collection}:${text}`)
-          return [
-            { key: 'card-7', chunk: 0, excerpt: text, z: 3, gate: 2, cosine: 0.9, scope: null },
-          ]
-        },
-        embed: async () => null,
-        rank: async () => null,
-      }),
+      hostForMiniApp: (miniApp) =>
+        host({
+          semantic: {
+            status: () => ({ ready: true, model: null }),
+            registerSource: () => () => {},
+            changed: () => {},
+            query: async (_userId, collection, text) => {
+              asked.push(`${miniApp}:${collection}:${text}`)
+              return [
+                { key: 'card-7', chunk: 0, excerpt: text, z: 3, gate: 2, cosine: 0.9, scope: null },
+              ]
+            },
+            embed: async () => null,
+            rank: async () => null,
+          },
+        })(),
     })
-    const find = loaded.tools.find((t) => t.name === 'seeker_find')!
-    expect((await find.execute('c', {})).content).toBe('card-7')
+    expect((await toolNamed(loaded, 'seeker_find')!.execute('c', {})).content).toBe('card-7')
     expect(asked).toEqual(['seeker:cards:mitochondria'])
   })
 
-  it('passes the session cwd to register(ctx)', async () => {
+  it('passes the scope cwd to register(ctx)', async () => {
     const loaded = await load(allowing('probe'))
-    const where = loaded.tools.find((t) => t.name === 'where')
-    expect((await where!.execute('c', {})).content).toBe(dir)
+    expect((await toolNamed(loaded, 'where')!.execute('c', {})).content).toBe(dir)
   })
 
   it('caps an oversized tool description before it reaches the model', async () => {
@@ -288,8 +230,9 @@ describe('loadEnabledMiniApps', () => {
     const loaded = await load(allowing('verbose'), {
       logger: { warn: (message) => warnings.push(message) },
     })
-    const lookup = loaded.tools.find((candidate) => candidate.name === 'verbose_lookup')
-    expect(lookup?.description).toHaveLength(MINI_APP_TOOL_DESCRIPTION_MAX_CHARS)
+    expect(toolNamed(loaded, 'verbose_lookup')?.description).toHaveLength(
+      MINI_APP_TOOL_DESCRIPTION_MAX_CHARS,
+    )
     expect(warnings.some((warning) => warning.includes('description capped'))).toBe(true)
   })
 
@@ -301,19 +244,16 @@ describe('loadEnabledMiniApps', () => {
     expect((await load(allowing())).promptSections).toEqual([])
   })
 
+  it('collects the commands of an enabled app, and none of a disabled one', async () => {
+    expect((await load(allowing('guided'))).commands).toEqual([
+      { app: 'guided', name: 'tidy', description: 'Tidy up', prompt: 'Tidy ${arguments}' },
+    ])
+    expect((await load(allowing())).commands).toEqual([])
+  })
+
   it('collects the guide of an enabled app, and none for one without', async () => {
     const loaded = await load(allowing('guided', 'demo'))
     expect(loaded.guides.map((guide) => guide.app)).toEqual(['guided'])
-  })
-
-  it('only the first enabled memory provider is active; the second is ignored with a warning', async () => {
-    const warnings: string[] = []
-    const loaded = await load(allowing('mem-a', 'mem-b'), {
-      logger: { warn: (m) => warnings.push(m) },
-    })
-    expect(loaded.memory?.app).toBe('mem-a')
-    expect(warnings.some((w) => w.includes('memory provider ignored'))).toBe(true)
-    expect((await load(allowing())).memory).toBeNull()
   })
 
   it('reports what the load cost, once, and only to a logger that takes info', async () => {

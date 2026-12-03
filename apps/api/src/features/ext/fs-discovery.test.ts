@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
-import { confineToDir, listSubdirs, mergeByPrecedence, pathExists } from './fs-discovery'
+import { confineToDir, listSubdirs, pathExists } from './fs-discovery'
 
 let tmp: string
 
@@ -112,32 +112,5 @@ describe('confineToDir', () => {
   test('a deeply nested relative path resolves correctly', () => {
     const result: string | null = confineToDir(tmp, 'a/b/c/d.ts')
     expect(result).toBe(join(tmp, 'a', 'b', 'c', 'd.ts'))
-  })
-})
-
-describe('mergeByPrecedence', () => {
-  const item = (name: string, tag: string) => ({ manifest: { name }, tag })
-
-  test('first batch wins on a name clash (precedence order)', () => {
-    const merged = mergeByPrecedence([
-      [item('a', 'project'), item('b', 'project')],
-      [item('a', 'global'), item('c', 'global')],
-      [item('a', 'bundled'), item('b', 'bundled'), item('c', 'bundled')],
-    ])
-    expect(merged.map((m) => `${m.manifest.name}:${m.tag}`)).toEqual([
-      'a:project',
-      'b:project',
-      'c:global',
-    ])
-  })
-
-  test('result is sorted by name regardless of input order', () => {
-    const merged = mergeByPrecedence([[item('zeta', 'x'), item('alpha', 'x'), item('mid', 'x')]])
-    expect(merged.map((m) => m.manifest.name)).toEqual(['alpha', 'mid', 'zeta'])
-  })
-
-  test('empty input yields an empty list', () => {
-    expect(mergeByPrecedence([])).toEqual([])
-    expect(mergeByPrecedence([[], []])).toEqual([])
   })
 })

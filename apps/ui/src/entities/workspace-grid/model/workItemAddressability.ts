@@ -35,11 +35,6 @@ export type WorkItemAddressability =
  */
 export const CORE_WORK_ITEM_ADDRESSABILITY = {
   chat: { mode: 'direct', owner: 'chat.open' },
-  transcript: {
-    mode: 'focus-existing',
-    locationId: 'work-item.focus',
-    reason: 'A transcript is held in memory by whoever opened it; a URI cannot reconstruct one.',
-  },
   file: { mode: 'direct', owner: 'file.open' },
   diff: {
     mode: 'focus-existing',
@@ -48,16 +43,9 @@ export const CORE_WORK_ITEM_ADDRESSABILITY = {
   },
   preview: { mode: 'direct', owner: 'preview.open' },
   'mini-app-view': { mode: 'direct', owner: 'runtime mini-app-view location' },
-  'live-file-change': {
-    mode: 'focus-existing',
-    locationId: 'work-item.focus',
-    reason: 'A live mutation stream exists only while its trusted tool call is mounted.',
-  },
-  stats: { mode: 'direct', owner: 'usage.open' },
   problems: { mode: 'direct', owner: 'problems.open' },
   settings: { mode: 'direct', owner: 'settings.open' },
   terminal: { mode: 'direct', owner: 'terminal.open' },
-  'message-replay': { mode: 'direct', owner: 'snapshot.open' },
   'global-search': { mode: 'direct', owner: 'search.open' },
 } as const satisfies Record<CoreWorkItemKind, WorkItemAddressability>
 

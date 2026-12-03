@@ -52,11 +52,10 @@ He also stresses that none of these require asynchronous processing. About notif
   ops `upserted`, `deleted` and `resync`. A ref holds ids and scope only.
 - The core kinds and their ref schemas live in `apps/api/src/features/changes/core-entities.ts`.
 - Consumer handlers are typed over the whole registry (`ConsumerHandlers`), so every kind gets a
-  handler or an explicit `'ignore'`. `apps/api/src/bootstrap/semantic-changes.ts` gathers the
-  semantic index's targets in one map, which keeps the flow readable.
-- Consumers re-read from owners; the same habit appears in
-  `apps/api/src/features/chat/runtime/model-resolution.ts`, which resolves a live connection at the
-  moment of use instead of trusting a stored id.
+  handler or an explicit `'ignore'`. The relay (`apps/api/src/features/realtime/relay.ts`) names,
+  for each kind, the topics it invalidates, which keeps the flow readable in one file.
+- Consumers re-read from owners; the same habit appears in the Store, which reads a package's state
+  from its owner on each poke instead of trusting a copy a notice carried.
 - The UI side follows the same shape: `resources.changed` in
   `apps/api/src/features/realtime/resources.ts` names read models and carries no payload.
 
@@ -70,5 +69,5 @@ See also [Domain event](domain-event.md), [Poke and pull](poke-and-pull.md) and
   duplicates and reordering harmless.
 - **Event sourcing.** Owners keep their tables as the source of truth; notices are pruned after
   every consumer has read them.
-- **CQRS as a goal.** Derived read models exist (the semantic index), but no separate write model is
-  introduced.
+- **CQRS as a goal.** Derived read models exist (the client topics the relay pokes), but no separate
+  write model is introduced.

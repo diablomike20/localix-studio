@@ -20,7 +20,7 @@ import {
   VaultPayloadError,
 } from './store-internals'
 
-export type { VaultMutationResult, VaultDeleteResult, SecretsStore } from './store-contracts'
+export type { VaultDeleteResult, SecretsStore } from './store-contracts'
 
 /** Key material remains outside the application database for backend portability. */
 export function defaultSecretsDir(): string {

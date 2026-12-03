@@ -27,23 +27,17 @@ describe('event center filtering', () => {
   const rows = [
     entry({
       id: 'hitl',
-      topic: 'hitl.required',
+      topic: 'application.notification',
       category: 'human-input',
       severity: 'warning',
       title: 'Approve deploy',
-      origin: { kind: 'session', sessionId: 'LOCALIX-14', projectId: null },
+      origin: { kind: 'project', projectId: 'LOCALIX-14' },
       actions: [
         {
           id: 'respond',
           label: 'Respond',
-          kind: 'navigate',
-          target: {
-            kind: 'session',
-            sessionId: 'LOCALIX-14',
-            projectId: null,
-            focus: 'interaction',
-          },
-          requestId: 'r1',
+          kind: 'callback',
+          onClick: () => {},
           available: true,
         },
       ],
@@ -89,15 +83,14 @@ describe('event center filtering', () => {
     ).toEqual(['hitl'])
   })
 
-  it('supports structured, negative, trace and current-session queries', () => {
+  it('supports structured, negative, trace and current-project queries', () => {
     const traced = entry({
       id: 'trace',
       category: 'system',
       severity: 'error',
       origin: {
         kind: 'resource',
-        sessionId: 'LOCALIX-18',
-        projectId: null,
+        projectId: 'LOCALIX-18',
         resourceKind: 'tool',
         resourceId: 'call-1',
       },
@@ -107,7 +100,7 @@ describe('event center filtering', () => {
           ts: 9_000,
           kind: 'rpc.interact',
           summary: 'interact failed',
-          origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: null },
+          origin: { kind: 'project', projectId: 'LOCALIX-18' },
           attributes: { code: 'interaction_settled' },
         },
       ],
@@ -119,12 +112,12 @@ describe('event center filtering', () => {
       filterEvents(
         [traced, other],
         {
-          scope: 'session',
+          scope: 'project',
           category: 'all',
           severity: 'all',
           time: 'all',
           query: 'level:error source:tool trace:interact -topic:terminal.finished',
-          currentSessionId: 'LOCALIX-18',
+          currentProjectId: 'LOCALIX-18',
         },
         10_000,
       ).map((item) => item.id),
@@ -138,7 +131,6 @@ describe('event center filtering', () => {
       occurrenceCount: 2,
       origin: {
         kind: 'resource',
-        sessionId: 'LOCALIX-18',
         projectId: 'project-1',
         resourceKind: 'tool',
         resourceId: 'call-7',
@@ -159,7 +151,7 @@ describe('event center filtering', () => {
           kind: 'rpc.interact',
           summary: 'interact failed',
           phase: 'failed',
-          origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: 'project-1' },
+          origin: { kind: 'project', projectId: 'project-1' },
         },
       ],
     })
@@ -174,7 +166,7 @@ describe('event center filtering', () => {
       })
     expect(
       match(
-        'project:project-1 resource:call-7 phase:failed action:plugin.retry has:trace has:session is:repeated is:failed −level:error',
+        'project:project-1 resource:call-7 phase:failed action:plugin.retry has:trace has:project is:repeated is:failed −level:error',
       ),
     ).toHaveLength(1)
     expect(match('has:resource −resource:tool')).toEqual([])
@@ -215,7 +207,6 @@ describe('event center filtering', () => {
         ts: 1_000,
         origin: {
           kind: 'resource',
-          sessionId: 'LOCALIX-18',
           projectId: 'project-1',
           resourceKind: 'terminal',
           resourceId: 'term-7',
@@ -238,7 +229,6 @@ describe('event center filtering', () => {
             phase: 'failed',
             origin: {
               kind: 'resource',
-              sessionId: 'LOCALIX-18',
               projectId: 'project-1',
               resourceKind: 'terminal',
               resourceId: 'term-7',
@@ -250,7 +240,7 @@ describe('event center filtering', () => {
     )
 
     expect(details).toContain('Severity: error')
-    expect(details).toContain('Origin: project-1 / LOCALIX-18 / terminal:term-7')
+    expect(details).toContain('Origin: project-1 / terminal:term-7')
     expect(details).toContain('Retry [invoke:terminal.retry]')
     expect(details).toContain('[failed] terminal.lifecycle: Process exited')
     expect(details).toContain('Data: exitCode=1')

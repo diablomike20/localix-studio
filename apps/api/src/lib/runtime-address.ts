@@ -1,31 +1,10 @@
 import { loadEnv, type AppEnv } from './env'
 
 /**
- * Single source of truth for THIS instance's locally-reachable address and its
- * inbound-webhook URL. Previously the resolution rule (loopback-normalize the
- * bind host, apply the PORT, append the webhook route path) was duplicated in
- * three places — the chat runtime's system-prompt builder AND the delegation-command
- * plugin's `prepare-delegation.sh` (which reimplemented it verbatim from a comment).
- * Anything that needs to hand a same-machine caller (a delegated CLI, the system
- * prompt, a plugin) a way to reach us resolves it HERE.
+ * This instance's locally-reachable address: the bind host normalized to one a same-machine
+ * caller can dial, with the port. Anything that hands a local caller a way to reach us resolves it
+ * here.
  */
-
-/**
- * The inbound-webhook route path, DECOMPOSED into the two halves its two owners
- * actually mount, so the full path is derived rather than restated.
- *
- * This value is not cosmetic: it is what `resolveWebhookUrl` hands the agent in its
- * system prompt (and, via `$CLAUDE_WEBHOOK_URL`, what the delegation commands
- * bakes into a delegated CLI's report-back protocol). If the mount and this constant
- * drift, the agent is told an address that 404s and every delegated report-back dies
- * — with no compile error, because until now all three statements of the path were
- * independent string literals held together only by a comment.
- */
-export const WEBHOOK_MOUNT_PATH = '/rpc/webhook'
-/** Sub-route mounted INSIDE the webhook app (see `features/webhook/routes.ts`). */
-export const WEBHOOK_MESSAGES_SUBPATH = '/messages'
-/** Full inbound-webhook path — derived, never retyped. */
-export const WEBHOOK_MESSAGES_PATH = `${WEBHOOK_MOUNT_PATH}${WEBHOOK_MESSAGES_SUBPATH}` as const
 
 export interface RuntimeAddress {
   /** Loopback-normalized host reachable by callers on the same machine. */
@@ -65,9 +44,4 @@ export function runtimeBaseUrlMatchesHost(baseUrl: string, requiredHost: string)
 export function resolveRuntimeAddress(env: AppEnv = loadEnv()): RuntimeAddress {
   const host = dialableRuntimeHost(env.HOST)
   return { host, port: env.PORT, baseUrl: dialableRuntimeBaseUrl(host, env.PORT) }
-}
-
-/** This instance's absolute inbound-webhook URL (`POST` a message into a session). */
-export function resolveWebhookUrl(env?: AppEnv): string {
-  return `${resolveRuntimeAddress(env).baseUrl}${WEBHOOK_MESSAGES_PATH}`
 }

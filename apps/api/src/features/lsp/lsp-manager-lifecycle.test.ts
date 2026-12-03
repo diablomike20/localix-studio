@@ -14,7 +14,6 @@ function fakeClient(onReady: () => void) {
   const client = {
     serverId: 'fake',
     rootUri: 'file:///workspace',
-    touchFileAndWait: async () => {},
     syncDocument: async () => {
       open = true
     },
@@ -50,13 +49,14 @@ describe('LSP manager lifecycle', () => {
         state = fakeClient(input.onReady ?? (() => {}))
         return state.client
       }) as typeof createLspClient,
+
+      servers: [
+        fakeServer(async () => ({
+          process: { kill: () => true } as unknown as ChildProcessWithoutNullStreams,
+          initialization: {},
+        })),
+      ],
     })
-    manager.setPluginServers('/workspace', [
-      fakeServer(async () => ({
-        process: { kill: () => true } as unknown as ChildProcessWithoutNullStreams,
-        initialization: {},
-      })),
-    ])
 
     await manager.openDocument('/workspace', '/workspace/a.fake', 'open')
     await pause(15)
@@ -75,13 +75,21 @@ describe('LSP manager lifecycle', () => {
     const closeGate = new Promise<void>((resolve) => {
       releaseClose = resolve
     })
+    const server = (id: string, extension: string): LspServerDef => ({
+      id,
+      extensions: [extension],
+      resolveRoot: (_file, root) => root,
+      spawn: async () => ({
+        process: { kill: () => true } as unknown as ChildProcessWithoutNullStreams,
+        initialization: {},
+      }),
+    })
     const manager = createLspManager({
       createClient: (async (input) => {
         input.onReady?.()
         return {
           serverId: input.serverId,
           rootUri: 'file:///workspace',
-          touchFileAndWait: async () => {},
           syncDocument: async () => {},
           closeDocument: async () => {
             closeCalls += 1
@@ -93,17 +101,8 @@ describe('LSP manager lifecycle', () => {
           dispose: () => {},
         } as unknown as LspClientInfo
       }) as typeof createLspClient,
+      servers: [server('one', '.one'), server('two', '.two')],
     })
-    const server = (id: string, extension: string): LspServerDef => ({
-      id,
-      extensions: [extension],
-      resolveRoot: (_file, root) => root,
-      spawn: async () => ({
-        process: { kill: () => true } as unknown as ChildProcessWithoutNullStreams,
-        initialization: {},
-      }),
-    })
-    manager.setPluginServers('/workspace', [server('one', '.one'), server('two', '.two')])
     await Promise.all([
       manager.openDocument('/workspace', '/workspace/a.one', 'one'),
       manager.openDocument('/workspace', '/workspace/b.two', 'two'),
@@ -130,8 +129,9 @@ describe('LSP manager lifecycle', () => {
         createCalls += 1
         return undefined
       }) as unknown as typeof createLspClient,
+
+      servers: [fakeServer(() => spawnGate)],
     })
-    manager.setPluginServers('/workspace', [fakeServer(() => spawnGate)])
 
     const opening = manager.openDocument('/workspace', '/workspace/a.fake', 'open')
     await Promise.resolve()
@@ -166,13 +166,14 @@ describe('LSP manager lifecycle', () => {
     const kill = spyOn(process, 'kill').mockImplementation(() => true as never)
     const manager = createLspManager({
       createClient: (() => clientGate) as typeof createLspClient,
+
+      servers: [
+        fakeServer(async () => ({
+          process: { pid: 2 ** 29 } as unknown as ChildProcessWithoutNullStreams,
+          initialization: {},
+        })),
+      ],
     })
-    manager.setPluginServers('/workspace', [
-      fakeServer(async () => ({
-        process: { pid: 2 ** 29 } as unknown as ChildProcessWithoutNullStreams,
-        initialization: {},
-      })),
-    ])
 
     const opening = manager.openDocument('/workspace', '/workspace/a.fake', 'open')
     await pause(0)
@@ -184,80 +185,6 @@ describe('LSP manager lifecycle', () => {
       expect(clientDisposed).toBe(1)
     } finally {
       kill.mockRestore()
-    }
-  })
-
-  test('stops waiting on a server that never answers, and listens again once it does', async () => {
-    // Regression: three consecutive agent writes each paid the full 6s deadline for nothing.
-    const waits: boolean[] = []
-    let answer = false
-    const manager = createLspManager({
-      silentCooldownMs: 5,
-      createClient: (async (input) => {
-        input.onReady?.()
-        return {
-          serverId: input.serverId,
-          rootUri: 'file:///workspace',
-          touchFileAndWait: async (_file: string, wait = true) => {
-            waits.push(wait)
-            return wait ? answer : false
-          },
-          syncDocument: async () => {},
-          closeDocument: async () => {},
-          hasOpenDocuments: () => false,
-          workspaceSymbols: async () => [],
-          diagnostics: () => ({}),
-          dispose: () => {},
-        } as unknown as LspClientInfo
-      }) as typeof createLspClient,
-    })
-    manager.setPluginServers('/workspace', [
-      fakeServer(async () => ({
-        process: { kill: () => true } as unknown as ChildProcessWithoutNullStreams,
-        initialization: {},
-      })),
-    ])
-    const report = () => manager.reportFileDiagnostics(['/workspace/a.fake'], '/workspace')
-    await report() // strike 1: waited, unanswered
-    await report() // strike 2: waited, unanswered → project marked silent
-    await report() // pushed without waiting
-    expect(waits).toEqual([true, true, false])
-
-    // The cooldown gives the server another hearing; once it answers, the mark is cleared and
-    // the next write waits normally again.
-    await pause(10)
-    answer = true
-    await report() // waited again after the cooldown, answered → mark cleared
-    await report() // still listening
-    expect(waits).toEqual([true, true, false, true, true])
-    manager.dispose()
-  })
-
-  test('parallel unanswered writes retain their captured project strike state', async () => {
-    const waits: boolean[] = []
-    const manager = createLspManager({
-      idleTimeoutMs: 0,
-      createClient: (async (input) => ({
-        ...fakeClient(input.onReady ?? (() => {})).client,
-        touchFileAndWait: async (_file: string, wait = true) => {
-          waits.push(wait)
-          return false
-        },
-      })) as typeof createLspClient,
-    })
-    manager.setPluginServers('/workspace', [
-      fakeServer(async () => ({
-        process: { kill: () => true } as unknown as ChildProcessWithoutNullStreams,
-        initialization: {},
-      })),
-    ])
-    try {
-      await manager.reportFileDiagnostics(['/workspace/a.fake', '/workspace/b.fake'], '/workspace')
-      await manager.reportFileDiagnostics(['/workspace/c.fake'], '/workspace')
-      await manager.reportFileDiagnostics(['/workspace/d.fake'], '/workspace')
-      expect(waits).toEqual([true, true, true, false])
-    } finally {
-      manager.dispose()
     }
   })
 })

@@ -24,19 +24,10 @@ async function mountBell(activity: StoreActivity) {
   const { MemoryRouter } = await import('react-router')
   const { SWRConfig } = await import('swr')
   const { storeApi } = await import('@/shared/api/store-client')
-  const { localModelsApi } = await import('@/shared/api/localModelsApi')
   const { resetNotificationsForTests } = await import('@/shared/lib/notifications/store')
   const { NotificationCenterLauncher } = await import('./NotificationCenterLauncher')
   resetNotificationsForTests()
-  const spies = [
-    spyOn(storeApi, 'activity').mockResolvedValue(activity),
-    spyOn(localModelsApi, 'status').mockResolvedValue({
-      jobs: [],
-      paused: [],
-      installed: [],
-      running: [],
-    } as never),
-  ]
+  const spies = [spyOn(storeApi, 'activity').mockResolvedValue(activity)]
   restores.push(() => spies.forEach((spy) => spy.mockRestore()))
   const host = document.createElement('div')
   document.body.append(host)

@@ -15,22 +15,10 @@ export {
   renormalize,
 } from './tree'
 export { groupOfTab } from './itemOps'
-export {
-  useGridStore,
-  hydrateGrid,
-  reconcileUnavailableContributedItems,
-  type GridStore,
-} from './store'
+export { useGridStore, hydrateGrid, reconcileUnavailableContributedItems } from './store'
 export { closeGridTab } from './closeTab'
 export { emptyEditorState } from './persistence'
-export {
-  GLOBAL_SCOPE,
-  scopeOf,
-  sessionOfScope,
-  isTabOpenedAs,
-  tabIdInScope,
-  workspaceScope,
-} from './scope'
+export { GLOBAL_SCOPE, scopeOf, projectOfScope, isTabOpenedAs, tabIdInScope } from './scope'
 export {
   groupViewModel,
   scopedViewRoot,
@@ -41,6 +29,3 @@ export {
 export { scopeKindOf } from './capabilities'
 export { roleForKind } from './placement'
 export { BASE_DIMS, scaleDims, minWidthOf, minHeightOf, type GridDims } from './dims'
-export { workItemToMessageBindings } from './tabMessageBinding'
-
-export { useActiveTabRefs } from './useActiveTabRef'

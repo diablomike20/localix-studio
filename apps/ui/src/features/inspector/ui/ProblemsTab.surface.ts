@@ -6,7 +6,6 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/problems',
   title: 'Problems',
   description: 'Open workspace diagnostics',
-  agent: { description: 'Open workspace diagnostics' },
   keywords: ['errors', 'warnings', 'lsp', 'diagnostics'],
   group: 'Application',
   Icon: CircleAlert,

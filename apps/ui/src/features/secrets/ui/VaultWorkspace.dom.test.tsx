@@ -43,10 +43,10 @@ describe('Vault workspace presentation', () => {
     const items = [
       item({}),
       item({
-        id: 'provider-1',
-        key: 'OPENAI_API_KEY',
-        label: 'OpenAI',
-        source: 'provider',
+        id: 'mini-app-1',
+        key: 'DATABASE_PASSWORD',
+        label: 'Database password',
+        source: 'mini-app',
         reference: null,
       }),
     ]
@@ -55,10 +55,10 @@ describe('Vault workspace presentation', () => {
       key === 'PERSONAL_TOKEN'
         ? [
             {
-              consumerType: 'plugin',
-              consumerId: 'linear',
+              consumerType: 'mini-app',
+              consumerId: 'api',
               field: 'token',
-              label: 'Linear',
+              label: 'API Client',
             },
           ]
         : [],
@@ -69,8 +69,8 @@ describe('Vault workspace presentation', () => {
         itemId: 'secret-1',
         key: 'PERSONAL_TOKEN',
         label: 'Personal token',
-        actorType: 'plugin',
-        actorId: 'linear',
+        actorType: 'mini-app',
+        actorId: 'api',
         operation: 'resolve',
         result: 'success',
         createdAt: 1,
@@ -85,7 +85,7 @@ describe('Vault workspace presentation', () => {
     })
 
     expect(container.textContent).toContain('2Items')
-    expect(container.textContent).toContain('1Provider & plugin')
+    expect(container.textContent).toContain('1From mini apps and Localix')
     expect(container.querySelector('[data-slot="workbench-toolbar"]')?.tagName).toBe('HEADER')
     expect(
       container
@@ -94,7 +94,7 @@ describe('Vault workspace presentation', () => {
     ).toBe('Vault actions')
     const summary = container.querySelector<HTMLElement>('[data-slot="workbench-statusbar"]')
     expect(summary?.getAttribute('aria-label')).toBe('Vault summary')
-    expect(summary?.querySelectorAll('[data-slot="workbench-status-item"]')).toHaveLength(4)
+    expect(summary?.querySelectorAll('[data-slot="workbench-status-item"]')).toHaveLength(3)
     expect(container.textContent).toContain('Personal token')
     expect(container.textContent).toContain('Generic secret·Personal·PERSONAL_TOKEN·v1')
 
@@ -103,7 +103,7 @@ describe('Vault workspace presentation', () => {
       await settle()
     })
     expect(container.textContent).toContain('Consumer map')
-    expect(container.textContent).toContain('Linear')
+    expect(container.textContent).toContain('API Client')
 
     await act(async () => {
       findButton(container, 'Activity')?.click()

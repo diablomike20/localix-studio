@@ -37,9 +37,7 @@ export interface UseGlobalSearchOptions {
   initialScope?: string
   /** Hits per group in the aggregate view (palette passes 5). */
   groupLimit?: number
-  /** Active session — scopes the file provider's cwd. */
-  sessionId?: string | null
-  /** Active project — optional scoping. */
+  /** The project searched by default; another or every project can be picked. */
   projectId?: string | null
   /** Debounce for the server fetch (ms). */
   debounceMs?: number
@@ -91,7 +89,6 @@ export function useGlobalSearch(opts: UseGlobalSearchOptions = {}): GlobalSearch
   const workItemVisible = useWorkItemVisible()
   const groupLimit = opts.groupLimit ?? DEFAULT_GROUP_LIMIT
   const debounceMs = opts.debounceMs ?? DEFAULT_DEBOUNCE
-  const sessionId = opts.sessionId ?? null
   const currentProjectId = opts.projectId ?? null
 
   const [queryText, setQueryText] = useState(opts.initialQuery ?? '')
@@ -178,7 +175,6 @@ export function useGlobalSearch(opts: UseGlobalSearchOptions = {}): GlobalSearch
           text,
           domains: scopeToDomains(scopeId),
           limit: scopedMode ? SCOPED_PAGE : groupLimit,
-          sessionId,
           projectId,
           ...(everywhere ? { allProjects: true } : {}),
         },
@@ -217,7 +213,6 @@ export function useGlobalSearch(opts: UseGlobalSearchOptions = {}): GlobalSearch
     scopedMode,
     clientOnly,
     groupLimit,
-    sessionId,
     projectId,
     everywhere,
     coordinator,
@@ -236,7 +231,6 @@ export function useGlobalSearch(opts: UseGlobalSearchOptions = {}): GlobalSearch
           domains: scopeToDomains(scopeId),
           limit: SCOPED_PAGE,
           cursor: nextCursor,
-          sessionId,
           projectId,
           ...(everywhere ? { allProjects: true } : {}),
         },
@@ -274,7 +268,6 @@ export function useGlobalSearch(opts: UseGlobalSearchOptions = {}): GlobalSearch
     nextCursor,
     debounced,
     scopeId,
-    sessionId,
     projectId,
     everywhere,
     coordinator,

@@ -233,11 +233,6 @@ if (typeof window !== 'undefined') {
   import.meta.hot?.dispose(() => window.removeEventListener('storage', onStoredTheme))
 }
 
-/** The appearance outside React (`/theme`). */
-export function currentThemeSelection(): ThemeSnapshot {
-  return snapshot
-}
-
 /** Change the theme mode (optionally with a circular reveal from `origin`). */
 export function setThemeMode(mode: ThemeMode, origin?: ThemeChangeOrigin) {
   const apply = () => commit(mode, applyThemeModeToDom(mode))

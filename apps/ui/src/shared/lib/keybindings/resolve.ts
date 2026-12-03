@@ -48,9 +48,8 @@ export function resolveBindings(
 
 /**
  * Configurable commands in the same category whose resolved chords collide.
- * Cross-category duplicates (e.g. ⌘↵ for both message-edit and commit) are
- * legitimate — they fire in different contexts — so only same-category clashes
- * are reported. Returns a set of conflicting command ids.
+ * Cross-category duplicates are legitimate — they fire in different contexts —
+ * so only same-category clashes are reported. Returns a set of conflicting command ids.
  */
 export function findConflicts(resolved: ResolvedBindings): Set<string> {
   const conflicts = new Set<string>()

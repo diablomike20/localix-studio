@@ -9,7 +9,7 @@ import { PreviewCommentSubject } from './PreviewCommentSubject'
 import { usePreviewFeedbackCapture } from './usePreviewFeedbackCapture'
 import { buildPreviewCommentsMessage } from '@localixai/visual-feedback/host'
 import type { VfCapture, VfMark, VfRect } from '@localixai/visual-feedback/protocol'
-import type { MessageAttachment } from '@/shared/api/contracts'
+import type { MessageAttachment } from '@/shared/lib/attachment'
 import { previewPickMode, quickAddText } from '../model/previewSelection'
 import type { VisualFeedbackBridge } from './useVisualFeedback'
 
@@ -17,7 +17,7 @@ export interface VisualFeedbackLayerProps {
   /** False while the keep-alive preview body is mounted but not visible. */
   active?: boolean
   bridge: VisualFeedbackBridge
-  sessionId: string | null
+  projectId: string | null
   url: string
   servedFile?: string
 }
@@ -37,22 +37,22 @@ const locatorOf = (comment: Comment) => comment.anchor.locator as PreviewLocator
  * comment's life on the page.
  *
  * A comment's whole life happens where it was made. Picking an element opens a card; submitting
- * stages it as one chip in the composer and tints the element. Pointing at a tinted element names
- * the comment (`#2 “make it primary”`), and clicking it reopens the card to edit or delete it.
- * Removing the chip withdraws the comment and its tint; sending delivers it and clears both.
+ * puts the note and its picture in the chat's input and tints the element. Pointing at a tinted
+ * element names the comment (`#2 “make it primary”`), and clicking it reopens the card to edit or
+ * delete it. The chat owns what was handed to it: deleting the comment removes only the tint.
  * The page stays quiet in between: a tint per comment, no pins competing with the layout.
  */
 export function VisualFeedbackLayer({
   active = true,
   bridge,
-  sessionId,
+  projectId,
   url,
   servedFile,
 }: VisualFeedbackLayerProps) {
   // Scope comments to THIS preview (by origin), not just the session — otherwise two
   // open preview tabs in one session would share a comment list and submit together
   // under whichever header is active.
-  const review = useReviewComments(previewCommentScope(sessionId, url), sessionId)
+  const review = useReviewComments(previewCommentScope(projectId, url))
 
   const [bodySize, setBodySize] = useState({ w: 0, h: 0 })
   const rootRef = useRef<HTMLDivElement>(null)
@@ -95,11 +95,10 @@ export function VisualFeedbackLayer({
   )
 
   // One pick becomes one review comment: stored as the anchor this surface knows how to
-  // reveal, staged as one atomic context binding whose screenshot is nested evidence — so the
-  // composer budgets, shows and removes the note and its picture together.
+  // reveal, and handed to the chat's input as its note followed by its screenshot.
   const attach = useCallback(
     (capture: VfCapture, note: string, assets: MessageAttachment[]) => {
-      if (!sessionId) return
+      if (!projectId) return
       const body = note.trim() || quickAddText(capture) || 'Look at this element.'
       review.add({
         label: `Preview: ${capture.summary}`,
@@ -121,7 +120,7 @@ export function VisualFeedbackLayer({
       draft.reset()
       bridge.clearPending()
     },
-    [bridge, contentFor, draft, review, servedFile, sessionId, url],
+    [bridge, contentFor, draft, review, servedFile, projectId, url],
   )
 
   // An edited comment refreshes its chip in place: same token, new note and evidence.
@@ -168,11 +167,11 @@ export function VisualFeedbackLayer({
   // rather than opening a card to retype what was just highlighted.
   useEffect(() => {
     const p = bridge.pending
-    if (!p || !sessionId || previewPickMode(p.capture) !== 'quick-add') return
+    if (!p || !projectId || previewPickMode(p.capture) !== 'quick-add') return
     if (attachedCaptures.current.has(p.capture)) return
     attachedCaptures.current.add(p.capture)
     attach(p.capture, '', [])
-  }, [bridge.pending, sessionId, attach])
+  }, [bridge.pending, projectId, attach])
 
   // A comment withdrawn elsewhere (its chip removed, the message sent) closes its open card.
   useEffect(() => {

@@ -45,7 +45,7 @@ export interface DiscoveredMiniApp {
   /** Its sandboxed views and prompt sections, validated by the host. */
   views: MiniAppHostFields['views']
   promptSections: MiniAppHostFields['promptSections']
-  /** Its commands, `/<app>:<name>`, with their prompts and argument pickers. */
+  /** Its commands, each a description and the prompt it runs. */
   commands: MiniAppCommand[]
 }
 
@@ -84,9 +84,6 @@ export async function loadMiniApp(
   const host = miniAppHostFieldsSchema.safeParse({
     views: manifest.views,
     promptSections: manifest.promptSections,
-    commandArgs: Object.fromEntries(
-      Object.entries(manifest.commands ?? {}).map(([name, command]) => [name, command.args ?? []]),
-    ),
   })
   if (!host.success)
     return {
@@ -100,10 +97,6 @@ export async function loadMiniApp(
       name,
       description: command.description,
       prompt: command.prompt,
-      args: host.data.commandArgs[name] ?? [],
-      ...(command.argumentHint ? { argumentHint: command.argumentHint } : {}),
-      ...(command.featured ? { featured: true } : {}),
-      ...(command.activateTools ? { activateTools: command.activateTools } : {}),
     }),
   )
   const named = {

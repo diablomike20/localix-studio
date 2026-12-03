@@ -8,7 +8,7 @@
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 
-use crate::native_browser_capture::{capture, BrowserImage, Capture};
+use crate::native_browser_capture::{capture, BrowserImage};
 use serde::{Deserialize, Serialize};
 use tauri::menu::{ContextMenu, Menu, MenuItem, PredefinedMenuItem};
 use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
@@ -514,8 +514,7 @@ fn app_zoom(app: &AppHandle) -> f64 {
 /// The app view runs under page zoom, which makes one CSS pixel `zoom` points. The page reports
 /// `getBoundingClientRect`, so at 125% zoom a pane measured 400 CSS px wide is 500 points on
 /// screen — and framing the native page with the raw numbers left it smaller than its pane and
-/// shifted toward the window's corner. The snapshot of a workbench region already scaled by the
-/// zoom; framing a page now goes through the same conversion, so the two cannot disagree.
+/// shifted toward the window's corner.
 fn css_to_logical(x: f64, y: f64, width: f64, height: f64, zoom: f64) -> (f64, f64, f64, f64) {
     let zoom = if zoom.is_finite() && zoom > 0.0 {
         zoom
@@ -753,73 +752,12 @@ pub(crate) async fn browser_release(
     .await
 }
 
-/// A WebKit snapshot of a full or regional page. Large pages render offscreen first, so this is
-/// the longest browser wait; it stays under the agent tool's own deadline.
-const SNAPSHOT_TIMEOUT: Duration = Duration::from_secs(12);
 /// The overlay placeholder is taken without waiting for a screen update and must not stall the
 /// overlay that asked for it.
 const PLACEHOLDER_TIMEOUT: Duration = Duration::from_secs(2);
 /// Reading back/forward/loading flags is a synchronous WebKit property read on the main thread.
 #[cfg(target_os = "macos")]
 const NAVIGATION_STATE_TIMEOUT: Duration = Duration::from_secs(2);
-/// A bounded DOM observation or action from `browser_eval`.
-const EVAL_TIMEOUT: Duration = Duration::from_secs(10);
-/// The largest script `browser_eval` and `browser_inject` accept, in bytes.
-const MAX_SCRIPT_BYTES: usize = 128_000;
-
-fn check_script(script: &str) -> Result<(), String> {
-    if script.len() > MAX_SCRIPT_BYTES {
-        return Err("Browser script is too large".into());
-    }
-    Ok(())
-}
-
-/// Capture a rectangle of the calling main view — a plugin panel the agent asked to see.
-#[tauri::command]
-pub(crate) async fn workbench_snapshot(
-    app: AppHandle,
-    caller: Webview,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-) -> Result<BrowserImage, String> {
-    require_main(&caller)?;
-    if !(width.is_finite() && height.is_finite() && width >= 1.0 && height >= 1.0) {
-        return Err("The region to capture is empty".into());
-    }
-    // The page measures in CSS pixels and the snapshot rectangle is in points (`css_to_logical`).
-    let (x, y, width, height) = css_to_logical(x, y, width, height, app_zoom(&app));
-    capture(
-        caller,
-        Capture::Region {
-            x,
-            y,
-            width,
-            height,
-        },
-        SNAPSHOT_TIMEOUT,
-    )
-    .await
-}
-
-/// Capture compositor pixels from the native page, not a DOM-to-SVG rerender.
-/// The latter can succeed with an all-black image on external sites.
-#[tauri::command]
-pub(crate) async fn browser_snapshot(
-    app: AppHandle,
-    caller: Webview,
-    tab_id: String,
-) -> Result<BrowserImage, String> {
-    require_main(&caller)?;
-    capture(
-        page(&app, &caller, &tab_id)?,
-        Capture::Exact,
-        SNAPSHOT_TIMEOUT,
-    )
-    .await
-}
-
 /// The picture the UI paints in the page's place while an app overlay is on screen.
 #[tauri::command]
 pub(crate) async fn browser_placeholder(
@@ -828,108 +766,7 @@ pub(crate) async fn browser_placeholder(
     tab_id: String,
 ) -> Result<BrowserImage, String> {
     require_main(&caller)?;
-    capture(
-        page(&app, &caller, &tab_id)?,
-        Capture::Placeholder,
-        PLACEHOLDER_TIMEOUT,
-    )
-    .await
-}
-
-/// A result-bearing bridge for a bounded DOM observation or action. The caller
-/// supplies the script; the website has no access to this command or its result.
-#[tauri::command]
-pub(crate) async fn browser_eval(
-    app: AppHandle,
-    caller: Webview,
-    tab_id: String,
-    script: String,
-) -> Result<String, String> {
-    require_main(&caller)?;
-    check_script(&script)?;
-    let view = page(&app, &caller, &tab_id)?;
-
-    #[cfg(target_os = "macos")]
-    {
-        use objc2::{runtime::AnyObject, AnyThread};
-        use objc2_foundation::{
-            NSError, NSJSONSerialization, NSJSONWritingOptions, NSString, NSUTF8StringEncoding,
-        };
-        use objc2_web_kit::WKWebView;
-
-        let (tx, rx) = mpsc::channel::<Result<String, String>>();
-        view.with_webview(move |platform| {
-            // Wry discards NSError and returns an empty string when evaluation
-            // fails. Keep the platform WebView and its capability boundary, but
-            // expose the actual WebKit error to the trusted main UI.
-            let webview: &WKWebView = unsafe { &*platform.inner().cast() };
-            let callback =
-                block2::RcBlock::new(move |value: *mut AnyObject, error: *mut NSError| {
-                    let result = if !error.is_null() {
-                        let error = unsafe { &*error };
-                        Err(format!(
-                            "{} (domain: {}, code: {}, details: {:?})",
-                            error.localizedDescription(),
-                            error.domain(),
-                            error.code(),
-                            error.userInfo().description(),
-                        ))
-                    } else if value.is_null() {
-                        Ok(String::new())
-                    } else {
-                        unsafe {
-                            NSJSONSerialization::dataWithJSONObject_options_error(
-                                &*value,
-                                NSJSONWritingOptions::FragmentsAllowed,
-                            )
-                        }
-                        .map_err(|error| error.localizedDescription().to_string())
-                        .and_then(|data| {
-                            NSString::initWithData_encoding(
-                                NSString::alloc(),
-                                &data,
-                                NSUTF8StringEncoding,
-                            )
-                            .map(|value| value.to_string())
-                            .ok_or_else(|| "WebKit returned non-UTF8 JavaScript data".to_string())
-                        })
-                    };
-                    let _ = tx.send(result);
-                });
-            unsafe {
-                webview.evaluateJavaScript_completionHandler(
-                    &NSString::from_str(&script),
-                    Some(&callback),
-                );
-            }
-        })
-        .map_err(|error| error.to_string())?;
-        crate::round_trip::await_reply(rx, EVAL_TIMEOUT, "Browser page did not answer").await?
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        let (tx, rx) = mpsc::channel();
-        view.eval_with_callback(script, move |result| {
-            let _ = tx.send(result);
-        })
-        .map_err(|error| error.to_string())?;
-        crate::round_trip::await_reply(rx, EVAL_TIMEOUT, "Browser page did not answer").await
-    }
-}
-
-#[tauri::command]
-pub(crate) fn browser_inject(
-    app: AppHandle,
-    caller: Webview,
-    tab_id: String,
-    script: String,
-) -> Result<(), String> {
-    require_main(&caller)?;
-    check_script(&script)?;
-    page(&app, &caller, &tab_id)?
-        .eval(script)
-        .map_err(|error| error.to_string())
+    capture(page(&app, &caller, &tab_id)?, PLACEHOLDER_TIMEOUT).await
 }
 
 #[cfg(test)]

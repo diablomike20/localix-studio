@@ -12,7 +12,7 @@ export interface ProblemCounts {
 
 /**
  * Total error + warning counts across every open file's diagnostics (the map the
- * Problems panel renders — `session.lspDiagnostics` keyed by absolute path).
+ * Problems panel renders — a project's diagnostics keyed by absolute path).
  * Drives the Problems tab count badge; info/hints are excluded (they don't warrant
  * an attention badge; the badge shows errors plus warnings).
  */

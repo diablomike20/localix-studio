@@ -8,8 +8,8 @@ import {
   type NavLocation,
 } from './navHistory'
 
-const loc = (path: string, line?: number, sessionId = 'S-A'): NavLocation => ({
-  sessionId,
+const loc = (path: string, line?: number, projectId = 'S-A'): NavLocation => ({
+  projectId,
   path,
   line,
 })

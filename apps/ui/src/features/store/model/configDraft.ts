@@ -5,18 +5,12 @@ import type { ConfigField, ConfigValue, ListingConfig } from '@localixai/store'
  * is text, a switch's state or a list's lines; a number is text until it is saved, so a half-typed
  * "1." is not an error. A secret's draft is empty until the person replaces it.
  */
-export type DraftValue = string | boolean | string[] | Record<string, string>
+export type DraftValue = string | boolean | string[]
 export type ConfigDraft = Record<string, DraftValue>
 
 /** The empty draft of a field: what a field with nothing stored starts as. */
 const blank = (field: ConfigField): DraftValue =>
-  field.type === 'boolean'
-    ? false
-    : field.type === 'list' || field.type === 'multichoice'
-      ? []
-      : field.type === 'map'
-        ? {}
-        : ''
+  field.type === 'boolean' ? false : field.type === 'list' ? [] : ''
 
 function draftOf(field: ConfigField, saved: ConfigValue | null | undefined): DraftValue {
   if (field.secret || saved === null || saved === undefined) return blank(field)

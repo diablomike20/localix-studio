@@ -445,8 +445,8 @@ describe('useFileEditor save ownership', () => {
   // external write. The open editor declares it itself, and releases the declaration with the tab.
   test('an open editor watches its session so external writes reach it', async () => {
     const released: string[] = []
-    const watch = spyOn(eventSocket, 'watchSession').mockImplementation((sessionId) => {
-      return () => released.push(sessionId)
+    const watch = spyOn(eventSocket, 'watchProject').mockImplementation((projectId) => {
+      return () => released.push(projectId)
     })
     const backend = mockEditorBackend()
     const editor = await mountEditor(false)
@@ -525,7 +525,7 @@ describe('useFileEditor save ownership', () => {
     const backend = mockEditorBackend()
     const editor = await mountEditor()
     const resolution = {
-      sessionId: 'session-a',
+      projectId: 'session-a',
       editPath: '/workspace/shared.ts',
       expectedBuffer: 'base',
       content: 'resolved',
@@ -534,7 +534,7 @@ describe('useFileEditor save ownership', () => {
     try {
       await editor.act(async () => {
         editor.current.setBuffer('later typing')
-        publishConflictResolved({ ...resolution, sessionId: 'another-session' })
+        publishConflictResolved({ ...resolution, projectId: 'another-session' })
         publishConflictResolved({ ...resolution, editPath: '/workspace/other.ts' })
       })
       expect(editor.current.conflict).toBeNull()
@@ -567,11 +567,11 @@ describe('useFileEditor save ownership', () => {
     const cancel = spyOn(reloadGuard, 'cancel')
     const editor = await mountEditor()
     try {
-      publishFsChange({ sessionId: 'another-session', paths: ['/workspace'] })
-      publishFsChange({ sessionId: 'session-a', paths: ['/elsewhere'] })
+      publishFsChange({ projectId: 'another-session', paths: ['/workspace'] })
+      publishFsChange({ projectId: 'session-a', paths: ['/elsewhere'] })
       publishFilesReloaded(['/workspace/other.ts'])
       expect(scheduled).toEqual([])
-      publishFsChange({ sessionId: 'session-a', paths: ['/workspace'] })
+      publishFsChange({ projectId: 'session-a', paths: ['/workspace'] })
       publishFilesReloaded(['/workspace/shared.ts'])
       const owner = fileEditorOwnerKey('session-a', '/workspace/shared.ts')
       expect(scheduled.map(({ key }) => key)).toEqual([owner, owner])
@@ -592,7 +592,7 @@ describe('useFileEditor save ownership', () => {
       })
       await editor.setVisible(false)
       expect(cancel).toHaveBeenCalledWith(owner)
-      publishFsChange({ sessionId: 'session-a', paths: ['/workspace'] })
+      publishFsChange({ projectId: 'session-a', paths: ['/workspace'] })
       publishFilesReloaded(['/workspace/shared.ts'])
       expect(scheduled).toHaveLength(2)
     } finally {
@@ -662,7 +662,7 @@ describe('useFileEditor save ownership', () => {
       await editor.act(async () => {
         editor.current.setBuffer('overwrite snapshot')
         publishConflictResolved({
-          sessionId: 'session-a',
+          projectId: 'session-a',
           editPath: '/workspace/shared.ts',
           expectedBuffer: 'base',
           content: 'external snapshot',
@@ -713,7 +713,7 @@ describe('useFileEditor save ownership', () => {
       await editor.act(async () => {
         editor.current.setBuffer('my edits')
         publishConflictResolved({
-          sessionId: 'session-a',
+          projectId: 'session-a',
           editPath: '/workspace/shared.ts',
           expectedBuffer: 'base',
           content: 'disk snapshot',
@@ -723,11 +723,11 @@ describe('useFileEditor save ownership', () => {
       editor.current.compareWithDisk()
       expect(compare).toHaveBeenCalledWith(
         expect.objectContaining({
-          sessionId: 'session-a',
+          projectId: 'session-a',
           path: 'conflict:///workspace/shared.ts',
           languagePath: '/workspace/shared.ts',
           conflict: {
-            sessionId: 'session-a',
+            projectId: 'session-a',
             editPath: '/workspace/shared.ts',
             edits: 'my edits',
             diskContent: 'disk snapshot',
@@ -768,7 +768,7 @@ describe('useFileEditor save ownership', () => {
       await editor.act(async () => {
         editor.current.setBuffer('mine  ')
         publishConflictResolved({
-          sessionId: 'session-a',
+          projectId: 'session-a',
           editPath: '/workspace/shared.ts',
           expectedBuffer: 'base',
           content: 'disk',
@@ -903,7 +903,7 @@ describe('useFileEditor save ownership', () => {
       await editor.act(async () => {
         editor.current.setBuffer('mine  ')
         publishConflictResolved({
-          sessionId: 'session-a',
+          projectId: 'session-a',
           editPath: '/workspace/shared.ts',
           expectedBuffer: 'base',
           content: 'disk',

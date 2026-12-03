@@ -3,14 +3,10 @@ import {
   GitCompare,
   Globe,
   Puzzle,
-  BarChart3,
   TriangleAlert,
   Settings,
   SquareTerminal,
-  ScrollText,
   MessageSquare,
-  File,
-  History,
   Search,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -25,17 +21,13 @@ import { cn } from '@localixai/mini-app-sdk/ui/classes'
  *  file only exports a component (React Fast Refresh stays enabled there). */
 const KIND_ICONS: Record<CoreWorkItemKind, typeof FileText> = {
   chat: MessageSquare,
-  transcript: ScrollText,
   file: FileText,
   diff: GitCompare,
   preview: Globe,
   'mini-app-view': Puzzle,
-  'live-file-change': File,
-  stats: BarChart3,
   problems: TriangleAlert,
   settings: Settings,
   terminal: SquareTerminal,
-  'message-replay': History,
   'global-search': Search,
 }
 

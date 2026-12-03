@@ -11,9 +11,7 @@ export function eventNeedsAction(
     (entry.actions?.some(
       (action) =>
         notificationCommandAvailable(action, commandRevision) &&
-        (action.kind === 'callback' ||
-          action.kind === 'invoke' ||
-          (action.kind === 'navigate' && action.target?.focus === 'interaction')),
+        (action.kind === 'callback' || action.kind === 'invoke'),
     ) ??
       false)
   )

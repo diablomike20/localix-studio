@@ -1,5 +1,4 @@
 import { ApiError } from '../internal'
-import { dropSessionFrames } from './session-frames'
 import { conn } from './state'
 
 /**
@@ -62,12 +61,9 @@ function disconnectIfUnused(): void {
     clearTimeout(conn.reconnectTimer)
     conn.reconnectTimer = null
   }
-  // Keep `everOpened` across an idle teardown. A later subscriber is resuming a
-  // tab that already held session state, even though it needs a fresh socket.
-  // Treating that open as the first one skips every reconnect reconciliation;
-  // if the global replay ring evicted part of the gap, the retained store would
-  // then stay stale until the user explicitly reopened the session.
-  dropSessionFrames()
+  // Keep `everOpened` across an idle teardown: a later subscriber resumes a tab that already
+  // holds state, and treating its fresh socket as the first open would skip the reconnect
+  // reconciliation that re-reads what changed while it was closed.
   const ws = conn.socket
   conn.socket = null
   ws?.close()

@@ -71,7 +71,7 @@ test('an element pick opens the note card and attaches only when it is submitted
     },
   })
   const inserts: ComposerInsert[] = []
-  const off = composerBus.subscribe((insert) => {
+  const off = composerBus.attach((insert) => {
     inserts.push(insert)
     return true
   })
@@ -80,7 +80,7 @@ test('an element pick opens the note card and attaches only when it is submitted
       root.render(
         <VisualFeedbackLayer
           bridge={bridge}
-          sessionId="preview-binding-test"
+          projectId="preview-binding-test"
           url="http://localhost:5173"
         />,
       ),
@@ -99,13 +99,11 @@ test('an element pick opens the note card and attaches only when it is submitted
       form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
 
-    // An empty note is allowed: the screenshot rides as the binding's nested evidence.
+    // An empty note is allowed: the screenshot rides in the same insert as the element's text.
     expect(inserts).toHaveLength(1)
-    expect(inserts[0]?.text).toBeUndefined()
-    expect(inserts[0]?.sessionId).toBe('preview-binding-test')
-    const binding = inserts[0]?.bindings?.[0]
-    expect(binding?.kind).toBe('context')
-    expect(binding?.kind === 'context' ? binding.assets?.[0]?.kind : undefined).toBe('image')
+    const parts = inserts[0]?.parts ?? []
+    expect(parts[0]?.kind).toBe('text')
+    expect(parts.some((part) => part.kind === 'image')).toBe(true)
     expect(cleared).toBe(1)
   } finally {
     off()
@@ -123,7 +121,7 @@ test('a text quick-add attaches on the spot — the words already are the commen
   const root = createRoot(host)
   const quickAdd = { ...capture, kind: 'text' as const, selector: '' }
   const inserts: ComposerInsert[] = []
-  const off = composerBus.subscribe((insert) => {
+  const off = composerBus.attach((insert) => {
     inserts.push(insert)
     return true
   })
@@ -132,7 +130,7 @@ test('a text quick-add attaches on the spot — the words already are the commen
       root.render(
         <VisualFeedbackLayer
           bridge={makeBridge({ pending: { capture: quickAdd, rect: quickAdd.rect } })}
-          sessionId="preview-quick-add"
+          projectId="preview-quick-add"
           url="http://localhost:5173"
         />,
       ),
@@ -151,7 +149,7 @@ test('a text quick-add attaches on the spot — the words already are the commen
 })
 
 /** Mount the layer with a bridge, collecting what reaches the composer. */
-async function mountLayer(bridge: VisualFeedbackBridge, sessionId: string) {
+async function mountLayer(bridge: VisualFeedbackBridge, projectId: string) {
   const { act } = await import('react')
   const { createRoot } = await import('react-dom/client')
   const { VisualFeedbackLayer } = await import('./VisualFeedbackLayer')
@@ -159,14 +157,14 @@ async function mountLayer(bridge: VisualFeedbackBridge, sessionId: string) {
   document.body.append(host)
   const root = createRoot(host)
   const inserts: ComposerInsert[] = []
-  const off = composerBus.subscribe((insert) => {
+  const off = composerBus.attach((insert) => {
     inserts.push(insert)
     return true
   })
   const render = (next: VisualFeedbackBridge) =>
     act(async () =>
       root.render(
-        <VisualFeedbackLayer bridge={next} sessionId={sessionId} url="http://localhost:5173" />,
+        <VisualFeedbackLayer bridge={next} projectId={projectId} url="http://localhost:5173" />,
       ),
     )
   await render(bridge)
@@ -203,11 +201,11 @@ async function mountLayer(bridge: VisualFeedbackBridge, sessionId: string) {
   }
 }
 
-const scope = (sessionId: string) => `preview:${sessionId}:http://localhost:5173`
+const scope = (projectId: string) => `preview:${projectId}:http://localhost:5173`
 
-function seedComment(sessionId: string, body: string): string {
+function seedComment(projectId: string, body: string): string {
   return useComments.getState().add(
-    scope(sessionId),
+    scope(projectId),
     {
       kind: 'element',
       targetId: '#title',
@@ -218,7 +216,7 @@ function seedComment(sessionId: string, body: string): string {
   )
 }
 
-test('a commented element reopens its comment, and saving refreshes the same chip', async () => {
+test('a commented element reopens its comment, and saving hands the new note to the composer', async () => {
   const id = seedComment('preview-edit', 'Too small')
   let closed = 0
   const view = await mountLayer(
@@ -237,21 +235,16 @@ test('a commented element reopens its comment, and saving refreshes the same chi
     await view.type('Make it 32px')
     await view.submit()
     expect(useComments.getState().comments[0]?.body).toBe('Make it 32px')
-    const token = view.inserts[0]?.bindings?.[0]
-    expect(token?.kind === 'context' ? token.target.token : undefined).toBe(`@snippet:${id}`)
+    const first = view.inserts[0]?.parts[0]
+    expect(first?.kind === 'text' ? first.text : '').toContain('Make it 32px')
     expect(closed).toBe(1)
   } finally {
     await view.cleanup()
   }
 })
 
-test('deleting a reopened comment withdraws it and its chip', async () => {
+test('deleting a reopened comment removes the surface marker and leaves the composer draft alone', async () => {
   const id = seedComment('preview-delete', 'Wrong colour')
-  const retracted: string[] = []
-  const offRetract = composerBus.subscribeRetract((retract) => {
-    retracted.push(...retract.tokens)
-    return true
-  })
   const view = await mountLayer(
     makeBridge({ pending: null, openedMark: { id, rect: capture.rect } }),
     'preview-delete',
@@ -260,9 +253,8 @@ test('deleting a reopened comment withdraws it and its chip', async () => {
     const remove = view.host.querySelector<HTMLButtonElement>('[aria-label="Delete comment"]')
     await view.act(async () => remove?.click())
     expect(useComments.getState().comments).toHaveLength(0)
-    expect(retracted).toEqual([`@snippet:${id}`])
+    expect(view.inserts).toHaveLength(0)
   } finally {
-    offRetract()
     await view.cleanup()
   }
 })

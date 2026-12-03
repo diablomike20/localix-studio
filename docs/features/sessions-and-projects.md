@@ -1,342 +1,70 @@
-# Organize work with projects and sessions
+# Work in projects and chat with your agent
 
-Projects bind sessions to a working directory and project settings. Every session belongs to one — a
-session you start without picking a project lands in **Default**, whose sessions each work in their
-own directory under `~/.localix/workspace`. Use projects to separate codebases, preserve
-conversation history, and return to the exact scope you were using.
+A project is a folder you work in. Everything in the workbench belongs to one: its tabs, files,
+terminals, language servers, previews, notifications and the data of its mini apps. The chat is the
+shared Localix Code chat, and it talks to your own agent (Claude Code, Codex, or any agent that
+speaks the Agent Client Protocol) through the daemon `localixd`. Localix keeps no agent of its own.
 
-**Navigation boundary:** the URL selects the current project, section, and session; changing scope
-restores that scope's remembered location.
+**Navigation boundary:** the address names the project, `/project/<id>` and the section after it.
+Each project keeps its own tabs.
 
 ## What you can do
 
-| Task                         | Mechanism                                                                              | Boundary                                                                                              |
-| ---------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Group work by repository     | Create a project backed by one working directory.                                      | Deleting a project HIDES it. Its sessions and settings stay; re-opening the directory brings it back. |
-| Start work with no project   | Just start a chat — it lands in **Default**, which gives it its own scratch directory. | That directory is deleted with the chat; open a real project to keep files somewhere you own.         |
-| Resume work                  | Switch by project, session tree, title search, or message search.                      | Message search starts at two characters and returns one result row per session.                       |
-| Explore another response     | Regenerate or edit a message to create a sibling conversation branch.                  | Only one branch is active in the transcript at a time.                                                |
-| Recover an unfinished reply  | Press **Retry** on the notice the transcript leaves in its place.                      | Offered only where re-running makes sense; the unfinished attempt is kept as a branch.                |
-| Split work into another chat | Run `/fork` to copy the active message path into a linked child session.               | This is a conversation operation, not a Git branch operation.                                         |
-| Retire or preserve a chat    | Archive, export, or permanently delete a session.                                      | Each action has a different retention boundary; see Limits.                                           |
-
-## How it works
-
-### Terms
-
-| Term            | Meaning                                                                              |
-| --------------- | ------------------------------------------------------------------------------------ |
-| Project         | A named scope bound to a working directory and optional project settings.            |
-| Default project | The scope of a chat you never filed; its sessions get their own scratch directories. |
-| Root session    | The top-level chat in a session hierarchy.                                           |
-| Child session   | A linked chat created by an agent's `fork` tool or by `/fork`.                       |
-| Message branch  | An alternate continuation inside one session transcript.                             |
-| Session fork    | A new linked child session seeded from the active message path.                      |
-
-### Scope and working directory
-
-| Session state   | Base working directory                      | Boundary                                                        |
-| --------------- | ------------------------------------------- | --------------------------------------------------------------- |
-| Project session | The project's configured working directory. | Sessions of one project share it; project settings apply there. |
-| Default session | `~/.localix/workspace/<root-session-id>`.   | Created on demand, and deleted when that chat is deleted.       |
-
-A project answers which SETTINGS apply and where things are installed; permission rules belong to
-the agent, not the project. The working directory is a third question, which is why the sessions of
-the **Default** project share one project and not one folder. Projects receive canonical IDs such as
-`PRJ-1`; sessions receive canonical IDs such as `LOCALIX-1`. Parent links define the session tree,
-and the root session anchors a hierarchy's directory: an explicitly spawned child and a fork work
-beside the chat that spawned them. A chat's board in a task-board mini app is mini app data of that
-chat: its cards create no child session, and deleting the chat deletes the board.
-
-The breadcrumb renders the active scope, root session, and descendant path. The session switcher
-opens with `Cmd/Ctrl+K`; the project switcher opens with `Cmd/Ctrl+Alt+P`.
-
-Long paths scroll horizontally, keeping every ancestor reachable. Navigating to another session
-reveals the end of its path automatically. Trackpad gestures and a mouse wheel both scroll the
-trail.
-
-### When the project folder is gone
-
-A project is its folder. Rename, move or delete the folder (or unplug its disk, or take away
-Localix's access to it) and the project is removed with its chats, the same way **Remove project**
-in **Settings → Projects** removes it. Localix does not look for where the folder went, and a
-project's folder never changes.
-
-Localix notices the next time it reads the project list (at every start, and whenever a project
-changes) or the next time anything asks for one of the project's chats: opening it, sending a
-message, a file in the Files pane, a terminal, or a turn from the queue, a trigger or a loop. That
-request is refused before anything is saved or run, with `404` `session_not_found` and the words
-"The project folder is gone, so the project and its chats were removed", and an open chat closes.
-The monitors and loops of its chats stop.
-
-Removing a project hides it; nothing is erased. Open the same folder again (**File → Open Folder…**)
-and the project comes back with its chats.
-
-### Who said it, and when
-
-Every reply is headed by its author: a generated monogram tile, the agent's name in that agent's own
-colour, and the wall-clock time. The colour is derived from the agent's name, so it is the same tile
-everywhere the agent appears. Your own messages carry their time in the row below them and no tile.
-
-Consecutive replies from the same agent are one run: the header appears on the first of them and the
-rest carry only their content, with tighter spacing to say the voice has not changed. A run ends on
-a different agent, a pause of more than ten minutes, a new day, or any system notice between them.
-
-Each day starts with a divider naming it — Today, Yesterday, or the date. That is why a message's
-own time is a bare clock: the day is stated once, above.
-
-A message's actions (copy, link, branch, regenerate) appear when you point at it or move focus into
-it, so a transcript reads as text rather than as rows of controls. On a touch screen, where there is
-no hover, they are always visible.
-
-### When a reply does not finish
-
-Two things can cut a reply short: the backend restarting mid-run, and an error the same request
-might survive — a dropped connection, a provider that was briefly overloaded. Both leave a line in
-the transcript saying so, and that line carries a **Retry** button. It re-runs the turn the reply
-belongs to, keeping the unfinished attempt as a sibling branch, so nothing is retyped and nothing is
-overwritten.
-
-The button appears only where retrying can work. An error that will repeat — a rejected key, a
-refused request — leaves the reason and no button, because pressing one would only produce the same
-refusal. When a tool was still running at the moment of the cut, the line names it and asks you to
-check before retrying: a command that was dispatched and never reported back may have taken effect
-already.
-
-The reason names the cause in plain words. A provider that could not be reached says why ("Could not
-reach api.openai.com: its address could not be found. Check the internet connection."), and a
-refused connection, a timeout, an untrusted certificate or a proxy that refused each say so. An
-expired or revoked sign-in says "Your sign-in to OpenAI has expired or was revoked. Sign in again."
-with a **Sign in again** button. A required MCP server that did not start is named, with a button to
-its page in the Store, or to the Store's MCP servers for one a file or a plugin defines. A provider
-status with no sentence of its own shows the status and the provider's own words, never its raw
-response or an HTML error page; "The run stopped on an unexpected error." appears alone only when
-the error carried no text at all. The Event Center entry, which can also appear as a system
-notification, leaves the provider's words out: a provider may echo the request it refused.
-
-The tile and name are one link: selecting them opens that agent's **profile** as a workspace tab —
-the same page a mention chip and the row in the Store (Agents) open, in the scope the record lives
-in. The profile is where the agent is read and edited, so it can sit beside the conversation it is
-about. The header appears as soon as the reply starts, before its first character, so you see who is
-thinking before the first word.
-
-### Reading the session list
-
-The top navigation follows **workspace → chat → sub-session**. Its chat menu lists root
-conversations in the selected workspace across all agents. The current location stays prominent;
-ancestor labels are quieter and truncate first when space is limited.
-
-The sidebar's **Localix** tab lists these conversations. When the project has a folder, an
-**External** tab lists [coding-agent CLI history](external-agents.md#sessions-and-projects) from it.
-
-A sidebar row shows the conversation title and when it was last active on one line. Main chats omit
-decorative leading icons; sub-sessions keep their worker, thread or fork icon. A spinner marks an
-agent that is working. Beside the timestamp, one status mark shows the most pressing item waiting
-for your attention, otherwise an unread dot or a pin.
-
-The actions button appears when you hover over a row or focus it with the keyboard, and stays
-visible while its menu is open. On touch devices it is always visible. You can also right-click the
-row to open the same actions. The button replaces the timestamp in the same slot, giving the title
-more room without shifting it when actions appear. The status mark stays visible.
-
-Sub-sessions appear beneath their actual parents, including nested delegations conversations. The
-active chat's branch opens by default; other root chats start folded. Each parent has its own
-disclosure arrow, and a folded row shows its direct child count. Branches initially show five
-children, with **Show all** for the rest. Opening a nested session reveals its full path, even
-beyond that preview. Title search includes workers, threads and forks and temporarily expands
-matching paths; clearing the search restores your folds.
-
-**Show less** appears only for a branch with more than five children that is showing its full list.
-Single-child chains use their disclosure arrows without additional footer rows.
-
-### Conversation branches and forks
-
-The composer's **Agent sessions** panel groups forks and other child sessions beneath their parents.
-Click a session name to open it, or use the chevron beside a parent to fold that branch
-independently. Folding keeps the parent visible and preserves any folds further down the tree. The
-header count includes sessions in folded branches. Status dots remain visible for completed and
-failed runs; running sessions also show their current activity and a Stop button.
-
-Regenerating an assistant reply retains the earlier reply as a sibling branch and activates the new
-one. Editing a user message creates another sibling branch with the prior active context, then
-continues from the edit.
-
-`/fork` creates a child session and copies the selected active message path in chronological order.
-The child inherits the project, explicit provider/model choices, and pinned skills. Inherited model
-settings stay inherited rather than becoming a fixed choice. The copied messages receive new IDs;
-later transcript edits are independent, while files remain shared through the root conversation's
-working directory.
-
-Generated fork titles use one suffix with the new conversation number, such as **Greeting
-(fork 42)**. Forking that conversation replaces the suffix with the next fork's number. Legacy
-repeated suffixes are condensed in the sidebar and breadcrumb without rewriting stored titles.
-
-### Drafts and queued messages
-
-Composer text drafts are kept per session and saved to browser storage after a 400 ms debounce, with
-a flush on normal quit or page hide. Storage retains the 50 most recently edited drafts, up to
-32,000 characters each; larger drafts remain in memory only. Staged attachments are cleared when the
-active session changes so they cannot be sent to the wrong chat.
-
-### The shared queue
-
-All execution requests use the same durable queue. User messages, agent requests, jobs, timers and
-subagent results carry a typed source and an execution address; the producer does not choose a
-numeric priority. Pending rows and their order survive a restart.
-
-The queue runs work in bands, lowest first:
-
-| Band                   | What                                      |
-| ---------------------- | ----------------------------------------- |
-| The answer owed to you | The turn that answers your message        |
-| Your next message      | A message sent while the session was busy |
-| Machine wakes          | Loops, background jobs, reports, hooks    |
-
-Execution is serial inside one session and may run concurrently across different sessions. An empty
-queue parks its session dispatcher; it never completes, archives or closes the session. Duplicate
-pending turns for the same agent merge: the stronger request's settings win and the reply lands
-after the newest message it answers.
-
-Plain text without attachments may steer the running turn at a safe tool or model boundary;
-structured input and attachments wait for a normal queued turn. Lines that wait for a turn and carry
-no attachments are answered together in one turn. A parent's `SendMessage` can also amend its
-running subagent's task at a step boundary, and a subagent can `SendMessage` its parent
-(`to: "main"`) while it works.
-
-Your steering message outranks the tool calls the agent chose before it could read it. A call that
-is already running finishes, but the calls of the same response that have not started yet are
-returned unrun, with a note to re-issue them if they still apply. Calls waiting on an approval
-prompt are not deferred, because your message may be the answer to it.
-
-Subagent reports join the agent's next model request after a fully completed tool turn. Other
-reports, webhooks and loops wait for a separate turn. The host waits for tool-checkpoint settlement
-before splitting the assistant row; see [Subagents](delegation.md#progress-and-report-delivery).
-Disabling `LOCALIX_MID_RUN_INTERJECT` keeps queued messages and reports for later turns.
-
-A slash command sent while the session is busy waits in the queue as a whole command, with its
-badge, model and tool grants, and runs as its own turn.
-
-### Interruptions
-
-Editing a message or regenerating a reply cancels the session's pending agent turns, because the
-branch changes. Neither operation clears queued user messages or machine wakes, and turns already
-claimed for execution are not removed.
-
-**Stop** aborts the live run and, when a live run is registered, cancels the session's unclaimed
-agent turns. It does not clear queued user messages or machine wakes. Use **Clear queue** to remove
-all cancellable queued items; items already claimed stay visible and are reported as retained. Stop
-waits up to five seconds for the live run to relinquish its slot and reports an error if it is still
-shutting down.
-
-An operator Stop also stops spawned child sessions recursively after the parent settles. A failure
-to enumerate or stop a child does not fail the parent's stop, so the parent's acknowledgement alone
-does not prove every child ended. Replacing a run with a new message does not cascade to children.
-To end future [loop](loops.md) runs, cancel the loop separately.
-
-### What the agent sees
-
-The agent reads the whole transcript, plus its own reasoning, tool activity, runtime events and
-checkpointed view. A subagent has its own session and sees only its task and what it is sent; the
-parent sees the subagent's final report, not its reasoning or tool calls.
-
-Files in a shared workspace stay visible to every process that can access it. Context isolation is
-not a filesystem security boundary.
-
-### Session objective and previous topic summary
-
-Each session stores two fields alongside its title: `goal`, the current objective, and
-`previousTopicSummary`, the important context carried forward from earlier topics. Both are included
-in the runtime context when a run starts and again whenever they change; they are not part of the
-system prompt, so a new session shares the cached prompt of the sessions before it. They belong to
-the session and remain available when history is checkpointed or the app restarts.
-
-The first user message supplies a fallback objective. When automatic title generation is configured,
-the same model call generates the title and objective together. A late response cannot replace a
-topic that has already changed. No agent tool changes the objective.
-
-### Retention actions
-
-| Action          | Result                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| Archive         | Sets an archive timestamp and hides the session from the default list.                       |
-| Export          | Writes prose from the active message path to Markdown in the client.                         |
-| Redacted export | Replaces tool items and structured bindings with typed placeholders.                         |
-| Delete          | Stops active resources, removes the session and all descendants, and deletes their messages. |
-
-Export fetches the conversation before writing it, including messages not currently open in the
-sidebar. Standard export omits tool-only turns, reasoning, internal messages, system notices, and
-structured attachments. Redacted export keeps tool names/statuses and binding types as placeholders;
-it also omits reasoning. Both retain authored prose and code blocks, use generic **You** and
-**Assistant** headings, and omit agent identities and message timestamps. They are readable
-conversation copies rather than a complete backup or round-trip import format.
-
-[Conversation activity and history search](conversation-history.md#find-and-recover-earlier-messages)
-explains how the sidebar and agent recover stored text beyond the current model context.
-
-## Configuration
-
-| Setting or surface        | Effect                                                                    |
-| ------------------------- | ------------------------------------------------------------------------- |
-| Project working directory | Sets the base directory for sessions in that project.                     |
-| Project settings          | Applies optional project-scoped runtime configuration.                    |
-| Pinned session            | Keeps the session in the pinned section of its scope.                     |
-| Archived session          | Hides the session from normal navigation without deleting its transcript. |
-| Session title             | Supplies the primary value for sidebar filtering and search results.      |
-
-Provider connection, model, reasoning effort, pinned skills, hierarchy, and runtime status are
-persisted per session where applicable.
-
-## Limits
-
-- Drafts survive reloads within the same browser storage context, subject to the stored count and
-  size limits. Clearing browser storage, eviction, or interruption before a save can lose a draft.
-  Staged attachments are transient and are cleared when you switch sessions.
-- Root chats in **Default** have separate scratch directories. Their children and forks share their
-  root's directory. They share the Default project settings, not one common chat directory.
-- Deleting a project is a soft delete. The row, its sessions and its settings remain, and re-opening
-  the same directory revives it rather than creating a second project for that path.
-- **Default** cannot be deleted. It is where a chat you start without a project lands, so the next
-  session would revive the same row anyway — deleting it only hid your own chats until something
-  did. Renaming it is fine: which project is the default is decided by its directory, not its name.
-- `/fork` copies only the active message path. It does not create a Git branch or include inactive
-  message branches.
-- Archive does not stop, export, or delete a session. It only changes its visibility in normal
-  navigation.
-- Standard and redacted exports include only the active message path. Redacted export replaces
-  structured tool data but does not scan ordinary user or assistant prose for secrets.
-- Session deletion is permanent. It removes the selected session and all descendants after stopping
-  their runtime resources, children first. A failed tree lookup or teardown leaves storage in place
-  so deletion can be retried. Filesystem cleanup follows the committed row deletion.
-- Deleting a project hides it and its sessions rather than unfiling them. Re-adding the same
-  directory brings the project and its transcripts back.
-- Deleting a root chat in **Default** attempts to remove its scratch directory. Deleting a child
-  does not remove the shared root directory. Chosen project directories are preserved; session-owned
-  mini app data is removed for the deleted tree. Filesystem cleanup is best-effort and may leave
-  residual files. Keep important files in a project directory you chose.
+| Goal                  | Action                                                              | Boundary                                                                       |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Add a project         | **Add project…** in the project menu at the top, then pick a folder | The folder is the project's identity, so a name can change freely              |
+| Switch project        | Use the project menu, or press **⌘⌥P** (**Ctrl+Alt+P**)             | Each project keeps its own tabs; the last one used opens next time             |
+| Start a chat          | **New chat**, or open a chat tab                                    | It starts in the project's folder; each chat tab is its own agent conversation |
+| Give the chat context | Keep a file open in the editor; select lines in it                  | The composer receives the open file and the selected lines                     |
+| Rename a project      | **Settings → Project**                                              | The folder does not change                                                     |
+| Remove a project      | **Settings → Project → Delete project**                             | It is hidden, not erased; opening the same folder again brings it back         |
+
+## The chat
+
+The chat is the same one Localix Code uses: it lists your conversations, shows your agent's replies,
+tool calls, permission questions and plans, and takes your messages. What your agent may do, and
+when it asks you first, is your agent's own setting. Localix adds three things to it:
+
+- **The project's folder.** A new chat starts in it, so the agent works on that project's files.
+- **The open file.** The editor's active file and its selected lines go to the composer, so you can
+  say "this function" and mean it.
+- **Actions in the window.** A file the agent names opens in the editor, a diff opens as an editor
+  diff, text for a terminal goes to a terminal, and copy copies. A path outside every project does
+  not open; Localix says so instead.
+
+The agent also gets the tools of your enabled mini apps, which Localix serves to it as an MCP server
+named `localix-studio`. The server starts with the app and is told to your agent when the chat
+opens, so a chat opened before the app finished starting does not have the mini app tools until you
+start a new one. See [Mini apps](mini-apps.md).
+
+## The default project
+
+A project is always there to work in: **Default**. It cannot be deleted, and renaming it does not
+change which project it is. Open a real folder to keep your work somewhere you own.
+
+## When a folder goes away
+
+A project whose folder was moved, renamed, deleted or unplugged is removed from the list on the next
+look, the same as **Delete project**. Nothing is erased: open the folder again, from wherever it is
+now, and the project comes back.
+
+## When your agent is not found
+
+Localix looks for `localixd` in the `LOCALIXD_PATH` setting, then in every folder of your login
+`PATH`, then in `~/.local/bin` and `~/.localixd/bin`. If it is not found, the chat shows that the
+daemon is missing and offers **Retry**; nothing else in the workbench stops. Install `localixd`, or
+point `LOCALIXD_PATH` at it, and retry.
 
 ## Related guides
 
-- [Your first session](../getting-started/first-session.md)
-- [Workspace](workspace.md)
-- [Forks](delegation.md)
-- [Context checkpoints](context-checkpoints.md)
-- [Privacy and local data](../getting-started/privacy.md)
+- [Use the workspace](workspace.md)
+- [Mini apps](mini-apps.md)
+- [Manage notifications](notifications.md)
+- [Keyboard shortcuts](keyboard-shortcuts.md)
 
 ## Source of truth
 
-- [Project contracts and canonical IDs](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/projects/contracts.ts)
-- [Project persistence and deletion behavior](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/projects/repository.ts)
-- [Session contracts and persisted fields](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/contracts/session.ts)
-- [Session working-directory resolution](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/session-cwd.ts)
-- [A project whose folder is gone is removed](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/projects/folder-gone.ts)
-  ·
-  [folder status and refusal](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/projects/workspace-folder.ts)
-- [Message branching operations](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/service/branching-ops.ts)
-- [Session fork](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/service/session-fork.ts)
-- [Composer draft persistence](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/shared/lib/composerDrafts.ts)
-- [Session Markdown export](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/shared/lib/chatExport.ts)
-- [Session-tree deletion](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/service/session-deletion.ts)
-- [Deletion tree traversal](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/session-subtree.ts)
-- [Session lifecycle and deletion](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/service/session-lifecycle.ts)
-- [Durable agent queue](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/chat/runtime/wake-queue-repository.ts)
-- [URL-backed workspace navigation](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/pages/chat/model/useUrlStoreSync.ts)
+- [localixd host](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/localixd/host.ts)
+- [Finding the daemon](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/localixd/daemon/find-binary.ts)
+- [Chat commands in the window](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/chat/model/commands.ts)
+- [Projects](https://github.com/localixai/localix-studio/tree/main/apps/api/src/features/projects)

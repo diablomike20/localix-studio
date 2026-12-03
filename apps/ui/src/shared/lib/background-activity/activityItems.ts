@@ -1,8 +1,6 @@
 import type { ListingRef, PackageKind, StoreActivity } from '@localixai/store'
-import type { LocalModelsStatus } from '@/shared/api/localModelsApi'
 import type { DesktopUpdateState } from '@/shared/hooks/useDesktopUpdate'
 import { formatBytes } from '@/shared/lib/formatBytes'
-import { isActiveJob, jobLine, jobPercent } from '@/shared/lib/localModelsFormat'
 import type { StoreTarget } from '@/shared/lib/openStore'
 
 /**
@@ -19,7 +17,7 @@ export interface ActivityAction {
   run: () => unknown
 }
 
-export type ActivityKind = 'package' | 'local-model' | 'app-update'
+export type ActivityKind = 'package' | 'app-update'
 
 export interface ActivityItem {
   id: string
@@ -50,7 +48,6 @@ export interface UpdateOffer {
 export interface ActivitySources {
   /** The Store's jobs and updates, every kind's (`/rpc/store/activity`). */
   store?: StoreActivity | null
-  localModels?: LocalModelsStatus | null
   app?: DesktopUpdateState | null
   /** Update all was pressed and the Store is still reading its sources: no job has started yet. */
   storeChecking?: boolean
@@ -58,9 +55,6 @@ export interface ActivitySources {
 
 export interface ActivityOps {
   openStore: (target?: StoreTarget) => void
-  pauseModel: (id: string) => unknown
-  resumeModel: (id: string) => unknown
-  cancelModel: (id: string) => unknown
   /** Update all: every install the Store offers a newer version of. */
   updateStore: () => unknown
   /** Absent where nothing can restart the app (a browser window). */
@@ -75,9 +69,6 @@ const keyOf = (ref: ListingRef) => `${ref.kind}:${ref.id}`
 const KIND_NOUN: Record<PackageKind, string> = {
   'mini-app': 'mini app',
   plugin: 'plugin',
-  'mcp-server': 'MCP server',
-  skill: 'skill',
-  agent: 'agent',
 }
 
 const percentOf = (received?: number, total?: number) =>
@@ -128,37 +119,6 @@ function storeItems(activity: StoreActivity, ops: ActivityOps): ActivityItem[] {
       { id: 'store', label: 'Open in the Store', run: () => ops.openStore({ ref: job.ref }) },
     ],
   }))
-}
-
-function modelItems(status: LocalModelsStatus, ops: ActivityOps): ActivityItem[] {
-  const downloads: ActivityItem[] = status.jobs.filter(isActiveJob).map((job) => ({
-    id: `local-model:${job.modelId}`,
-    kind: 'local-model',
-    name: job.label,
-    status: jobLine(job),
-    percent: job.phase === 'downloading' ? jobPercent(job) : null,
-    state: job.phase === 'queued' ? 'waiting' : 'running',
-    actions: [
-      { id: 'pause', label: 'Pause download', run: () => ops.pauseModel(job.modelId) },
-      { id: 'cancel', label: 'Cancel download', run: () => ops.cancelModel(job.modelId) },
-    ],
-  }))
-  const paused: ActivityItem[] = status.paused.map((p) => {
-    const percent = jobPercent(p)
-    return {
-      id: `local-model:${p.modelId}`,
-      kind: 'local-model',
-      name: p.label,
-      status: percent === null ? 'Paused' : `Paused · ${percent}%`,
-      percent,
-      state: 'paused',
-      actions: [
-        { id: 'resume', label: 'Resume download', run: () => ops.resumeModel(p.modelId) },
-        { id: 'cancel', label: 'Cancel download', run: () => ops.cancelModel(p.modelId) },
-      ],
-    }
-  })
-  return [...downloads, ...paused]
 }
 
 function appOffer(app: DesktopUpdateState, ops: ActivityOps): UpdateOffer {
@@ -212,7 +172,7 @@ export function buildActivity(
 ): { items: ActivityItem[]; updates: UpdateOffer[] } {
   const items: ActivityItem[] = []
   const updates: UpdateOffer[] = []
-  const { app, store, localModels } = sources
+  const { app, store } = sources
   if (app?.available) {
     updates.push(appOffer(app, ops))
     if (app.installing)
@@ -231,6 +191,5 @@ export function buildActivity(
     const offer = storeOffer(store, ops, sources.storeChecking ?? false)
     if (offer) updates.push(offer)
   }
-  if (localModels) items.push(...modelItems(localModels, ops))
   return { items, updates }
 }

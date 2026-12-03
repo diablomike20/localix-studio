@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { quoteShellPath, formatDroppedPaths, isPathDrop } from './terminalPathDrop'
-import { MESSAGE_BINDING_MIME } from '@localixai/mini-app-sdk/ui/message-binding-drag'
+import {
+  quoteShellPath,
+  formatDroppedPaths,
+  isPathDrop,
+  pathTextFromDrop,
+} from './terminalPathDrop'
+import { fileUri } from '@/shared/lib/fileDrag'
 
 describe('quoteShellPath', () => {
   it('leaves clean paths verbatim', () => {
@@ -28,9 +33,20 @@ describe('formatDroppedPaths', () => {
 })
 
 describe('isPathDrop', () => {
-  it('detects message-binding and OS file drags', () => {
-    expect(isPathDrop([MESSAGE_BINDING_MIME])).toBe(true)
+  it('detects file URI lists and OS file drags', () => {
+    expect(isPathDrop(['text/uri-list'])).toBe(true)
     expect(isPathDrop(['Files'])).toBe(true)
     expect(isPathDrop(['text/plain'])).toBe(false)
+  })
+})
+
+describe('pathTextFromDrop', () => {
+  it('pastes the paths a file URI list carries, quoted for the shell', () => {
+    const list = [fileUri('/work/a.ts'), fileUri('/work/my dir')].join('\r\n')
+    const dt = {
+      files: [],
+      getData: (type: string) => (type === 'text/uri-list' ? list : ''),
+    } as unknown as DataTransfer
+    expect(pathTextFromDrop(dt, 'mac')).toBe("/work/a.ts '/work/my dir' ")
   })
 })

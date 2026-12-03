@@ -7,8 +7,8 @@ import {
   type StoreFrame,
 } from '../store-changes'
 
-export type StoreScope = Pick<StoreFrame, 'miniApp' | 'sessionId'>
-const scopeId = (scope: StoreScope) => `${scope.miniApp}\n${scope.sessionId ?? ''}`
+export type StoreScope = Pick<StoreFrame, 'miniApp' | 'projectId'>
+const scopeId = (scope: StoreScope) => `${scope.miniApp}\n${scope.projectId ?? ''}`
 
 /** One host-shared subscription registry across every mini app using the JSON-store protocol. */
 export const storeFeed = createRealtimeFeed<StoreScope, StoreFrame>({
@@ -16,11 +16,11 @@ export const storeFeed = createRealtimeFeed<StoreScope, StoreFrame>({
   pauseWhileHidden: true,
   subscribe: (scope) => ({
     t: storeFeedCommands(scope.miniApp).subscribe,
-    sessionId: scope.sessionId,
+    projectId: scope.projectId,
   }),
   unsubscribe: (scope) => ({
     t: storeFeedCommands(scope.miniApp).unsubscribe,
-    sessionId: scope.sessionId,
+    projectId: scope.projectId,
   }),
   id: scopeId,
   decode: (json) => storeFrameSchema.parse(JSON.parse(json)),

@@ -124,26 +124,6 @@ describe('typed Vault store', () => {
     ).toEqual([{ version: 1 }, { version: 2 }])
   })
 
-  it('keeps provider credentials in the same catalog with a different type and source', async () => {
-    const { store } = await newStore()
-    await store.set('u', 'provider.key-1', '{"type":"api-key","key":"sentinel"}', {
-      label: 'OpenAI API key',
-      type: 'api_key',
-      source: 'provider',
-      tags: ['provider', 'openai'],
-    })
-    expect(await store.list('u')).toEqual([
-      expect.objectContaining({
-        key: 'provider.key-1',
-        label: 'OpenAI API key',
-        type: 'api_key',
-        source: 'provider',
-        reference: null,
-      }),
-    ])
-    expect(JSON.stringify(await store.list('u'))).not.toContain('sentinel')
-  })
-
   it('scopes items and aliases per user', async () => {
     const { store } = await newStore()
     await store.create('alice', request('K', 'hers'))
@@ -230,7 +210,7 @@ describe('typed Vault store', () => {
     await store.create('u', request('K', 'audit-sentinel'))
     await store.rotate('u', 'K', 'rotated-sentinel', 1)
     await store.resolve('u', 'K', {
-      actorType: 'plugin',
+      actorType: 'mini-app',
       actorId: 'database',
       consumerType: 'connection',
       consumerId: 'prod',

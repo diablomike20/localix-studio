@@ -25,35 +25,35 @@ export interface FileDraftSnapshot {
 const drafts = new Map<string, { content: string; baseline?: Omit<FileDraftSnapshot, 'content'> }>()
 
 /** Collision-safe owner key shared by drafts and the editor's reload coordinator. */
-export function fileEditorOwnerKey(sessionId: string, path: string): string {
-  return JSON.stringify([sessionId, path])
+export function fileEditorOwnerKey(projectId: string, path: string): string {
+  return JSON.stringify([projectId, path])
 }
 
 /** Mirror a dirty buffer (called on every change while dirty — Map.set is cheap). */
 export function setFileDraft(
-  sessionId: string,
+  projectId: string,
   path: string,
   content: string,
   baseline?: Omit<FileDraftSnapshot, 'content'>,
 ): void {
-  if (sessionId && path) drafts.set(fileEditorOwnerKey(sessionId, path), { content, baseline })
+  if (projectId && path) drafts.set(fileEditorOwnerKey(projectId, path), { content, baseline })
 }
 
 /** Drop a draft once its buffer is clean again (saved / adopted / discarded). */
-export function clearFileDraft(sessionId: string, path: string): void {
-  drafts.delete(fileEditorOwnerKey(sessionId, path))
+export function clearFileDraft(projectId: string, path: string): void {
+  drafts.delete(fileEditorOwnerKey(projectId, path))
 }
 
 /** The unsaved draft for a path, or undefined when the buffer was clean. */
-export function getFileDraft(sessionId: string, path: string): string | undefined {
-  return drafts.get(fileEditorOwnerKey(sessionId, path))?.content
+export function getFileDraft(projectId: string, path: string): string | undefined {
+  return drafts.get(fileEditorOwnerKey(projectId, path))?.content
 }
 
 /** A move carries the original concurrency token; adopting a newer disk hash would lose guards. */
 export function getFileDraftSnapshot(
-  sessionId: string,
+  projectId: string,
   path: string,
 ): FileDraftSnapshot | undefined {
-  const draft = drafts.get(fileEditorOwnerKey(sessionId, path))
+  const draft = drafts.get(fileEditorOwnerKey(projectId, path))
   return draft?.baseline ? { ...draft.baseline, content: draft.content } : undefined
 }

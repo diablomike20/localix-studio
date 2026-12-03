@@ -11,7 +11,7 @@
  */
 
 import path from 'node:path'
-import { shellQuote } from '../agent-core/tools/environment'
+import { shellQuote } from '@localixai/mini-app-sdk/backend'
 
 export type ShellPlatform = 'darwin' | 'win32' | 'linux'
 

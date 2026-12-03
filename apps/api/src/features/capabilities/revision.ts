@@ -11,15 +11,12 @@
  * mutation invalidates discovery, the mini app backend host's wiring, and any runtime
  * cache keyed on the enabled set — all of which are process-scoped. A per-scope
  * counter would need every consumer to know which scopes a mutation touched (a global
- * plugin participates in every project), which is exactly the fan-out this replaces.
+ * mini app participates in every project), which is exactly the fan-out this replaces.
  * Over-invalidating is cheap here; under-invalidating is the bug.
  *
- * Bump it from the mutation owner, never from a route: the plugin, MCP, and
- * plugin and MCP services already funnel their mutations through an `onChanged` hook,
- * and bootstrap binds that hook to {@link bumpCapabilityRevision}.
+ * Bump it from the mutation owner, never from a route: a rule write bumps after its commit
+ * (`rule-repository.ts`), and the relay bumps on a mini app's change notice (`realtime/relay.ts`).
  */
-
-import { AsyncLocalStorage } from 'node:async_hooks'
 
 /**
  * Where a process's revisions start: its boot time in milliseconds.
@@ -57,48 +54,7 @@ export function capabilityRevision(): number {
  */
 export function bumpCapabilityRevision(): number {
   revision += 1
-  const current = mutation.getStore()
-  if (current) current.bumped = true
-  for (const listener of listeners) {
-    try {
-      listener(revision)
-    } catch {
-      /* a listener never fails the mutation that bumped */
-    }
-  }
   return revision
-}
-
-/** Whether the mutation running in this async context has bumped the revision yet. */
-const mutation = new AsyncLocalStorage<{ bumped: boolean }>()
-
-/** Run a mutation whose end announces "capabilities changed" ({@link capabilitiesChanged}). */
-export function trackCapabilityChange<T>(run: () => T): T {
-  return mutation.run({ bumped: false }, run)
-}
-
-/**
- * THE entry point for "capabilities changed" after a service mutation: bump, unless the
- * mutation already did. A rule write bumps by itself (`rule-repository.ts`), so enabling an agent
- * moves the revision once, not twice. Only a bump made inside the same mutation counts: another
- * client's concurrent change never stands in for this one.
- */
-export function capabilitiesChanged(): number {
-  return mutation.getStore()?.bumped ? revision : bumpCapabilityRevision()
-}
-
-const listeners = new Set<(revision: number) => void>()
-
-/**
- * Run `listener` on every bump — the one place every capability mutation passes (skills,
- * plugins, MCP servers, agents), so a consumer of "capabilities changed" needs no hook of its
- * own in each owner. Returns the unsubscribe.
- */
-export function onCapabilityRevision(listener: (revision: number) => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
 }
 
 /**

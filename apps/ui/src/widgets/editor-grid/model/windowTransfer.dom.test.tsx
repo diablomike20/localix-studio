@@ -1,8 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { registerDom } from '@localixai/kit/testing/dom'
 import { emptyEditorState, useGridStore, type WorkItem } from '@/entities/workspace-grid/model'
-import { useChatStore } from '@/entities/chat/model/store'
-import type { UiSession } from '@/shared/api/ui-session'
+import { useProjectStore } from '@/entities/project'
 import {
   configurePlatformCapabilities,
   type PlatformCapabilities,
@@ -33,10 +32,10 @@ import {
 } from './windowTransferPayload'
 import { receiveWorkspaceTabTransfer } from './useWorkspaceTabTransfer'
 import { acknowledgeTransferredLayout } from './workspaceTransferLayout'
-import { syncGridChatSelection } from './useGridChatSync'
+import { syncGridProject } from './useGridProjectSync'
 
 const originalGrid = useGridStore.getState()
-const originalChat = useChatStore.getState()
+const originalChat = useProjectStore.getState()
 const originalPreviews = usePreviewStore.getState()
 let teardown: () => Promise<void>
 let restorePort: (() => void) | undefined
@@ -53,14 +52,14 @@ const terminal: WorkItem = {
   id: 'terminal:transfer-test',
   kind: 'terminal',
   title: 'Build',
-  scope: 'transfer-session',
-  payload: { terminalId: 'transfer-test', sessionId: 'transfer-session', owned: true },
+  scope: 'transfer-project',
+  payload: { terminalId: 'transfer-test', projectId: 'transfer-project', owned: true },
 }
 const file: WorkItem = {
   id: 'file:transfer-test',
   kind: 'file',
   title: 'Draft',
-  scope: 'transfer-session',
+  scope: 'transfer-project',
   payload: { path: '/workspace/draft.ts' },
   isDirty: true,
 }
@@ -72,13 +71,11 @@ afterAll(async () => {
 })
 beforeEach(() => {
   useGridStore.setState(emptyEditorState('source-group'))
-  useChatStore.setState({
+  useProjectStore.setState({
     activeProjectId: 'transfer-project',
-    activeSessionId: 'transfer-session',
-    sessions: [],
-    allSessions: [{ id: 'transfer-session', projectId: 'transfer-project' } as UiSession],
+    projects: [{ id: 'transfer-project', name: 'Project' } as never],
   })
-  syncGridChatSelection(useGridStore.getState(), 'transfer-session', 'Chat', null)
+  syncGridProject(useGridStore.getState(), 'transfer-project', null)
   // Hidden WebKit never delivers the requested frame until the native window is shown.
   globalThis.requestAnimationFrame = () => 1
 })
@@ -91,11 +88,11 @@ afterEach(() => {
     workItemTransferState.attached(id)
     workItemTransferState.acceptReceived(id)
   }
-  clearFileDraft('transfer-session', '/workspace/draft.ts')
+  clearFileDraft('transfer-project', '/workspace/draft.ts')
   fileContentCache.clear()
   resetTerminalOutput('transfer-test')
   useGridStore.setState(originalGrid)
-  useChatStore.setState(originalChat)
+  useProjectStore.setState(originalChat)
   usePreviewStore.setState(originalPreviews)
 })
 
@@ -141,7 +138,7 @@ test('a rejected native transfer leaves the owned source terminal intact', async
 test('dirty files require a complete snapshot and retain newer edits during the handshake', async () => {
   useGridStore.getState().openItem(file)
   expect(() => prepareTabTransfer(file)).toThrow('unsaved file is not ready')
-  setFileDraft('transfer-session', '/workspace/draft.ts', 'draft', {
+  setFileDraft('transfer-project', '/workspace/draft.ts', 'draft', {
     baseContent: 'base',
     baseHash: 'old-hash',
   })
@@ -153,14 +150,14 @@ test('dirty files require a complete snapshot and retain newer edits during the 
       }),
   )
   const moving = moveTabToWorkspaceWindow(file.id, 'window')
-  setFileDraft('transfer-session', '/workspace/draft.ts', 'newer draft', {
+  setFileDraft('transfer-project', '/workspace/draft.ts', 'newer draft', {
     baseContent: 'base',
     baseHash: 'old-hash',
   })
   accept('workspace-target')
   expect(await moving).toBe(false)
   expect(useGridStore.getState().items[file.id]).toBeDefined()
-  expect(getFileDraftSnapshot('transfer-session', '/workspace/draft.ts')?.content).toBe(
+  expect(getFileDraftSnapshot('transfer-project', '/workspace/draft.ts')?.content).toBe(
     'newer draft',
   )
 })
@@ -168,30 +165,30 @@ test('dirty files require a complete snapshot and retain newer edits during the 
 test('Browser navigation or a new tab while moving keeps the original Browser', () => {
   const browser: WorkItem = {
     kind: 'preview',
-    id: 'preview@transfer-session',
+    id: 'preview@transfer-project',
     title: 'Browser',
-    scope: 'transfer-session',
+    scope: 'transfer-project',
   }
   const page = { previewId: 'browser-transfer-page', url: 'https://example.com', version: 0 }
   usePreviewStore.setState({
-    previewTabsBySession: { 'transfer-session': [page] },
-    previewBySession: { 'transfer-session': page },
+    previewTabsByProject: { 'transfer-project': [page] },
+    previewByProject: { 'transfer-project': page },
   })
   const { payload } = prepareTabTransfer(browser)
   expect(tabTransferStillCurrent(payload, browser)).toBe(true)
   usePreviewStore
     .getState()
-    .updateBrowserTab('transfer-session', page.previewId, { url: 'https://example.com/next' })
+    .updateBrowserTab('transfer-project', page.previewId, { url: 'https://example.com/next' })
   expect(tabTransferStillCurrent(payload, browser)).toBe(false)
 })
 
 test('destination exposes prepared resources before ACK and preserves the unsaved concurrency baseline', async () => {
-  setFileDraft('transfer-session', '/workspace/draft.ts', 'draft', {
+  setFileDraft('transfer-project', '/workspace/draft.ts', 'draft', {
     baseContent: 'base',
     baseHash: 'old-hash',
   })
   const { payload } = prepareTabTransfer(file)
-  clearFileDraft('transfer-session', '/workspace/draft.ts')
+  clearFileDraft('transfer-project', '/workspace/draft.ts')
   let prepared = false
   const commands: string[] = []
   installInvoke(async (command) => {
@@ -204,20 +201,20 @@ test('destination exposes prepared resources before ACK and preserves the unsave
   await receiveWorkspaceTabTransfer(() => {
     prepared = true
     mountTransferredPanel(file.id)
-    expect(getFileDraftSnapshot('transfer-session', '/workspace/draft.ts')).toEqual({
+    expect(getFileDraftSnapshot('transfer-project', '/workspace/draft.ts')).toEqual({
       content: 'draft',
       baseContent: 'base',
       baseHash: 'old-hash',
     })
     expect(Object.keys(useGridStore.getState().items)).toEqual([file.id])
-    workItemTransferReady.success(fileTransferReadyKey('transfer-session', '/workspace/draft.ts'))
+    workItemTransferReady.success(fileTransferReadyKey('transfer-project', '/workspace/draft.ts'))
   })
   expect(commands).toEqual([
     'workspace_transfer_take',
     'workspace_transfer_presented',
     'workspace_transfer_ready',
   ])
-  expect(fileContentCache.get('transfer-session', '/workspace/draft.ts')?.hash).toBe('old-hash')
+  expect(fileContentCache.get('transfer-project', '/workspace/draft.ts')?.hash).toBe('old-hash')
 })
 
 test('dead terminal output is transferred and missing archives fail without source removal', () => {
@@ -293,7 +290,7 @@ test('restoration waits for the route layout selection without waiting for a fra
   await Promise.resolve()
   expect(useGridStore.getState().items[terminal.id]).toBeUndefined()
   expect(commands).toEqual(['workspace_transfer_take'])
-  syncGridChatSelection(useGridStore.getState(), 'transfer-session', 'Chat', null)
+  syncGridProject(useGridStore.getState(), 'transfer-project', null)
   await receiving
   expect(Object.keys(useGridStore.getState().items)).toEqual([terminal.id])
 })

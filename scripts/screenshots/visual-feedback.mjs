@@ -28,15 +28,10 @@ export async function composeVisualFeedback(page) {
   // Enabled once the page has rendered the element's screenshot.
   await card.getByRole('button', { name: 'Attach feedback' }).click()
   await card.waitFor({ state: 'detached' })
-  // Staged as one context item in the composer. The composer's task strip can arrive while the
-  // button is clicked and move it, so the list is opened until it shows.
-  const item = page.getByRole('button', { name: /^Show details of Preview: / })
-  await expect(async () => {
-    if (!(await item.first().isVisible()))
-      await page.locator('button', { hasText: /^Context/ }).click()
-    await expect(item).toHaveCount(1, { timeout: 1000 })
-  }).toPass()
-  await page.keyboard.press('Escape')
+  // Staged in the chat's composer: the note as text, the element's picture as an attachment.
+  const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  await expect(message).toHaveValue(/Shorten the headline to one line/)
+  await expect(page.getByRole('button', { name: 'screenshot.jpg', exact: true })).toHaveCount(1)
 
   await headline(page).click()
   const edit = page.getByRole('form', { name: /^Edit comment on / })

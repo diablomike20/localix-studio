@@ -61,7 +61,7 @@ export function NotificationCenterContent({
   const clearHistory = useNotificationsStore((state) => state.clearHistory)
   const { pathname } = useLocation()
   const visibleOrigin = routeEventOrigin(pathname)
-  const currentSessionId = visibleOrigin.kind === 'application' ? null : visibleOrigin.sessionId
+  const currentProjectId = visibleOrigin.kind === 'application' ? null : visibleOrigin.projectId
   const listRef = useRef<HTMLUListElement>(null)
   const { inset: nativeChromeInset, sideOffset } = useNativeChromeInset(anchorRef)
   const { openOrigin, openSource, runAction } = useJournalNavigation({ markRead, onRequestClose })
@@ -86,8 +86,8 @@ export function NotificationCenterContent({
     [entries, commandRevision],
   )
   const filtered = useMemo(
-    () => filterEvents(entries, { ...filters, currentSessionId }, filterClock, commandRevision),
-    [entries, filters, filterClock, currentSessionId, commandRevision],
+    () => filterEvents(entries, { ...filters, currentProjectId }, filterClock, commandRevision),
+    [entries, filters, filterClock, currentProjectId, commandRevision],
   )
 
   return (
@@ -159,7 +159,7 @@ export function NotificationCenterContent({
           onChange={(next) => changeFilters((current) => ({ ...current, ...next }))}
           actionCount={actionCount}
           unread={unread}
-          currentSessionId={currentSessionId}
+          currentProjectId={currentProjectId}
           shown={filtered.length}
           total={entries.length}
         />

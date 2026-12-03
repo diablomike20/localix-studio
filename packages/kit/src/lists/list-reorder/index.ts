@@ -11,13 +11,8 @@
  * settings screen keeps needing.
  */
 export { DragHandle } from './DragHandle'
-export { computeDropIndex, moveItem } from './dropIndex'
-export {
-  useListReorder,
-  type ListReorder,
-  type ReorderHandleProps,
-  type ReorderRowProps,
-} from './useListReorder'
+export { moveItem } from './dropIndex'
+export { useListReorder } from './useListReorder'
 
 /**
  * The row's own classes: the hover group the handle reveals itself from, and the insertion

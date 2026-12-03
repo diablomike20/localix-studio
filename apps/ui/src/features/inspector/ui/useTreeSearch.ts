@@ -19,7 +19,7 @@ import { useContentSearch } from './search/useContentSearch'
  * `content` — so the next open is never surprised by a mode the user set minutes ago.
  */
 export function useTreeSearch(
-  sessionId: string | null,
+  projectId: string | null,
   root: string | null,
   childrenByPath: Record<string, DirEntry[]>,
 ) {
@@ -40,7 +40,7 @@ export function useTreeSearch(
     [mode, visible, root, childrenByPath, query],
   )
 
-  const content = useContentSearch({ sessionId, query, enabled: contentMode })
+  const content = useContentSearch({ projectId, query, enabled: contentMode })
 
   const openSearch = (next: TreeSearchMode = mode) => {
     setMode(next)

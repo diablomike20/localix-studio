@@ -48,8 +48,6 @@ export interface LspServerDef {
     projectRoot: string,
     installed?: string,
   ): Promise<LspServerHandle | undefined>
-  /** `false`: its diagnostics are not reported after an edit (a plugin's `diagnostics: false`). */
-  reportsDiagnostics?: false
 }
 
 export const VTSLS_MAX_TS_SERVER_MEMORY_MB = 1536

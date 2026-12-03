@@ -1,6 +1,5 @@
 import type {
   ResolvedUiLocation,
-  UiAgentLocationCatalogSnapshot,
   UiLocationContribution,
   UiLocationDescriptor,
   UiLocationExposure,
@@ -9,7 +8,6 @@ import type {
 import {
   buildUiLocationUri as buildSerializedUiLocationUri,
   parseUiLocationArgs,
-  UI_AGENT_LOCATION_CATALOG_VERSION,
 } from '@localixai/mini-app-sdk/ui'
 import { isMiniAppContributionEnabled, subscribeMiniAppActivation } from './miniAppActivation'
 import { registerResourceRefIcons } from './iconContributions'
@@ -32,14 +30,14 @@ export interface UiLocationAccess {
   allowWrite?: boolean
 }
 
-export type UiLocationAudience = keyof UiLocationExposure | 'agent'
+export type UiLocationAudience = keyof UiLocationExposure
 
 export interface UiLocationRegistry {
   register<const TParams extends UiLocationParamSchema>(
     contribution: UiLocationContribution<TParams>,
   ): boolean
   unregister(id: string): boolean
-  /** Drop every destination `owner` registered, with one catalog notification. */
+  /** Drop every destination `owner` registered, with one notification. */
   removeOwner(owner: string): void
   owns(uri: string): boolean
   resolve(uri: string, access?: UiLocationAccess): ResolvedUiLocation | null
@@ -173,18 +171,7 @@ export function createUiLocationRegistry(): UiLocationRegistry {
       const entries: UiLocationDescriptor[] = []
       for (const entry of byId.values()) {
         if (!isMiniAppContributionEnabled(entry.miniAppName)) continue
-        if (
-          options?.exposure &&
-          (options.exposure === 'agent'
-            ? !(
-                entry.effect === 'read' &&
-                entry.agent !== undefined &&
-                entry.agent.availability !== 'runtime'
-              )
-            : entry.exposure?.[options.exposure] !== true)
-        ) {
-          continue
-        }
+        if (options?.exposure && entry.exposure?.[options.exposure] !== true) continue
         entries.push(locationDescriptor(entry))
       }
       return entries
@@ -216,7 +203,7 @@ export function createUiLocationRegistry(): UiLocationRegistry {
       // threw, and used to do it without a word. That silence is the expensive half: a
       // caller registering a group (mini app views, mini app panels) returns false as soon as
       // one member is rejected, so a single bad entry withdraws the whole group from the
-      // catalog — and from the agent's synchronized copy of it.
+      // catalog.
       if (!accepted && !threw) {
         console.warn(
           '[ui-locations] atomic catalog update rejected — the whole batch was rolled back, ' +
@@ -269,18 +256,5 @@ export const listUiLocations = (options?: {
   exposure?: UiLocationAudience
 }): UiLocationDescriptor[] => registry.list(options)
 export const uiLocationRevision = (): number => registry.revision()
-export const uiAgentLocationCatalogSnapshot = (): UiAgentLocationCatalogSnapshot => ({
-  version: UI_AGENT_LOCATION_CATALOG_VERSION,
-  revision: registry.revision(),
-  locations: registry.list({ exposure: 'agent' }).map((location) => ({
-    uri: location.uri,
-    title: location.title,
-    description: location.agent!.description,
-    aliases: location.keywords,
-    ...(location.group ? { group: location.group } : {}),
-    surface: location.surface as Exclude<typeof location.surface, 'action'>,
-    params: location.params,
-  })),
-})
 export const subscribeUiLocations = (listener: () => void): (() => void) =>
   registry.subscribe(listener)

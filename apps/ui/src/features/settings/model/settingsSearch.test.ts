@@ -45,34 +45,26 @@ describe('searchSettings', () => {
   })
 
   it('ranks a title match above a description-only match', () => {
-    const hits = searchSettings(SETTINGS_INDEX, 'rule')
-    // Permission rules has a title match; a scrollbar marker setting only mentions it in passing.
-    const ids = hits.map((hit) => hit.entry.id)
-    expect(ids.indexOf('permissions.rules')).toBeLessThan(ids.indexOf('editor.scrollbar-markers'))
+    const ids = searchSettings(SETTINGS_INDEX, 'font').map((hit) => hit.entry.id)
+    // "Interface font" names it; Appearance only mentions fonts in its description.
+    expect(ids).toContain('prefs.interface-font')
+    expect(ids).toContain('prefs.typography')
+    expect(ids.indexOf('prefs.interface-font')).toBeLessThan(ids.indexOf('prefs.typography'))
   })
 
   it('applies AND semantics across terms', () => {
-    const both = searchSettings(SETTINGS_INDEX, 'allow deny')
-    expect(both.some((h) => h.entry.id === 'permissions.rules')).toBe(true)
+    const ids = searchSettings(SETTINGS_INDEX, 'git scrollbar').map((hit) => hit.entry.id)
+    expect(ids).toContain('editor.scrollbar-markers')
+    // Git blame matches "git" alone, so it is dropped.
+    expect(ids).not.toContain('editor.git-blame')
     // A term that matches nothing drops the entry entirely.
-    const none = searchSettings(SETTINGS_INDEX, 'permission zzzznope')
-    expect(none).toEqual([])
-  })
-
-  /**
-   * The two tabs answer different questions, and searching for one must not land on the
-   * other: Tools says whether a capability may run at all, Permission rules says everything
-   * else a rule can express — and it does so for every kind, not just tools.
-   */
-  it('sends a permission search to the rules tab', () => {
-    const hits = searchSettings(SETTINGS_INDEX, 'permission')
-    expect(hits.some((h) => h.entry.id === 'permissions.rules')).toBe(true)
+    expect(searchSettings(SETTINGS_INDEX, 'font zzzznope')).toEqual([])
   })
 
   it('restricts results with a @tab: filter token', () => {
-    const hits = searchSettings(SETTINGS_INDEX, '@tab:permissions')
+    const hits = searchSettings(SETTINGS_INDEX, '@tab:editor')
     expect(hits.length).toBeGreaterThan(0)
-    expect(hits.every((h) => h.entry.tab === 'permissions')).toBe(true)
+    expect(hits.every((h) => h.entry.tab === 'editor')).toBe(true)
   })
 
   it('combines a @tab: filter with a term', () => {

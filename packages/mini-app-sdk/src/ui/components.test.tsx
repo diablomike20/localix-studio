@@ -9,8 +9,6 @@ function componentsRendering(label: string): MiniAppUiComponents {
   return {
     FileTab: nothing,
     TableGrid: nothing,
-    ContextBindingIcon: nothing,
-    ContextBindingPreview: nothing,
     Input: () => createElement('span', null, label),
     Textarea: nothing,
     ProblemLine: nothing,

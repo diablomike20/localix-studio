@@ -4,7 +4,6 @@ import type {
   UiLocationParamSchema,
 } from '@localixai/mini-app-sdk/ui'
 import {
-  isValidUiLocationAgentMetadata,
   isValidUiLocationParamSchema,
   isValidUiMutationBaseUri,
   normalizeUiLocationBaseUri,
@@ -85,21 +84,9 @@ export function checkContribution(
   }
   if (!validExposure(contribution.exposure))
     return no('exposure must be { search?, palette? } booleans')
-  if (contribution.agent !== undefined && !isValidUiLocationAgentMetadata(contribution.agent)) {
-    return no('agent metadata must be { description, availability? }')
-  }
-  if (contribution.effect === 'write' && contribution.agent !== undefined) {
-    return no('a write intent must never be agent-exposed')
-  }
   if (contribution.effect === 'write' && !hasOwn(contribution, 'params')) {
     return no('a write intent must declare params explicitly, even when empty')
   }
   if (!isValidUiLocationParamSchema(schema)) return no('params schema is invalid')
-  if (
-    contribution.agent !== undefined &&
-    Object.values(schema).some((definition) => !definition.description)
-  ) {
-    return no('every param of an agent-exposed destination needs a description')
-  }
   return { ok: true, uri, schema }
 }

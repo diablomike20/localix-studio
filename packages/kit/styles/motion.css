@@ -72,17 +72,6 @@
     opacity: 1;
   }
 }
-@keyframes reasoning-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
 @keyframes composer-spin {
   to {
     transform: rotate(360deg);

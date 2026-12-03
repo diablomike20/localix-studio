@@ -30,13 +30,16 @@ Run these commands from the repository root.
 
 ```bash
 git clone https://github.com/localixai/localix-studio.git
-cd localix
+cd localix-studio
 bun install --frozen-lockfile
 bun run dev
 ```
 
 `bun run dev` starts the desktop shell. Its development supervisor runs the API watcher and Vite;
 the webview loads Vite on port 5050 and the API listens on port 5051 by default.
+
+The chat needs `localixd` and the agent you use, installed apart from Localix; see
+[Start your first session](first-session.md).
 
 For a browser workspace, use:
 
@@ -83,18 +86,16 @@ before creating a native bundle.
 
 ## Updates
 
-An installed release checks for a newer signed version a few seconds after launch and then once an
-hour. A newly found version is announced once in a dialog: the new version beside the one you have,
-its release notes under **What's new**, **Later** and **Restart to update**. Closing the dialog
-leaves the update offered in a quiet row above the message box in the focused chat, on the rail, and
-in Settings → System → Updates, where you can also check on demand.
+An installed release checks for a newer signed version a few seconds after launch and then every 30
+minutes. A newly found version is announced once in a dialog: the new version beside the one you
+have, its release notes under **What's new**, **Later** and **Restart to update**. Closing the
+dialog leaves the update offered under **Updates** in the Event Center and in Settings → System →
+Updates, where you can also check on demand.
 
-1. Press **Restart to update**. When the UI reports running root turns or work items other than
-   monitors, Localix describes what the restart will stop and asks for confirmation. Otherwise it
-   starts at once. This warning uses the UI's known work roster.
-2. The row turns into **Updating** with the download's progress, which the Event Center's **In
-   progress** also shows as a bar. Nothing else on the row can be pressed, and it stays that way if
-   you switch to another chat meanwhile.
+1. Press **Restart to update**. Your chats run in `localixd`, so restarting Localix cuts none of
+   them off and nothing asks first.
+2. The offer turns into **Updating** with the download's progress, which the Event Center's **In
+   progress** also shows as a bar.
 3. The download is checked against Localix's public key before installation. The shell installs and
    relaunches, requesting window/draft saves and stopping its runtime on the exit path. Platform
    installation order differs; saving has a time limit, so an unresponsive window can leave pending
@@ -104,16 +105,11 @@ in Settings → System → Updates, where you can also check on demand.
    Cleanup keeps the two newest backups for that database filename; older-file removal is
    best-effort. This is not a backup of all workspace files or the Vault master key.
 
-If the install fails, you get a message with the reason and the row leaves its busy state. This does
-not guarantee rollback of the installer's side effects. The × on the row hides it for that version
-only; the rail mark, the Event Center and Settings still show it, and a newer version brings the row
-back.
+If the install fails, you get a message with the reason and the offer leaves its busy state. This
+does not guarantee rollback of the installer's side effects.
 
-The same line above the message box also offers mini app and plugin updates (**N mini app updates —
-Update all**, **N plugin updates — Update all**) when Localix itself has none, one at a time, taking
-turns every few seconds unless the pointer rests on it or reduced motion is on; **›** shows the
-next. Each is hidden with × until what it offers changes. Local model downloads keep their own line
-below it. A Localix built with the ordinary source-build commands has no updater.
+The Event Center's **Updates** also lists mini app and plugin updates with **Update all**. A Localix
+built with the ordinary source-build commands has no updater.
 
 **No newer version found** is not proof that the release feed was reached: a native check failure
 also returns no available update and records the failure in the desktop log. Retry when connectivity
@@ -136,7 +132,7 @@ is restored; see [startup logs](troubleshooting.md#read-the-logs-of-one-launch).
 ## Related guides
 
 - [Start your first session](first-session.md)
-- [Providers](../features/providers.md)
+- [Store](../features/store.md)
 - [Command-line launcher](../features/cli.md)
 - [Contributing setup](../internals/contributing.md#what-you-can-do)
 
@@ -150,5 +146,5 @@ is restored; see [startup logs](troubleshooting.md#read-the-logs-of-one-launch).
 - [Native release matrix](https://github.com/localixai/localix-studio/blob/main/.github/workflows/release.yml)
 - [Native updater outcomes](https://github.com/localixai/localix-studio/blob/main/apps/desktop-tauri/src-tauri/src/updater.rs)
 - [Bounded save request](https://github.com/localixai/localix-studio/blob/main/apps/desktop-tauri/src-tauri/src/frontend_flush.rs)
-- [Restart warning roster](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/entities/chat/model/interruptibleWork.ts)
+- [Restart into an update](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/widgets/workbench-chrome/model/restartToUpdate.ts)
 - [Migration backup and retention](https://github.com/localixai/localix-studio/blob/main/apps/api/src/db/connection.ts)

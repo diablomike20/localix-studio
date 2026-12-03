@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { StatusItemState } from '@localixai/mini-app-sdk/ui'
+import { STATUS_ITEM_PLACEMENTS, type StatusItemState } from '@localixai/mini-app-sdk/ui'
 import { registerDom } from '@localixai/kit/testing/dom'
 
 import { compileLikeTheBuild } from '@/testing/reactCompiler'
@@ -79,7 +79,7 @@ describe('contributed status items', () => {
   test('a placement nobody fills renders nothing and disturbs nothing', async () => {
     const view = await render(
       <div data-testid="bar">
-        <StatusItems placement="nobody.fills.this" sessionId="s1" />
+        <StatusItems placement="nobody.fills.this" projectId="p1" />
       </div>,
     )
     try {
@@ -99,7 +99,7 @@ describe('contributed status items', () => {
       placement: 'sidebar.footer.2027',
       useItem: () => item({ label: 'From the future' }),
     })
-    const view = await render(<StatusItems placement="titlebar" sessionId="s1" />)
+    const view = await render(<StatusItems placement="titlebar" projectId="p1" />)
     try {
       expect(view.html).not.toContain('From the future')
     } finally {
@@ -112,21 +112,21 @@ describe('contributed status items', () => {
       id: 'fixture:live',
       miniAppName: 'fixture',
       placement: 'test.live',
-      useItem: (sessionId) =>
+      useItem: (projectId) =>
         item({
-          label: `Session ${sessionId ?? 'none'}`,
+          label: `Project ${projectId ?? 'none'}`,
           text: 'main',
           metrics: [{ value: '2', label: '2 ahead' }],
           badge: { count: 7 },
           onClick: () => undefined,
         }),
     })
-    const view = await render(<StatusItems placement="test.live" sessionId="s1" />)
+    const view = await render(<StatusItems placement="test.live" projectId="p1" />)
     try {
       expect(view.html).toContain('main')
       expect(view.html).toContain('2')
       expect(view.html).toContain('7')
-      expect(view.html).toContain('aria-label="Session s1"')
+      expect(view.html).toContain('aria-label="Project p1"')
     } finally {
       await view.close()
     }
@@ -141,7 +141,7 @@ describe('contributed status items', () => {
     })
     const view = await render(
       <div data-testid="bar">
-        <StatusItems placement="test.absent" sessionId="s1" />
+        <StatusItems placement="test.absent" projectId="p1" />
       </div>,
     )
     try {
@@ -162,7 +162,7 @@ describe('contributed status items', () => {
       placement: 'test.gated',
       useItem: () => item({ label: 'Should not appear' }),
     })
-    const view = await render(<StatusItems placement="test.gated" sessionId="s1" />)
+    const view = await render(<StatusItems placement="test.gated" projectId="p1" />)
     try {
       expect(view.html).not.toContain('Should not appear')
     } finally {
@@ -171,18 +171,18 @@ describe('contributed status items', () => {
   })
 
   test("one declaration renders in every place, on that place's own recipe", async () => {
-    // The same state object, three placements. This is what makes a mini app able to show one fact
-    // in two rows without writing it twice — Git registers one hook for the titlebar AND the
-    // composer, and the two cannot disagree because there is nothing to keep in sync.
+    // The same state object, every placement. This is what makes a mini app able to show one fact
+    // in two rows without writing it twice, and the two cannot disagree because there is nothing
+    // to keep in sync.
     const declaration = () => item({ label: 'Everywhere', text: 'main', onClick: () => undefined })
-    for (const placement of ['titlebar', 'composer', 'statusbar'] as const) {
+    for (const placement of STATUS_ITEM_PLACEMENTS) {
       registerStatusItem({
         id: `fixture:${placement}`,
         miniAppName: 'fixture',
         placement,
         useItem: declaration,
       })
-      const view = await render(<StatusItems placement={placement} sessionId="s1" />)
+      const view = await render(<StatusItems placement={placement} projectId="p1" />)
       try {
         expect(view.html, placement).toContain('main')
         expect(view.html, placement).toContain('aria-label="Everywhere"')
@@ -243,7 +243,7 @@ describe('contributed status items', () => {
       useItem: () => item({ label: 'Also fine' }),
     })
 
-    const view = await render(<StatusItems placement="test.blast" sessionId="s1" />)
+    const view = await render(<StatusItems placement="test.blast" projectId="p1" />)
     try {
       // Without a per-item boundary this throw reaches the app shell and the user sees a blank
       // window instead of one mini app's missing glyph.
@@ -263,7 +263,7 @@ describe('contributed status items', () => {
     // registration itself has to.
     const view = await render(
       <div data-testid="bar">
-        <StatusItems placement="test.late" sessionId="s1" />
+        <StatusItems placement="test.late" projectId="p1" />
       </div>,
     )
     try {
@@ -293,7 +293,7 @@ describe('contributed status items', () => {
       useItem: () => item({ label: 'Gated open' }),
     })
     setEnabledMiniAppNames(new Set(FIXTURE_MINI_APPS.filter((name) => name !== 'gate')))
-    const view = await render(<StatusItems placement="test.gate" sessionId="s1" />)
+    const view = await render(<StatusItems placement="test.gate" projectId="p1" />)
     try {
       expect(view.html).not.toContain('Gated open')
       await view.mutate(() => setEnabledMiniAppNames(new Set(FIXTURE_MINI_APPS)))
@@ -316,7 +316,7 @@ describe('contributed status items', () => {
     const view = await render(
       <StatusItems
         placement="test.overflow"
-        sessionId="s1"
+        projectId="p1"
         max={4}
         renderOverflow={(hidden) => <span data-hidden={hidden.map((h) => h.id).join(',')} />}
       />,

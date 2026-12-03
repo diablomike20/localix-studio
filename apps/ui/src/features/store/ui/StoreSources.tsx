@@ -20,17 +20,15 @@ import {
 } from '@localixai/kit/workbench-list-row'
 import { ListSkeleton } from './PagedList'
 import { MenuEntries } from '@localixai/kit/menu-entries'
-import { Switch } from '@localixai/kit/switch'
 import { TRUST_LABELS, ago, plural, SOURCE_LABELS } from '../model/presentation'
 import { useNow } from '@localixai/mini-app-sdk/ui/now'
 import { useStoreScope } from '../model/storeContext'
 import { useStoreSources } from '../model/useStoreData'
 
-/** One source: who it is, how many packages, when it was read, its switch and its menu. */
+/** One source: who it is, how many packages, when it was read, and its menu. */
 function SourceRow({ source, onRemove }: { source: SourceView; onRemove: () => void }) {
   const store = useStoreScope()
   const now = useNow(60_000)
-  const captionId = useId()
   const titleId = useId()
   const entries: MenuEntry[] = [
     {
@@ -47,16 +45,6 @@ function SourceRow({ source, onRemove }: { source: SourceView; onRemove: () => v
         ]),
   ]
   const { trust } = source
-  // The press shows at once; the list takes over once it agrees, and the press is undone if the
-  // write is refused.
-  const [pressed, setPressed] = useState<boolean | null>(null)
-  if (pressed !== null && source.autoUpdate === pressed) setPressed(null)
-  const switchTo = (on: boolean) => {
-    const write = store.client.setSourceAutoUpdate(source.kind, source.id, on)
-    setPressed(on)
-    write.catch(() => setPressed(null))
-    store.run(write)
-  }
   return (
     <li data-source={source.id}>
       <WorkbenchListRow className="min-h-14 py-1 text-sm">
@@ -103,19 +91,6 @@ function SourceRow({ source, onRemove }: { source: SourceView; onRemove: () => v
           </span>
         </WorkbenchListRowTrigger>
         <WorkbenchListRowActions aria-label={`${source.label} controls`} className="gap-2">
-          {source.autoUpdate !== undefined && (
-            <>
-              <span id={captionId} className="text-xs text-text-soft">
-                Auto-update
-              </span>
-              <Switch
-                size="sm"
-                checked={pressed ?? source.autoUpdate}
-                aria-labelledby={`${captionId} ${titleId}`}
-                onChange={(event) => switchTo(event.target.checked)}
-              />
-            </>
-          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton size="sm" aria-label={`${source.label} actions`}>

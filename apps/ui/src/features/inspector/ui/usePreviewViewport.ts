@@ -10,29 +10,29 @@ import {
 /** Manual controls and agent commands must size the same frame and remember the
  * same dimensions when its owning conversation is hidden and shown again. */
 export function usePreviewViewport({
-  sessionId,
+  projectId,
   previewId,
   initialViewport,
   backgroundHost,
   active,
 }: {
-  sessionId: string | null
+  projectId: string | null
   previewId?: string
   initialViewport?: { width: number; height: number } | null
   backgroundHost: boolean
   active: boolean
 }) {
   useEffect(() => {
-    if (!backgroundHost && active && sessionId && previewId)
-      return usePreviewHosts.getState().attach(previewHostKey(sessionId, previewId))
-  }, [backgroundHost, active, sessionId, previewId])
+    if (!backgroundHost && active && projectId && previewId)
+      return usePreviewHosts.getState().attach(previewHostKey(projectId, previewId))
+  }, [backgroundHost, active, projectId, previewId])
   useEffect(() => {
-    if (backgroundHost || !active || !sessionId || !previewId) return
+    if (backgroundHost || !active || !projectId || !previewId) return
     const store = usePreviewStore.getState()
-    const entry = store.previewTabsBySession[sessionId]?.find((tab) => tab.previewId === previewId)
+    const entry = store.previewTabsByProject[projectId]?.find((tab) => tab.previewId === previewId)
     if (entry && !entry.userOpened)
-      store.recordPreview(sessionId, { ...entry, background: false, userOpened: true })
-  }, [backgroundHost, active, sessionId, previewId])
+      store.recordPreview(projectId, { ...entry, background: false, userOpened: true })
+  }, [backgroundHost, active, projectId, previewId])
   const [viewport, setViewport] = useState<PreviewViewportPreset>(
     initialViewport ? { label: 'Custom', ...initialViewport } : PREVIEW_VIEWPORT_FILL,
   )
@@ -53,21 +53,20 @@ export function usePreviewViewport({
       )
   }
   const changeViewport = useCallback(
-    (next: PreviewViewportPreset, opts: { byAgent?: boolean } = {}) => {
+    (next: PreviewViewportPreset) => {
       setViewport(next)
-      // Remembered on the tab, in the strip of the chat that owns it; a frame with no chat has
-      // no strip to remember it in.
-      if (sessionId && previewId)
+      // Remembered on the tab, in the strip of the project that owns it; a frame with no
+      // project has no strip to remember it in.
+      if (projectId && previewId)
         usePreviewStore
           .getState()
           .setPreviewViewport(
-            sessionId,
+            projectId,
             previewId,
             isFixedViewport(next) ? { width: next.width!, height: next.height! } : null,
-            opts.byAgent,
           )
     },
-    [sessionId, previewId],
+    [projectId, previewId],
   )
   return { viewport, fixedViewport: isFixedViewport(viewport), changeViewport }
 }

@@ -28,8 +28,8 @@ test('a page that moves while its tab is hidden is followed in its own strip', a
   })
   const emit = (name: string, payload: unknown) => callbacks.get(name)?.({ payload })
   usePreviewStore.setState({
-    previewBySession: {},
-    previewTabsBySession: {
+    previewByProject: {},
+    previewTabsByProject: {
       'chat-a': [{ previewId: 'shown-page', url: 'https://a.example/', version: 1 }],
       'chat-b': [{ previewId: 'hidden-page', url: 'https://b.example/', version: 1 }],
     },
@@ -55,7 +55,7 @@ test('a page that moves while its tab is hidden is followed in its own strip', a
     })
     emit('browser:popup', { tabId: 'hidden-page', url: 'https://popup.example/' })
     emit('browser:navigated', { tabId: 'closed-page', url: 'https://gone.example/' })
-    const strips = usePreviewStore.getState().previewTabsBySession
+    const strips = usePreviewStore.getState().previewTabsByProject
     expect(strips['chat-b']?.[0]).toMatchObject({
       url: 'http://localhost:3000/cb',
       title: 'Signed in',
@@ -68,7 +68,7 @@ test('a page that moves while its tab is hidden is followed in its own strip', a
   } finally {
     await act(async () => root.unmount())
     host.remove()
-    usePreviewStore.setState({ previewBySession: {}, previewTabsBySession: {} })
+    usePreviewStore.setState({ previewByProject: {}, previewTabsByProject: {} })
     if (previous) Object.defineProperty(window, '__TAURI__', previous)
     else delete (window as typeof window & { __TAURI__?: unknown }).__TAURI__
   }

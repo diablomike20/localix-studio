@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { getThemeVars, themeVarsBus } from '@/entities/chat/model/themeVarsBus'
+import { getThemeVars, themeVarsBus } from '@/shared/lib/themeVarsBus'
 import type {
   VfCapture,
   VfCommand,
@@ -16,7 +16,7 @@ import { commandWindow } from './commandWindow'
 import { clearProbeProblem, reportProbeProblem } from './visualFeedbackProblem'
 
 import type { VfCommandReply, VisualFeedbackBridge } from './visualFeedbackBridge'
-export type { VfCommandReply, VisualFeedbackBridge }
+export type { VisualFeedbackBridge }
 
 /**
  * Host side of the visual-feedback bridge. The probe (injected into the preview)

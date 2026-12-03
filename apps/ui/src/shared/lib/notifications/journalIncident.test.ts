@@ -15,7 +15,6 @@ function incident() {
     kind: 'transport.connection',
     origin: {
       kind: 'resource',
-      sessionId: 'LOCALIX-18',
       projectId: 'project-1',
       resourceKind: 'terminal',
       resourceId: 'pty-42',
@@ -56,7 +55,7 @@ describe('journal incident lifecycle', () => {
       severity: 'warning',
       title: 'Connection unavailable',
       origin: {
-        sessionId: 'LOCALIX-18',
+        projectId: 'project-1',
         resourceKind: 'terminal',
         resourceId: 'pty-42',
       },

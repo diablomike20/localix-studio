@@ -1,8 +1,7 @@
 # Manage credentials with Vault
 
-Vault stores credentials under stable aliases so supported runtimes can use them without embedding
-values in configuration. Use it to rotate a credential, inspect its bindings, or authorize a
-controlled agent action.
+Vault stores credentials under stable aliases so mini apps and plugins can use them without
+embedding values in configuration. Use it to rotate a credential or inspect its bindings.
 
 **Storage boundary:** the current backend encrypts values locally; the same operating-system account
 can access both the ciphertext and its key.
@@ -12,7 +11,7 @@ can access both the ciphertext and its key.
 | Task                   | Mechanism                                                                                         | Boundary                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Add a credential       | Create a user-managed Vault item with a type, alias, and value.                                   | Creation is create-only; an existing alias returns a conflict.                         |
-| Use a stable reference | User-managed items expose `secret:<alias>`; mini app strings can interpolate `${secret:<alias>}`. | Provider-managed items do not expose a reusable reference.                             |
+| Use a stable reference | User-managed items expose `secret:<alias>`; mini app strings can interpolate `${secret:<alias>}`. | Items another feature manages do not expose a reusable reference.                      |
 | Rotate a value         | Replace the encrypted payload while keeping the item and alias stable.                            | Rotation requires the current version and rejects stale writes.                        |
 | Edit metadata          | Change supported type, backend, or metadata fields.                                               | The service writes a new immutable encrypted version even when the value is unchanged. |
 | Review use             | Open an item to inspect bindings, version metadata, and audit activity.                           | Read routes return metadata, not plaintext values.                                     |
@@ -25,40 +24,25 @@ such as `service-token`, and put the credential in the masked value field. Selec
 save it; the item's **Copy reference** action copies `secret:service-token`, not the value.
 
 To replace a value, select the item and choose **Item actions → Rotate value**. Enter the
-replacement and select **Create version**. The alias stays unchanged. Provider- and system-managed
-items omit rotation and deletion from this menu; manage their value lifecycle through the owning
-connection.
+replacement and select **Create version**. The alias stays unchanged. Items a mini app, a plugin or
+the system manages omit rotation and deletion from this menu; manage their value lifecycle through
+the owner.
 
 The form clears its value field when a create or rotation request is sent, including when the
 request later fails. Re-enter the value before retrying. If the version changed meanwhile, refresh
 the item before attempting another rotation.
 
-## Let the agent sign in without seeing the credential
-
-In a browser `type` step the agent can write `${secret:<alias>}` instead of a value, alone or inside
-longer text. Localix looks the alias up in Vault only when it relays that step to the page, so the
-approval prompt and the transcript show the reference. Anything the page returns afterwards
-(snapshot, field values, console, errors) has the value removed. Values shorter than twelve
-characters are not removed from page output.
-
-A missing alias stops the step before anything is typed. A reference anywhere else in a browser
-call, such as a selector or an `evaluate` expression, is not resolved, and the result says so.
-
-After a secret is typed into a tab, that tab refuses screenshots and `evaluate` until it moves to
-another URL, because a screenshot can show the value and a script can disguise it. Snapshot and read
-still work.
-
 ## How it works
 
 ### Terms
 
-| Term            | Meaning                                                                         |
-| --------------- | ------------------------------------------------------------------------------- |
-| Vault item      | Metadata plus one encrypted primary value.                                      |
-| Alias           | The stable name used by `secret:<alias>` references.                            |
-| Version         | An immutable encrypted payload and its creation metadata.                       |
-| Binding         | A record that another configuration or runtime depends on an item.              |
-| Exposure shield | Process-local redaction of resolved values in recorded agent output and errors. |
+| Term            | Meaning                                                                   |
+| --------------- | ------------------------------------------------------------------------- |
+| Vault item      | Metadata plus one encrypted primary value.                                |
+| Alias           | The stable name used by `secret:<alias>` references.                      |
+| Version         | An immutable encrypted payload and its creation metadata.                 |
+| Binding         | A record that another configuration or runtime depends on an item.        |
+| Exposure shield | Process-local redaction of resolved values in recorded output and errors. |
 
 ### Storage and versioning
 
@@ -83,25 +67,18 @@ depends on the alias.
 
 ### Runtime access
 
-| Consumer                         | Plaintext access                                                           | Control                                                      |
-| -------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Vault workspace                  | Accepts a value on create or rotate.                                       | Read responses omit plaintext.                               |
-| Provider or mini app server code | Resolves a reference for the requested operation.                          | The trusted server process briefly holds the resolved value. |
-| Mini app interpolation           | Replaces `${secret:<alias>}` before the supported mini app operation runs. | The mini app's backend receives the resolved value.          |
-| Agent `Vault` tool               | Lists, reads metadata, creates, updates metadata, rotates, or deletes.     | Each call is classified, so a scope can `ask` on the writes. |
-
-Agent create and rotate actions collect values through a masked secret prompt. Delete requires
-explicit approval. Those three actions are declined when no human-reachable interactive session is
-available; metadata updates remain non-interactive, and the tool classifies each call so a read-only
-rule keeps `list`/`get` while denying the rest.
+| Consumer               | Plaintext access                                                           | Control                                                      |
+| ---------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Vault workspace        | Accepts a value on create or rotate.                                       | Read responses omit plaintext.                               |
+| Mini app server code   | Resolves a reference for the requested operation.                          | The trusted server process briefly holds the resolved value. |
+| Mini app interpolation | Replaces `${secret:<alias>}` before the supported mini app operation runs. | The mini app's backend receives the resolved value.          |
 
 After a runtime resolves a value, the exposure shield tracks its exact raw, URL-encoded, and Base64
 forms for that Vault user in the current process. The bounded cache holds at most 256 variant
 strings per user; newer registrations can evict older entries. It redacts matches from recorded
-results, errors, tool-input records, and progress events; it does not alter the input sent to the
-trusted consumer.
+results and errors; it does not alter the input sent to the trusted consumer.
 
-### References and agent inputs
+### References
 
 Use `secret:service-token` in a consumer that accepts a Vault reference. In a mini app field that
 supports interpolation, `${secret:service-token}` substitutes the value inside a larger string.
@@ -109,31 +86,8 @@ These spellings do not make arbitrary tools resolve secrets. Interpolation inser
 value; it does not URL-encode or shell-escape it. A missing referenced item fails resolution rather
 than substituting an empty value.
 
-The agent can inspect the item's metadata with this `Vault` input:
-
-```json
-{ "action": "get", "key": "service-token" }
-```
-
-To request rotation, it uses the version returned by `get` and explains the request:
-
-```json
-{
-  "action": "rotate",
-  "key": "service-token",
-  "expected_version": 3,
-  "reason": "Replace the expiring service credential."
-}
-```
-
-Enter the replacement value in the masked prompt. The tool schema rejects a `value` field; the agent
-receives the storage outcome. Metadata such as the title, description, and tags is visible to the
-agent through `list` and `get`, so keep credential values in the encrypted value field.
-
-Approval is not a guarantee that a mutation succeeds. A stale version must be read again before
-retrying. The agent's delete action also respects bindings and cannot force removal; use the Vault
-workspace to review bindings before an explicit forced deletion. Masked input and deletion approval
-use the shared five-minute decision deadline.
+Localix gives your agent no Vault tool: it runs in its own harness. Keep credential values in the
+encrypted value field; an item's title, description and tags are metadata and are not secret.
 
 ### HTTP boundary
 
@@ -161,8 +115,7 @@ responsibilities are deliberately narrow:
 
 Item types and sources are typed metadata. They help consumers classify a credential; they do not
 select a different implemented storage backend today. The source filter separates **Personal**,
-**Providers**, **Plugins** (a Claude Code plugin's sensitive options), **Mini apps** (a mini app's
-secret settings, shown with source **Mini app**) and **System** items.
+**Mini apps** (a mini app's secret settings, shown with source **Mini app**) and **System** items.
 
 ## Limits
 
@@ -170,8 +123,8 @@ secret settings, shown with source **Mini app**) and **System** items.
   hardware-backed custody or protect against the same operating-system account.
 - There is no implemented external Vault backend. Schema fields for backend and payload references
   do not make an external service available.
-- Trusted provider and mini app code, and the commands of an enabled plugin, can receive plaintext
-  after resolution. Install and run that code with the same care as other local code.
+- Trusted mini app code, and the commands of an enabled plugin, can receive plaintext after
+  resolution. Install and run that code with the same care as other local code.
 - The exposure shield is process-local and exact-match based. Values whose trimmed length is below
   12 characters are not registered. Older variants can be evicted, and values resolved outside the
   process are unknown to it.
@@ -184,9 +137,7 @@ secret settings, shown with source **Mini app**) and **System** items.
 
 ## Related guides
 
-- [Providers](providers.md)
 - [Build a mini app](../extending/mini-apps.md)
-- [Human-in-the-loop controls](hitl.md)
 - [Privacy and local data](../getting-started/privacy.md)
 
 ## Source of truth
@@ -197,6 +148,5 @@ secret settings, shown with source **Mini app**) and **System** items.
 - [Vault database storage](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/secrets/store.ts)
 - [Vault HTTP routes](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/secrets/routes.ts)
 - [Encryption and authenticated-data format](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/secrets/cipher.ts)
-- [Agent Vault tool and approval boundary](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/secrets/agent-tool.ts)
 - [Mini app secret interpolation](https://github.com/localixai/localix-studio/blob/main/packages/mini-app-sdk/src/backend/secret-interpolate.ts)
 - [Vault workspace UI](https://github.com/localixai/localix-studio/blob/main/apps/ui/src/features/secrets/ui/VaultWorkspace.tsx)

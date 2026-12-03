@@ -5,7 +5,7 @@ import { formatFileSize } from '@localixai/mini-app-sdk/ui/utilities'
 
 /**
  * The small round remove badge shared by image + generic chips. Exported so
- * chip-like siblings that FileChip can't own (e.g. the composer voice bubble,
+ * chip-like siblings that FileChip can't own (e.g. the voice message bubble,
  * whose player lives in a feature slice) reuse the exact same affordance. Reveals
  * on hover of an ancestor with the `group/att` class; always shown on focus.
  */
@@ -40,7 +40,7 @@ export interface FileChipProps {
   kind: 'image' | 'file' | 'text'
   name: string
   size: number
-  /** Resolved image source (blob object URL in the composer, media URL in the transcript). */
+  /** Resolved image source (blob object URL in a draft, media URL in the transcript). */
   imageSrc?: string
   /** Click a thumbnail (opens the lightbox). */
   onView?: () => void
@@ -48,7 +48,7 @@ export interface FileChipProps {
   onRemove?: () => void
   /** Read-only surfaces (the transcript) omit the remove badge. */
   readonly?: boolean
-  /** Thumbnail size for the image kind — composer `size-12`, transcript `size-20`. */
+  /** Thumbnail size for the image kind — a draft's tray `size-12`, transcript `size-20`. */
   imageClassName?: string
   /** Extra classes for the generic (non-image) chip container (e.g. `h-12` to align). */
   className?: string
@@ -56,7 +56,7 @@ export interface FileChipProps {
 
 /**
  * One unified attachment chip — an image thumbnail, or a generic icon + name + size —
- * with an optional remove badge. Shared by the composer tray and the transcript
+ * with an optional remove badge. Shared by a draft's tray and the transcript
  * attachment display so both surfaces stay in visual + behavioural lockstep; the
  * `readonly` flag drops the remove affordance on the transcript side.
  */
@@ -105,7 +105,7 @@ export function FileChip({
     <div
       className={cn(
         // Foreground veil, not `bg-surface-raised`: raised mixes from a darker ground than the
-        // composer/pane these chips sit on, so a row of attachments read as black cards.
+        // pane these chips sit on, so a row of attachments read as black cards.
         'group/att flex shrink-0 items-center gap-2 rounded-lg border border-control-border bg-field-fill py-1.5',
         removable ? 'pl-2.5 pr-1.5' : 'px-2.5',
         className,

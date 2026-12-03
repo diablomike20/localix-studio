@@ -9,11 +9,3 @@
 export async function turns(n = 12): Promise<void> {
   for (let i = 0; i < n; i++) await new Promise<void>((resolve) => setImmediate(resolve))
 }
-
-/** `n` event-loop turns inside React's `act`, so the renders they cause are flushed too. */
-export async function settle(n = 12): Promise<void> {
-  const { act } = await import('react')
-  await act(async () => {
-    await turns(n)
-  })
-}

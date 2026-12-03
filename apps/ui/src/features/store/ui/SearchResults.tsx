@@ -157,9 +157,6 @@ export function SearchResults({ query }: { query: string }) {
               Clear filters
             </Button>
           )}
-          {page.first?.strategy?.mode === 'lexical' && (
-            <span className="text-2xs text-text-faint">Matched by words only</span>
-          )}
         </div>
       </div>
       <p role="status" className="sr-only">

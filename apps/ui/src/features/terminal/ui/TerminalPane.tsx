@@ -35,14 +35,14 @@ import {
 export function TerminalPane({
   paneId,
   terminalId,
-  sessionId,
+  projectId,
   owned,
   active,
 }: {
   paneId: string
   terminalId: string
   /** The chat this terminal belongs to (its tab's scope). */
-  sessionId: string
+  projectId: string
   owned: boolean
   active: boolean
 }) {
@@ -97,7 +97,7 @@ export function TerminalPane({
     },
     paneId,
     terminalId,
-    sessionId,
+    projectId,
     owned,
     active,
     terminalExit,
@@ -110,10 +110,10 @@ export function TerminalPane({
   })
 
   const recover = useCallback(() => {
-    void openNewTerminal(sessionId).then((opened) => {
+    void openNewTerminal(projectId).then((opened) => {
       if (opened) closeGridTab(paneId)
     })
-  }, [sessionId, paneId])
+  }, [projectId, paneId])
 
   // A pane that will not come back. The transport incident above traces the reconnect attempts;
   // this is the standing fact that the terminal is over, and the only one carrying the recovery.
@@ -156,9 +156,9 @@ export function TerminalPane({
   // block (flushing any command queued for that chat before connect).
   useEffect(() => {
     if (active && connected && writeRef.current) {
-      return terminalBus.setActiveSender(sessionId, (data) => writeRef.current?.(data))
+      return terminalBus.setActiveSender(projectId, (data) => writeRef.current?.(data))
     }
-  }, [active, connected, sessionId])
+  }, [active, connected, projectId])
 
   // No ground coat: the hosting pane already paints one, and under the macOS glass theme the
   // ground tokens carry alpha — a second pane-sized coat compounds into an opaque slab. This is
@@ -215,7 +215,7 @@ export function TerminalPane({
           />
         )}
         <TerminalPaneOverlays
-          sessionId={sessionId}
+          projectId={projectId}
           linkPick={linkPick}
           setLinkPick={setLinkPick}
           cmdMenu={cmdMenu}

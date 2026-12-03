@@ -13,7 +13,7 @@ beforeEach(() => {
     title: 'Build',
     scope: 's1',
     payload: {
-      sessionId: 's1',
+      projectId: 's1',
       terminalId: 'failed',
       owned: false,
       terminalExit: { exitCode: 1, command: 'bun build', cwd: '/work/frontend' },
@@ -49,7 +49,7 @@ test('restarts the same command and only replaces the old tab after spawn succee
   answer({ terminalId: 'replacement' })
   expect(await pending).toBe(true)
   expect(spawn).toHaveBeenCalledWith({
-    sessionId: 's1',
+    projectId: 's1',
     command: 'bun build',
     cwd: '/work/frontend',
   })
@@ -83,7 +83,7 @@ test('restarting an interactive shell creates a fresh shell in the same session'
   expect(await restartTerminalTab(item.id)).toBe(true)
   const init = request.mock.calls[0]?.[1]
   expect(typeof init?.body).toBe('string')
-  expect(JSON.parse(init!.body as string)).toEqual({ sessionId: 's1' })
+  expect(JSON.parse(init!.body as string)).toEqual({ projectId: 's1' })
   expect(useGridStore.getState().items['terminal:new-shell']?.payload?.terminalExit).toBeUndefined()
 })
 

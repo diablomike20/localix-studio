@@ -57,14 +57,14 @@ open problem.
 
 - `change_events` is the log, ordered by `seq` and split into streams (`core`, `mini-app:<name>`);
   see `packages/change-feed/src/feed.ts`.
-- The semantic index is a derived store: `apps/api/src/bootstrap/semantic-changes.ts` subscribes it
-  to the core stream, and `apps/api/src/features/embeddings/targets.ts` turns notices into index
-  work.
+- The client topics are derived data: `apps/api/src/features/realtime/relay.ts` subscribes to the
+  core stream and turns notices into the topics a window re-reads, so they can be rebuilt from the
+  owners.
 - Retention in `prune` keeps notices for a day after every cursor has passed them, and drops cursors
   untouched for a month.
-- Owners whose data changes outside the app announce `resync`
-  (`apps/api/src/features/capabilities/changes.ts`), which plays the role of a compacted "all of
-  this kind" record.
+- Owners whose data changes outside the app announce `resync` (the mini apps service,
+  `apps/api/src/features/mini-apps/service.ts`, records `mini-app` `resync` after a reload), which
+  plays the role of a compacted "all of this kind" record.
 
 Related: [Projectors and reactors](projectors-and-reactors.md),
 [Replay then live](replay-then-live.md).

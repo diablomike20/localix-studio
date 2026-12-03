@@ -7,7 +7,7 @@
  * - A new socket drops every server-side subscription, and the frames sent while it was down are
  *   gone. A copy that did not re-subscribe on reconnect showed a view that silently stopped at the
  *   outage; one that re-subscribed but did not tell its followers left the gap unread.
- * - Two surfaces following one key (a tab and a composer strip) must share ONE subscription, or
+ * - Two surfaces following one key (a tab and a status item) must share ONE subscription, or
  *   the first to leave unsubscribes the other. Followers are refcounted per key here.
  * - `live` must fall the moment the socket drops, not when it comes back: a poll gated on it
  *   otherwise stayed at its slow "the stream has this" cadence for the whole outage.

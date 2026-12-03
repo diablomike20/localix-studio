@@ -20,9 +20,9 @@ bun run format               # oxfmt --write
 Run one test from the repository root so `bunfig.toml`'s preload and vendor ignore apply:
 
 ```bash
-bun test apps/api/src/features/chat/wake-provenance.test.ts   # one file
-bun test apps/api/src/features/loops                          # a path substring, not a directory
-bun test apps/ui/src/entities/chat -t "renders the queue"     # filter by test name
+bun test apps/api/src/features/localixd/wake-target.test.ts   # one file
+bun test apps/api/src/features/projects                       # a path substring, not a directory
+bun test apps/ui/src/pages/workspace -t "project"             # filter by test name
 ```
 
 `bun test <filter>` matches substrings, so keep filters specific. Turbo caches test and build
@@ -30,198 +30,102 @@ results, so suspect the cache when a failure disappears without an edit.
 
 ## Runtime shape
 
-A Bun and Hono API (`apps/api`) owns the agent runtime, tools, permissions, storage and one
-multiplexed websocket (`/rpc/ws`) that carries every live update. The React workspace (`apps/ui`) is
-a typed Hono RPC client over that API. `apps/desktop-tauri` wraps both as the shipped app, and
-`site/` is the product and documentation website. Everything persisted lives under `~/.localix`
-(`localix.db`, the vault, `plugins/` for Claude Code plugins and `mini-apps/` for mini apps). This
+Studio runs no agent of its own. A Bun and Hono API (`apps/api`) owns the workspace (projects,
+files, terminals, language servers, previews), the Store, the mini apps, secrets, notifications and
+one multiplexed websocket (`/rpc/ws`) that carries every live update. The chat is Localix Code's:
+`apps/api/src/features/localixd/host.ts` hosts its core and carries it over that socket, and the
+daemon [localixd](https://github.com/localixai/localixd) runs the person's own agent (Claude Code,
+Codex, any ACP agent). The React workspace (`apps/ui`) is a typed Hono RPC client over the API, and
+renders the chat with `@localix-code/ui` in `features/chat/ui/ChatPane.tsx`. `apps/desktop-tauri`
+wraps both as the shipped app, and `site/` is the product and documentation website. Everything
+persisted lives under `~/.localix` (`localix.db`, the vault, `mini-apps/` for mini apps). This
 repository holds no mini app and no plugin: Localix's own live in the
 [Localix marketplace](https://github.com/localixai/localix-marketplace) and install from it like
 anyone's.
 
-The desktop [agent island](agent-island.md) uses a separate UI entry (`app/islandEntry.tsx`) and the
-existing attention pipeline. Its native host lives in `island.rs` (page commands in
-`island_commands.rs`), `island_macos.rs` and `island_pointer.rs`; the state machine and request
-queue live under `features/agent-island/`, and the card is the shared `HitlAttentionBody`
-(`embedded`). Island sizes live in `features/agent-island/model/geometry.ts` and its Rust mirror
-`island::geometry`.
-
 A [mini app installed as a Mac app](mini-app-mac-apps.md) is a mini app installed as its own macOS
 app: a generated bundle whose executable is a clone of the desktop binary. `app_runner*.rs` is that
 binary's app mode (window, glass, menu, the page served from the host's UI build); `app_bundle*.rs`
-and `app_icon.rs` install, refresh and remove the bundles. The page is the workspace with
-`chrome="app"`, driven by `shared/lib/standaloneApp.ts` and `pages/chat/model/useMiniApp.ts`; each
-app's conversations live in a project of its own (`shared/lib/standaloneAppProject.ts`). Install
-actions and icons live in `features/standalone-mini-apps/`.
+and `app_icon.rs` install, refresh and remove the bundles. The page is the workspace, driven by
+`shared/lib/standaloneApp.ts` and `pages/workspace/model/useStandaloneApp.ts`; each app's work lives
+in a project of its own (`shared/lib/standaloneAppProject.ts`). Install actions and icons live in
+`features/standalone-mini-apps/`.
 
-An extension is a [plugin or a mini app](plugins-and-mini-apps.md), never both: a plugin is
-`.claude-plugin/plugin.json` in the Claude Code format, read by the kit `@localix-ai/agent-plugins`
-(no Localix knowledge); a mini app is `.localix-mini-app/mini-app.json`
-(`@localixai/mini-app-sdk/app-manifest`) with its `guide.md`, which the agent reads with
-`MiniAppGuide` (`agent-core/tools/mini-app-guide.ts`). `apps/api/src/features/plugins/kit/` is the
-only place that value-imports the kit (rule X7): `kit/catalog/read-folder.ts` reads a plugin folder
-with it and maps the result to the one runtime manifest the loader uses (`kit/catalog/manifest.ts`).
-It reads only `.claude-plugin/plugin.json`: a root `plugin.json` is not a manifest, and a folder
-holding `.localix-mini-app/mini-app.json` is refused as a plugin. Mini apps are found and read by
-`apps/api/src/features/mini-apps/discovery.ts`. Making a mini app is not the core's: the authoring
-plugin of the [Localix marketplace](https://github.com/localixai/localix-marketplace) scaffolds,
-checks and builds one from the mini app kit, whose validation tools are
-`features/mini-apps/kit-tools.ts`, and `features/mini-apps/local-install.ts` installs the package it
-builds.
+An extension is a [plugin or a mini app](plugins-and-mini-apps.md), never both. A Claude Code plugin
+is installed into the person's own Claude Code by the `claude plugin` command
+(`apps/api/src/features/claude-plugins/`); Studio never reads or writes Claude Code's files. A mini
+app is `.localix-mini-app/mini-app.json` (`@localixai/mini-app-sdk/app-manifest`) with its
+`guide.md`, which the agent reads through the guide tool (`features/mini-apps/guide-tool.ts`). Mini
+apps are found and read by `apps/api/src/features/mini-apps/discovery.ts`. Making a mini app is not
+the core's: the authoring plugin of the Localix marketplace scaffolds, checks and builds one from
+the mini app kit, whose validation tools are `features/mini-apps/kit-tools.ts`, and
+`features/mini-apps/local-install.ts` installs the package it builds.
 
-## Boot is phased, and the phases exist because of cycles
+## Boot is phased
 
-`apps/api/src/bootstrap.ts` composes the `bootstrap/*` phases in order: infra, registries,
-mini-app-hosts, domain-services, engines, chat-service-deps, agent-facade, app-services, create-app
-and ops-timers. `serviceRefs` is the forward holder for genuine cycles: a service that needs the
-finished `chatService` (its wake primitive, stream registry or cwd resolution) is built in
-`bootstrap/session-services.ts` and read back lazily.
+`apps/api/src/bootstrap.ts` composes the `bootstrap/*` phases in order: infra, registries, workspace
+(projects, files, terminals, language servers, previews), localixd, the mini app hosts, the store,
+and the search registry (`boot/search.ts`). The change-feed consumers (`relay`, `project-followers`)
+are subscribed after them, and what needs the server's address (the MCP endpoint handed to localixd,
+the mini apps' start, retention and timers) runs once it listens.
 
-## The agent boundary is enforced
+## The chat is localixd's
 
-`features/agent-core` is the provider-agnostic agent loop: tools, prompts, permissions and profiles.
-`features/chat` is one host that drives it. agent-core must not value-import `features/chat`, and
-`agent-core/agnostic-boundary.test.ts` reads the sources to prove it. So a tool never reaches for
-the chat runtime: it declares an injected host port, one key of `OptionalToolPorts` named after the
-tool (`optional.loops`, `optional.browser` and so on), and
-`features/chat/runtime/run/runtime-tool-ports.ts` builds it for `runtime-tools.ts`.
-`createRuntimeToolRegistry` takes three bags: `policy` (surface, profile, disabled tools and mini
-app `extraTools`), `core` (the dependencies of the always-on tools) and `optional` (the ports).
+`features/localixd/host.ts` creates the chat core, and `bridge.ts` is what passes between the chat's
+pages and Studio's window besides the core's own messages (open a file or a diff in the editor, put
+text in a terminal, copy, notify). `daemon/` finds and starts the daemon (`locate.ts`,
+`process.ts`). `ask.ts` is a one-shot question on a connection of its own, for a mini app's
+decision. `wake-target.ts` picks the chat open in a project's folder, so a wake finds the chat of
+that project. Chats start in the folder of a project, which `bootstrap/localixd.ts` tells the daemon
+again whenever a project changes.
 
-## A tool's path to the model
+## A mini app's tool path to the agent
 
-`agent-core/tool-names.ts` (the `BUILTIN_TOOL_CATALOG`) feeds `run-shape.ts`
-(`resolveRunProfile(agent, sessionKind)` gives `toolExposure`, plus `openToolset` for chat). That
-feeds `createRuntimeToolRegistry` (`tool-registry-core.ts`, `tool-registry-optionals.ts` and mini
-app `extraTools`), and then the filters apply: the client's `toolSurface`, `interactiveOnly` for
-non-chat runs, and the effective `disabledTools` (the capability rules of the global, project and
-agent chain). The system prompt ships only the roster of names. Per-tool semantics stay in the
-schema, and prompt sections gate on `hasTool(...)` (`agent-core/prompt/sections/`, ordered by
-`prompt/catalog.ts`).
-
-## Wakes: one primitive, many producers
-
-`chatService.wakeSession(request: WakeRequest)` (`chat/contracts/queue.ts`: user, session, content,
-a required `source`, and optional `to` and `deliveryKey`) is the only way a turn starts without a
-person typing. Each producer has its `source`:
-
-| Producer                                             | `source`     | Where                                             |
-| ---------------------------------------------------- | ------------ | ------------------------------------------------- |
-| A loop's trigger fire                                | `loop`       | `bootstrap/loop-action.ts`                        |
-| A background job's exit notice                       | `bg-job`     | `runtime/exit-notices.ts`                         |
-| A monitor's event                                    | `bg-monitor` | `features/monitors/action.ts`                     |
-| A finished sub-agent's report                        | `subagent`   | `runtime/delegation-report.ts`                    |
-| A Claude Code `asyncRewake` hook                     | `hook`       | `features/cc-hooks`                               |
-| A reaction on a message                              | `reaction`   | `chat/contracts/queue.ts` (the `WakeSource` list) |
-| The person's **Continue** on stopped work            | `resume`     | `features/resume/registry.ts`                     |
-| Mini app backends, plugin monitors, inbound webhooks | `external`   | `chat/contracts/queue.ts` (the `WakeSource` list) |
-
-A `resume` point is registered by a producer such as the approved plan, and the client offers one
-only while nobody works on the conversation. No mini app board wakes a session: a task-board mini
-app records work and never starts a run.
-
-Every wake enters the durable priority queue (`features/chat/runtime/wake-queue.ts`, admission in
-`wake-queue/wake.ts`). An entry is typed by its kind (`wake-queue/entry.ts`): the person's words, a
-queued command, a machine event, a child's report, or an agent ticket. One table says what the queue
-does with each kind (`wake-queue/kinds.ts`): whether a running model may take it, which entries it
-is delivered with, and how a delivery is worded and routed. The person's words are priority 0 and
-pre-empt wakes at 10, and `SELF_CAUSED_WAKES` bounds agent-caused chains.
-
-Some entries are delivered together as one turn (`wake-queue/selection.ts`):
-
-- the reports to one delegator, held while its other children are still owed a report
-  (`wake-queue/holds.ts`, five minutes at most);
-- the wakes of one stream (`WakeRequest.coalesce`, such as a monitor's fires);
-- the person's lines typed in a row for the same agents.
-
-A band claimed together keeps its name (`batch_id`) until it is acknowledged, so a delivery that a
-crash interrupted replays with the same entries and transcript row. A wake persists a hidden
-internal user row carrying its `WakeSource`, and `features/chat/wake-provenance.ts` lifts that onto
-the next visible assistant message, which is what renders the "via Loop" chip.
-
-A trigger's fire and every producer that cannot await a turn (mini app backends, plugin monitors, a
-finished child's report, a reaction) wake through one delivery, `features/triggers/delivery.ts`.
-`deliver` answers delivered, missed or failed, and `send` logs an undelivered one against its
-subject. It is bound once in `bootstrap.ts` as `wakes`. A fire is keyed `trg:<id>:<seq>`, so a
-retried fire is the same delivery, and nothing skips a busy session because the queue holds the
-wake. A loop is the exception on purpose: its fire settles on the run's outcome
-(`wakeSessionAndWait`), not on admission.
-
-## Long-running work
-
-`Bash background:true` spawns a `BgProc` (`agent-core/tools/bash/bash-process.ts`), a PTY pane when
-a terminal host is wired and a detached child otherwise, and registers live actions with the run's
-`asyncRegistry` (`features/chat/runtime/run/async-registry.ts`). That records the job in the work
-registry (`features/work/registry.ts`): one durable row per job, monitor, promoted call or detached
-sub-agent (`run/subagent-work.ts`), one `bg-N`, `mon-N` or `sub-N` namespace per session that never
-reuses an id, and one owner filter (`work.list` and `work.resolve`) that the `Jobs` tool, the prompt
-and the snapshot all read through. Work still `running` at boot was lost with the old process:
-`hydrate` marks it `lost`, and `runtime/lost-work.ts` corrects the tool item that showed it.
-
-A monitor (`Bash until`) is a trigger (`poll`, or `stream` for a watched command;
-`features/monitors/action.ts` is what its fire does) plus a work record whose `event_count` and
-`last_event` the composer's work strip shows. Its work is held at boot until the triggers load, so a
-polled wait resumes (`work.adopt`) and a stream ends with `restart` and one wake
-(`bootstrap/triggers.ts` orders this).
-
-A `notify` job's finish and a Claude Code `asyncRewake` hook's exit 2 are exit notices
-(`runtime/exit-notices.ts`): a `process-exit` trigger armed as the process starts and fired once
-(`trg:<id>:1`, where a repeat is a duplicate). It is dismissed for an exit nobody awaits, and for a
-job it sends one "lost" wake when a restart killed it. A fact that becomes true in the middle of a
-turn, such as a finished job, rides `runtime/mid-run-reminders.ts` and is drained at a tool-result
-seam rather than opening a new turn.
+`bootstrap/mini-app-mcp.ts` turns every loaded mini app's agent tools into one toolset;
+`features/mcp-server/` serves it as the MCP server `localix-studio` (`/mcp`, bearer token,
+registered with localixd after the server listens). The harness decides whether to ask the person
+from the tool's MCP annotations. A mini app starts a turn through
+`features/mini-apps/mini-app-wake.ts`, which delivers into the chat open in the project's folder,
+and asks a question through `features/mini-apps/decision-host.ts`.
 
 ## Streaming and the read model
 
 [Client/server interaction and workspace synchronization](client-server-sync.md) maps every
 transport, shared read model, window-owned state and recovery rule. Shared resource mutations are
-announced by their owners and relayed to topics in `features/realtime/relay.ts`; client adapters use
-`shared/api/resourceSync.ts` over the existing socket. Conversation roster events apply directly,
-while low-frequency resource changes coalesce into authoritative reads.
-
-`features/chat/runtime/session-stream-registry.ts` tags each opcode (`replayable`, `watched`).
-`scripts/stream-contract-guard.test.ts` pins the opcode set in both directions. A new server event
-without a handler in `apps/ui/src/shared/api/applyStreamEvent/` (one file per event family, merged
-by the typed map in `applyStreamEvent.ts`, which also fails `tsc` for a missing opcode) fails the
-suite, because a client that does not know an opcode drops it silently. Ephemeral runtime state,
-such as active loops and the queue, is overlaid onto the read model in
-`features/chat/service/query-facade.ts` and has no database column.
+announced by their owners on the change feed and relayed to topics in `features/realtime/relay.ts`;
+client adapters use `shared/api/resourceSync.ts` over the existing socket and re-read on a poke.
 
 ## The UI
 
 The UI is feature-sliced: `app`, `pages`, `widgets`, `features`, `entities` and `shared`.
-`entities/chat` (the chat store, transcript and composer) and `entities/workspace-grid` (the grid
-store) sit below the features that read them. Server calls go through the typed client in
-`shared/api/client.ts`, and live state lands in `shared/api/applyStreamEvent.ts`. A response is read
-with `unwrap`, whose type comes from the route itself, so renaming a field in an API route is a type
-error where the UI reads it. Write no type argument for it and fetch no `/rpc/` URL by hand;
-`scripts/api-contract-guard.test.ts` fails on both.
+`entities/project` and `entities/workspace-grid` (the grid store, scoped by project) sit below the
+features that read them. The workbench page is `pages/workspace`; the URL is `/project/<id>/...`
+(`shared/routing/routes.ts`). Server calls go through the typed client in `shared/api/client.ts`. A
+response is read with `unwrap`, whose type comes from the route itself, so renaming a field in an
+API route is a type error where the UI reads it. Write no type argument for it and fetch no `/rpc/`
+URL by hand; `scripts/api-contract-guard.test.ts` fails on both.
 
-Live session state is surfaced above the composer through the strips in
-`entities/chat/ui/prompt-input/ComposerHeaderStrips.tsx`; follow that pattern rather than adding a
-second place. The shared mini app runtime is `@localixai/mini-app-sdk/ui`, and `apps/ui` never names
-a specific mini app. The rules for menus and for marking a recommended step are in
+The shared mini app runtime is `@localixai/mini-app-sdk/ui`, and `apps/ui` never names a specific
+mini app. The rules for menus and for marking a recommended step are in
 [Visual system](visual-system.md).
 
 ## Shared leaves
 
-`apps/api/package.json` exports narrow subpaths (`./tool-names`, `./item-format`,
-`./wake-provenance`, `./loops-format` and others) so the browser imports the one owner of a rule
-instead of the server bundle. When both sides need the same rule, give it a leaf and delete the
-copy. Two copies drifting is why `wake-provenance` exists.
+`apps/api/package.json` exports narrow subpaths (`./notification-contracts`, `./recovery`,
+`./realtime-resources`, `./localixd-bridge` and others) so the browser imports the one owner of a
+rule instead of the server bundle. When both sides need the same rule, give it a leaf and delete the
+copy.
 
 ## Where to touch for a typical change
 
-| Change                  | Path through the code                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A model-facing tool     | `agent-core/tools/<tool>` + catalog entry in `tool-names.ts` + a port keyed by the tool name in `OptionalToolPorts` (`tool-registry.ts`) + its `optional.<name>` branch in `tool-registry-optionals.ts` + the host port in `chat/runtime/run/runtime-tool-ports.ts` + prompt section (`tool-port-shape.test.ts` pins the three in lockstep)                                                                                                  |
-| A stream event          | `chat/contracts/stream.ts` + `session-stream-registry.ts` + publisher + a handler in its family under `ui/shared/api/applyStreamEvent/` (guarded)                                                                                                                                                                                                                                                                                            |
-| Live state in the input | `chat/contracts/read-model.ts` + `service/query-facade.ts` overlay + a strip in `ui/.../prompt-input/` wired into `ComposerHeaderStrips.tsx`                                                                                                                                                                                                                                                                                                 |
-| A new wake producer     | its own `features/<x>` engine + `bootstrap/session-services.ts` (or `engines.ts`) + a `WakeSource` in `chat/contracts/queue.ts` + label in `wake-provenance.ts` + the one delivery `wakes` (`triggers/delivery.ts`) if it cannot await a turn                                                                                                                                                                                                |
-| A new kind of Continue  | a `ResumeProducer` (`features/resume/contracts.ts`: `list` + `take`) registered in `bootstrap/session-services.ts`, and `registry.changed(owner)` when its work changes; the UI needs nothing (`ResumeStrip`) unless the kind has its own row (`RESUME_KINDS_WITH_OWN_ROW`). Never a per-feature Continue button or endpoint                                                                                                                 |
-| A model judgment        | a typed question to `features/decisions` (`DecisionService.decide`, its own `purpose`) or texts to `semanticService.vectors` (`embeddings/semantic-vectors.ts`: `rank`, `embed`), the ports search and mini apps share. Models are named only in `decisions/models.ts` and `embeddings/models.ts`. Never resolve a model, keep a deadline or compute a cosine in the consumer; always keep its fallback for an outcome without answers       |
-| A mini app capability   | Not in this repository: a mini app (`mini-app.json`, `guide.md` with pages in `guide/`, `backend/index.ts`, `ui/register.tsx`) is written against the `@localixai/mini-app-sdk` contract in its own repository, such as the Localix marketplace; this repository changes the SDK and the kit, and installed copies run from `~/.localix/mini-apps/<name>/`. A Claude Code plugin's parts live in `.claude-plugin/` and its component folders |
-| A schema change         | a new file in `apps/api/migrations/` + `db/types.ts`; no existing migration is ever renamed, edited or deleted, because `bun run dev` has already run it on your database (`migration-ledger.ts` refuses to boot, `migration-freeze.test.ts` refuses in CI); see `apps/api/migrations/README.md`                                                                                                                                             |
+| Change                   | Path through the code                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What the chat can do     | Not here: the chat is Localix Code's (`@localix-code/*`). Studio's part is `features/localixd/` (host, bridge, wake target) and `apps/ui/src/features/chat/` (the pane and the commands it runs in the window)                                                                                                                                             |
+| A mini app's agent tool  | The tool is the mini app's (`@localixai/mini-app-sdk/backend`); the host side is `bootstrap/mini-app-mcp.ts`, `features/mcp-server/` and `features/mini-apps/tool-policy.ts`                                                                                                                                                                               |
+| A live resource          | The owner records a change on the change feed; `features/realtime/relay.ts` pokes the topic; the UI re-reads it through `shared/api/resourceSync.ts`                                                                                                                                                                                                       |
+| A project-scoped surface | The grid store (`entities/workspace-grid`) keys it by project, and `shared/routing/routes.ts` gives it its path under `/project/<id>`                                                                                                                                                                                                                      |
+| A mini app capability    | Not in this repository: a mini app (`mini-app.json`, `guide.md` with pages in `guide/`, `backend/index.ts`, `ui/register.tsx`) is written against the `@localixai/mini-app-sdk` contract in its own repository, such as the Localix marketplace; this repository changes the SDK and the kit, and installed copies run from `~/.localix/mini-apps/<name>/` |
+| A schema change          | a new file in `apps/api/migrations/` + `db/types.ts`; no existing migration is ever renamed, edited or deleted, because `bun run dev` has already run it on your database (`migration-ledger.ts` refuses to boot, `migration-freeze.test.ts` refuses in CI); see `apps/api/migrations/README.md`                                                           |
 
 Markdown grammar and rendering come from the `flowdown` package; the workspace owns mentions, links,
 checklists, diagrams' controls and content actions (`apps/ui/src/shared/ui`) and their look

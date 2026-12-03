@@ -5,11 +5,11 @@ import type { PreviewEntry } from '../model/preview'
 import { readPageEvent, WEB_URL, type PageEvent } from './useNativePageEvents'
 
 /** The chat whose Browser strip holds a tab, and the tab as stored there. */
-function findTab(tabId: string): { sessionId: string; tab: PreviewEntry } | null {
-  const strips = usePreviewStore.getState().previewTabsBySession
-  for (const [sessionId, tabs] of Object.entries(strips)) {
+function findTab(tabId: string): { projectId: string; tab: PreviewEntry } | null {
+  const strips = usePreviewStore.getState().previewTabsByProject
+  for (const [projectId, tabs] of Object.entries(strips)) {
     const tab = tabs.find((entry) => entry.previewId === tabId)
-    if (tab) return { sessionId, tab }
+    if (tab) return { projectId, tab }
   }
   return null
 }
@@ -22,7 +22,7 @@ function followAddress(event: PageEvent): void {
   // must not hand the live page to the frame, which would load it a second time.
   usePreviewStore
     .getState()
-    .updateBrowserTab(found.sessionId, event.tabId, { url: event.url, nativePage: true })
+    .updateBrowserTab(found.projectId, event.tabId, { url: event.url, nativePage: true })
 }
 
 /**
@@ -62,12 +62,12 @@ export function useNativePageSync(): void {
       if (found && found.tab.title !== event.title)
         usePreviewStore
           .getState()
-          .updateBrowserTab(found.sessionId, event.tabId, { title: event.title ?? undefined })
+          .updateBrowserTab(found.projectId, event.tabId, { title: event.title ?? undefined })
     })
     subscribe('browser:popup', (event) => {
       const found = event.url && WEB_URL.test(event.url) ? findTab(event.tabId) : null
       // A popup opens beside its opener, in the same chat's Browser.
-      if (found && event.url) usePreviewStore.getState().openBrowserTab(found.sessionId, event.url)
+      if (found && event.url) usePreviewStore.getState().openBrowserTab(found.projectId, event.url)
     })
     return () => {
       disposed = true

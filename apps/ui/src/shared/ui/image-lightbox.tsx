@@ -14,11 +14,11 @@ import { useCopiedFlag } from '@/shared/hooks/useCopiedFlag'
  * dialog's), so they're always easy to find regardless of image size. Render once
  * and drive with a small piece of state:
  *   `<ImageLightbox image={zoom} onClose={() => setZoom(null)} />`
- * Shared by the message attachments and the composer attachment trays.
+ * Shared by the message attachments and the comment drafts' attachment trays.
  *
  * Opt-in paging: pass `onPrev`/`onNext` (with `hasPrev`/`hasNext`) to add edge
  * chevrons + ←/→ arrow-key paging between the images one message carries. Callers
- * that omit them (composer trays) render a plain single-image viewer.
+ * that omit them (attachment trays) render a plain single-image viewer.
  */
 export function ImageLightbox({
   image,

@@ -8,7 +8,6 @@ export default defineUiLocation({
   uri: 'localix://ui/picker/workspace-symbol',
   title: 'Go to symbol in workspace',
   description: 'Search symbols across the current workspace',
-  agent: { description: 'Search symbols across the current workspace' },
   keywords: ['lsp', 'method', 'class', 'function'],
   group: 'Navigation',
   Icon: Braces,

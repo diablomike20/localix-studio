@@ -6,13 +6,9 @@
  * implement, while an accessor is mechanical forwarding. Keeping them in one file meant every
  * contract review also scrolled past four hundred lines of one-line delegations.
  *
- * `runtime.ts` re-exports all of this, so `@localixai/mini-app-sdk/ui/runtime` is unchanged. The
- * completion payloads live one file further out, in `runtime-completion-payloads.ts`, and are
- * re-exported here for the same reason.
+ * `runtime.ts` re-exports all of this, so `@localixai/mini-app-sdk/ui/runtime` is unchanged.
  */
-export * from './runtime-completion-payloads'
-import type { AgentItem } from '@localixai/agent/agents'
-import type { IconComponent, MessageBindingDraft, WorkItemLike } from './contrib'
+import type { WorkItemLike } from './contrib'
 
 /** Open a file in the host's code editor, optionally at an exact position (like `code -g file:line:col`). */
 /**
@@ -24,15 +20,14 @@ import type { IconComponent, MessageBindingDraft, WorkItemLike } from './contrib
  * Typing them here would drag a source-control vocabulary into a seam every mini app shares.
  */
 /**
- * Every workspace open names the chat its tab belongs to — `useWorkItemSessionId()` in a tab, the
- * `sessionId` prop of a session surface, the session a route or a tool call carries. The host used
- * to fill a missing one with the chat on screen, so a mini app tab kept in the background opened
- * its file, diff or preview in another chat's workspace. The host now refuses a session open that
- * names none.
+ * Every workspace open names the project its tab belongs to — `useWorkItemProjectId()` in a tab,
+ * the `projectId` prop of a project surface, the project a route or a tool call carries — so a
+ * mini app tab never opens its file or diff in a project it does not belong to. The host refuses
+ * an open that names none.
  */
 export interface MiniAppOpenDiffRequest {
-  /** The chat whose workspace the diff tab opens in. */
-  sessionId: string
+  /** The project whose workbench the diff tab opens in. */
+  projectId: string
   /** Absolute path, or an identity string when `multiFile` is set. */
   path: string
   /** The unified diff text. */
@@ -56,8 +51,8 @@ export interface MiniAppOpenDiffRequest {
 }
 
 export interface MiniAppOpenFileRequest {
-  /** The chat whose workspace the file tab opens in. */
-  sessionId: string
+  /** The project whose workbench the file tab opens in. */
+  projectId: string
   /** Absolute path of the file. */
   path: string
   /** 1-indexed line to reveal and place the cursor on. */
@@ -81,60 +76,16 @@ export interface MiniAppOpenFileRequest {
   openWith?: 'builtin'
 }
 
-/**
- * Show built HTML in the host's Preview panel — the door beside {@link MiniAppOpenFileRequest} for a
- * mini app whose output is a page rather than a document to read.
- *
- * A PATH, and the same one the editor's own "open preview" for an `.html` file passes: the host
- * serves the file's directory over loopback and attaches the panel through its injecting proxy, so
- * relative links between the built pages work and a republish reveals. Deliberately not a URL and
- * not a directory plus an entry — a mini app does not know what port anything is on, and there is
- * already one way to ask for this.
- */
-export interface MiniAppOpenPreviewRequest {
-  /** Absolute path of the HTML file to open. Its directory is what gets served, unless `root`
-   *  names a wider one. */
-  path: string
-  title?: string
-  /**
-   * The session whose Browser tab opens. A mini app view is bound to a session (its work item's
-   * scope) and that is the one its export belongs to; defaulting to the ACTIVE chat session put the
-   * preview on a different session's panel whenever the two disagreed, and the click did nothing
-   * visible.
-   */
-  sessionId: string
-  /**
-   * The directory to serve, when `path` sits somewhere BELOW it — a multi-page static export whose
-   * pages live at `pricing/index.html`, `about/index.html`, and so on. Serving only `path`'s own
-   * directory made every nested page lose its `assets/` and every cross-page link resolve back to
-   * itself. Omit for a single standalone file, whose own directory already is the whole preview.
-   */
-  root?: string
-}
-
 export interface MiniAppWorkItemRequest {
   workKind: string
   id: string
   title: string
-  /** The chat the tab belongs to. `null` only for a kind registered with `scope: 'global'` (an
-   *  app-level surface that reads no session); the host refuses a session kind without one. */
+  /** The project the tab belongs to. `null` only for a kind registered with `scope: 'global'` (an
+   *  app-level surface that reads no project); the host refuses a project kind without one. */
   scope: string | null
   payload?: Record<string, unknown>
   ephemeral?: boolean
   replace?: boolean
-}
-
-export interface MiniAppComposerInsert {
-  text?: string
-  bindings?: MessageBindingDraft[]
-  replace?: boolean
-  submit?: boolean
-  internal?: boolean
-  /** The chat whose composer receives the text. Without it the insert went to whichever
-   *  composer had focus — another chat's, when the mini app surface belonged to a background one.
-   *  */
-  sessionId: string
-  buffer?: boolean
 }
 
 /** Read-only workspace state exposed without leaking the host's store implementation. */
@@ -157,84 +108,8 @@ export interface MiniAppSecretReference {
   reference: string
 }
 
-/** Stable subset of a host session that mini app surfaces may observe. */
-export interface MiniAppPendingInteraction {
-  kind: string
-  request: {
-    id: string
-    title?: string
-    payload: unknown
-  }
-}
-
-export interface MiniAppSession {
-  id: string
-  title: string
-  projectId: string | null
-  parentSessionId: string | null
-  rootSessionId: string | null
-  sessionKind: 'chat' | 'subagent' | 'job' | 'system'
-  /** The session's one agent and the model route it runs on. */
-  agent: {
-    name: string
-    providerConnectionId: string | null
-    modelId: string
-    reasoningEffort: string
-  }
-  runtimeStatus: 'idle' | 'running' | 'completed' | 'failed' | 'stopped'
-  sourceToolCallId: string | null
-  isRunning: boolean
-  createdAt: number
-  updatedAt: number
-  messages: Array<{
-    role: string
-    createdAt?: string
-    items?: AgentItem[]
-  }>
-  pendingInteraction: MiniAppPendingInteraction | null
-}
-
-export interface MiniAppTranscriptMessage {
-  id: string
-  role: 'user' | 'assistant'
-  content?: string
-  items?: AgentItem[]
-}
-
-export interface MiniAppTranscriptActionDestination {
-  sessionId: string
-  /** The project the session belongs to — every session has one. */
-  projectId: string
-}
-
-export interface MiniAppTranscriptInput {
-  /** The chat the transcript tab opens in — the surface that asked for it. */
-  sessionId: string
-  id: string
-  title: string
-  messages: readonly MiniAppTranscriptMessage[]
-  foreignTools?: boolean
-  action?: MiniAppTranscriptAction
-  actions?: readonly MiniAppTranscriptAction[]
-}
-
-export interface MiniAppTranscriptAction {
-  label: string
-  pendingLabel: string
-  description?: string
-  icon?: IconComponent
-  errorLabel?: string
-  run(): Promise<MiniAppTranscriptActionDestination | void>
-}
-
-export interface MiniAppConversationImport {
-  title: string
-  messages: readonly MiniAppTranscriptMessage[]
-  projectId?: string | null
-}
-
 /**
- * Files changed on disk under one chat's workspace, coalesced over a short window.
+ * Files changed on disk under one project's directory, coalesced over a short window.
  *
  * `paths` are ABSOLUTE: each changed entry and the directory that holds it, as the host's watcher
  * reports them (`.git` included, its object store excluded). `null` is the coarse form — too many
@@ -242,7 +117,7 @@ export interface MiniAppConversationImport {
  * "anything may have changed; re-read what you show".
  */
 export interface MiniAppWorkspaceChange {
-  sessionId: string
+  projectId: string
   paths: readonly string[] | null
 }
 
@@ -251,7 +126,7 @@ export interface MiniAppWorkspaceWatchHandlers {
   /** One batch from the host watcher: absolute paths, or `null` for the coarse signal. */
   onChange(paths: readonly string[] | null): void
   /**
-   * Whether disk changes reach this chat on their own: false for a remote (ssh/docker) session or
+   * Whether disk changes reach this project on their own: false for a remote (ssh/docker) one or
    * a watcher in failure backoff. Called once the host has armed the watcher, and again whenever
    * that answer may have changed (a reconnect, a coarse signal).
    */
@@ -269,7 +144,7 @@ export interface MiniAppFileContent {
   unchanged?: true
 }
 
-/** Provider-owned node from the same agnostic hierarchy used by the composer @resource picker. */
+/** Provider-owned node of the agnostic resource hierarchy. */
 export interface MiniAppResourceNode {
   uri: string
   label: string
@@ -280,12 +155,4 @@ export interface MiniAppResourceNode {
   notice?: boolean
   navigationOnly?: boolean
   actions?: Array<{ id: string; label: string; kind: 'link' }>
-}
-
-export interface MiniAppResourceBrowseResult {
-  parent: string | null
-  nodes: MiniAppResourceNode[]
-  notices: MiniAppResourceNode[]
-  total: number
-  truncated: boolean
 }

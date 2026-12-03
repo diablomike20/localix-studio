@@ -27,9 +27,12 @@ test('retired personal data is dropped from the loaded settings without losing s
       mainUseCase: 'write-code',
       workingContext: 'Old context',
       uiSettings: { fontSize: 'lg' },
-      agentSettings: { maxTurns: 25 },
+      editorSettings: { gitBlame: { enabled: false } },
     }),
   )
-  const expected = { uiSettings: { fontSize: 'lg' as const }, agentSettings: { maxTurns: 25 } }
+  const expected = {
+    uiSettings: { fontSize: 'lg' as const },
+    editorSettings: { gitBlame: { enabled: false } },
+  }
   expect(loadLocalSettings()).toEqual(expected)
 })

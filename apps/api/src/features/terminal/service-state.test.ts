@@ -34,13 +34,13 @@ function drivableBackend() {
 describe('terminal.state push', () => {
   test('publishes alt-screen enter and leave, once per flip', async () => {
     const { backend, emit } = drivableBackend()
-    const events: Array<{ sessionId: string } & StateEvent> = []
+    const events: Array<{ projectId: string } & StateEvent> = []
     const s = createTerminalService({
       backend,
       resolveCwd: async () => '/workspace',
-      publishState: (_userId, sessionId, event) => events.push({ sessionId, ...event }),
+      publishState: (_userId, projectId, event) => events.push({ projectId, ...event }),
     })
-    const pane = await s.spawnCommand('u1', { sessionId: 'chat-1', command: 'vim' })
+    const pane = await s.spawnCommand('u1', { projectId: 'chat-1', command: 'vim' })
 
     emit('\x1b[?1049h')
     emit('redraw without a mode switch')
@@ -48,14 +48,14 @@ describe('terminal.state push', () => {
 
     expect(events).toEqual([
       {
-        sessionId: 'chat-1',
+        projectId: 'chat-1',
         type: 'terminal.state',
         terminalId: pane.id,
         command: 'vim',
         altScreen: true,
       },
       {
-        sessionId: 'chat-1',
+        projectId: 'chat-1',
         type: 'terminal.state',
         terminalId: pane.id,
         command: 'vim',
@@ -70,9 +70,9 @@ describe('terminal.state push', () => {
     const s = createTerminalService({
       backend,
       resolveCwd: async () => '/workspace',
-      publishState: (_userId, _sessionId, event) => events.push(event),
+      publishState: (_userId, _projectId, event) => events.push(event),
     })
-    await s.spawnCommand('u1', { sessionId: 'chat-1', command: 'npm run dev' })
+    await s.spawnCommand('u1', { projectId: 'chat-1', command: 'npm run dev' })
 
     emit('  Local:   http://localhost:5173/\n')
 

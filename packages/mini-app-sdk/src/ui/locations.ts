@@ -1,32 +1,22 @@
 import type { IconComponent, MiniAppOwnedContribution } from './contrib'
 import type { UiAnchorOpenResult } from './anchors'
 import type { LocalixUiPrimitive } from '../navigation'
-import type { UI_AGENT_LOCATION_CATALOG_VERSION } from './location-wire-values'
 
 export {
   UI_LOCATION_QUERY_ENTRY_LIMIT,
   UI_LOCATION_DEFAULT_STRING_MAX,
   UI_LOCATION_DEFAULT_ARRAY_MAX,
-  UI_AGENT_LOCATION_CATALOG_LIMIT,
-  UI_AGENT_LOCATION_CATALOG_VERSION,
   normalizeUiLocationBaseUri,
   isValidUiMutationBaseUri,
 } from './location-wire-values'
-export {
-  isValidUiLocationParamSchema,
-  isValidUiLocationAgentMetadata,
-} from './location-schema-guards'
-export {
-  normalizeUiAgentLocationDescriptor,
-  normalizeUiAgentLocationCatalogSnapshot,
-} from './location-catalog'
+export { isValidUiLocationParamSchema } from './location-schema-guards'
 
 export { parseUiLocationArgs, buildUiLocationUri } from './location-args'
 
 export type UiLocationParamDefinition =
   | {
       type: 'string'
-      /** Model-facing meaning and provenance of this argument. */
+      /** What this argument means and where its value comes from. */
       description?: string
       optional?: boolean
       allowEmpty?: boolean
@@ -35,13 +25,13 @@ export type UiLocationParamDefinition =
     }
   | {
       type: 'boolean'
-      /** Model-facing meaning and provenance of this argument. */
+      /** What this argument means and where its value comes from. */
       description?: string
       optional?: boolean
     }
   | {
       type: 'integer'
-      /** Model-facing meaning and provenance of this argument. */
+      /** What this argument means and where its value comes from. */
       description?: string
       optional?: boolean
       minimum?: number
@@ -49,7 +39,7 @@ export type UiLocationParamDefinition =
     }
   | {
       type: 'string-array'
-      /** Model-facing meaning and provenance of this argument. */
+      /** What this argument means and where its value comes from. */
       description?: string
       optional?: boolean
       maxItems?: number
@@ -100,24 +90,10 @@ export interface UiLocationExposure {
 }
 
 /**
- * Model-facing metadata is separate from user-facing palette copy. Its presence
- * is the explicit publication decision for the agent catalog.
- */
-export interface UiLocationAgentMetadata {
-  /** Explain when this destination helps and what opening it reveals. */
-  description: string
-  /**
-   * Runtime-only destinations depend on mounted/live state and are deliberately
-   * omitted from the backend catalog. They remain addressable from trusted live UI.
-   */
-  availability?: 'always' | 'runtime'
-}
-
-/**
  * Security classification for a URI-backed UI intent.
  *
  * `read` may only reveal, focus, or open UI. `write` may change application or
- * external state and is never eligible for agent exposure. There is deliberately
+ * external state and needs an explicitly trusted caller. There is deliberately
  * no default: every contribution must make the decision explicitly.
  */
 export type UiLocationEffect = 'read' | 'write'
@@ -127,7 +103,6 @@ export type UiSurfaceKind = LocalixUiPrimitive
 
 /** Context-only declarations are intentionally impossible to publish. */
 export interface UiContextualExposure {
-  agent?: never
   search?: never
   palette?: never
 }
@@ -135,7 +110,7 @@ export interface UiContextualExposure {
 /**
  * A component boundary that looks standalone by name but is only meaningful
  * inside an owning route, item, or payload. It joins the architecture catalog
- * without minting a URI or becoming visible to the agent.
+ * without minting a URI.
  */
 export interface UiContextualSurfaceDeclaration {
   kind: 'contextual'
@@ -170,8 +145,8 @@ export function isContextualUiSurface(value: unknown): value is UiContextualSurf
  * intents represent destinations; write intents use the same strict mechanism
  * but require an explicitly trusted invocation path.
  *
- * The contribution is runtime-only. The host may serialize its metadata for a
- * tool surface, but callbacks and application data never leave the frontend.
+ * The contribution is runtime-only: callbacks and application data never leave
+ * the frontend.
  */
 export interface UiLocationContribution<
   TParams extends UiLocationParamSchema = UiLocationParamSchema,
@@ -187,8 +162,6 @@ export interface UiLocationContribution<
   effect: UiLocationEffect
   /** Required, machine-readable UI boundary category used by architecture checks. */
   surface: UiSurfaceKind
-  /** Omit to keep this location out of agent discovery. */
-  agent?: UiLocationAgentMetadata
   params?: TParams
   /**
    * Explicit publication policy. An empty object is valid for internal-only
@@ -211,16 +184,15 @@ export function defineUiLocation<const TParams extends UiLocationParamSchema>(
  *
  * `params` is required, even when it is `{}`, so the owner explicitly declares
  * the complete accepted query vocabulary. Runtime registration independently
- * enforces this and rejects agent exposure.
+ * enforces this.
  */
 export type UiMutationContribution<TParams extends UiLocationParamSchema> = Omit<
   UiLocationContribution<TParams>,
-  'agent' | 'effect' | 'params' | 'surface'
+  'effect' | 'params' | 'surface'
 > & {
   effect: 'write'
   surface: 'action'
   params: TParams
-  agent?: never
 }
 
 /** Identity helper for trusted, URI-backed mutations with a mandatory strict schema. */
@@ -240,36 +212,8 @@ export interface UiLocationDescriptor {
   icon?: string
   effect: UiLocationEffect
   surface: UiSurfaceKind
-  agent?: UiLocationAgentMetadata
   params: UiLocationParamSchema
   exposure: UiLocationExposure
-}
-
-/**
- * Minimal, read-only invariant published to the backend. It intentionally omits
- * UI callbacks, icons, mini app ownership, search keywords, and application data.
- */
-export interface UiAgentLocationDescriptor {
-  uri: string
-  title: string
-  description: string
-  /** Bounded, component-owned search vocabulary; never shown as presentation copy. */
-  aliases?: readonly string[]
-  /**
-   * The navigational neighbourhood a destination belongs to ("Settings", "Workspace"), copied
-   * from the contribution's `group`. Ranked as a weak signal so a query that names an AREA
-   * still lands near the right destinations, and listed back to the model when nothing
-   * matched so its next query can be aimed instead of guessed.
-   */
-  group?: string
-  surface: Exclude<UiSurfaceKind, 'action'>
-  params: UiLocationParamSchema
-}
-
-export interface UiAgentLocationCatalogSnapshot {
-  version: typeof UI_AGENT_LOCATION_CATALOG_VERSION
-  revision: number
-  locations: readonly UiAgentLocationDescriptor[]
 }
 
 export type UiSurfaceCatalogEntry =

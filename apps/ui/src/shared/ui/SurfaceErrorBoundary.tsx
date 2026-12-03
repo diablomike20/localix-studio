@@ -13,15 +13,8 @@ interface Props {
    * when it works — an always-mounted lifecycle component. Painting a report where the layout
    * expected an empty node is its own visual bug, and the Event Center entry plus a working app is
    * the whole signal such a component can honestly give.
-   *
-   * The split is lobehub's (`components/ErrorBoundary/index.tsx` picks between an `AlertFallback`
-   * and a `SilentFallback` per call site) and it applies here for the same reason.
    */
   fallback?: 'card' | 'silent'
-  /**
-   * Also tell the surface's owner — a mini app tab's crash is what the agent inspecting it needs.
-   */
-  onError?: (error: Error) => void
   children: ReactNode
 }
 
@@ -74,7 +67,6 @@ export class SurfaceErrorBoundary extends Component<Props, State> {
       kind: 'render',
     })
     if (entryId) this.setState({ entryId })
-    this.props.onError?.(error)
   }
 
   override render(): ReactNode {

@@ -56,7 +56,7 @@ test('an exited command replays its final output and true exit code, scoped to i
   const f = fixture()
   try {
     const session = await f.service.spawnCommand('u1', {
-      sessionId: 's1',
+      projectId: 's1',
       command: 'bun test',
       cwd: '/workspace/frontend',
     })
@@ -78,7 +78,7 @@ test('an exited command replays its final output and true exit code, scoped to i
 test('a live stream flushes the final error before sending its exit frame', async () => {
   const f = fixture()
   try {
-    const session = await f.service.spawnCommand('u1', { sessionId: 's1', command: 'bun build' })
+    const session = await f.service.spawnCommand('u1', { projectId: 's1', command: 'bun build' })
     const frames = await read(`ws://127.0.0.1:${f.server.port}/${session.id}`, () => {
       f.data('Starting\r\n')
       f.data('Last error\r\n')

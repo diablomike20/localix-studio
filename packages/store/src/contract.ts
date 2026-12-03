@@ -1,15 +1,16 @@
 import { z } from 'zod'
 
-import { suggestForSchema } from './curation'
-
 /**
  * THE STORE'S CONTRACT (`docs/internals/store.md`, "Contract"): what a provider hands the Store and
  * what the Store hands a client. It names no provider and parses no package format; a provider
  * projects its own records into these shapes.
  */
 
-/** What is downloaded, versioned, installed and removed as one unit. */
-export const PACKAGE_KINDS = ['mini-app', 'plugin', 'mcp-server', 'skill', 'agent'] as const
+/**
+ * What is downloaded, versioned, installed and removed as one unit: a Localix mini app, or a Claude
+ * Code plugin installed into Claude Code itself.
+ */
+export const PACKAGE_KINDS = ['mini-app', 'plugin'] as const
 export const packageKindSchema = z.enum(PACKAGE_KINDS)
 export type PackageKind = z.infer<typeof packageKindSchema>
 
@@ -32,7 +33,7 @@ export const COMPONENT_KINDS = [
 export const componentKindSchema = z.enum(COMPONENT_KINDS)
 export type ComponentKind = z.infer<typeof componentKindSchema>
 
-/** Where an install lives: for the person, or for one project (Claude Code's `local`). */
+/** Where an install lives: for the person, or for one project (Claude Code's `project` scope). */
 export const scopeSchema = z.enum(['user', 'project'])
 export type Scope = z.infer<typeof scopeSchema>
 
@@ -46,7 +47,6 @@ export type Trust = z.infer<typeof trustSchema>
 
 /** The union of every provider's job phases. */
 export const jobPhaseSchema = z.enum(['queued', 'downloading', 'installing', 'done', 'failed'])
-export type JobPhase = z.infer<typeof jobPhaseSchema>
 
 /** A package by kind and an id that is stable across its sources' refreshes. */
 export const listingRefSchema = z.object({ kind: packageKindSchema, id: z.string().min(1) })
@@ -142,20 +142,10 @@ export const listingSchema = z.object({
    * updates only when the person asks.
    */
   autoUpdate: z.boolean().optional(),
-  /**
-   * Written by the person (`user`) or kept in a project (`project`) rather than fetched from a
-   * source: the Yours and Project shelves list it, installed or not.
-   */
-  authored: z.enum(['user', 'project']).optional(),
-  /**
-   * It comes with Localix or with an installed plugin and is not installed on its own: it has an
-   * install state (it can be switched), but the Installed shelf lists the package it comes with.
-   */
-  bundled: z.boolean().optional(),
+  /** Made on this computer by the person rather than fetched from a source: the Yours shelf. */
+  authored: z.literal('user').optional(),
   /** It is installed and has settings: its page then shows a Settings tab (`ListingConfig`). */
   configurable: z.boolean().optional(),
-  /** What its marketplace suggests it for (`curation.ts`), from a source Localix trusts. */
-  suggestFor: suggestForSchema.optional(),
   /**
    * The kinds of file it opens, as its source declares them (a mini app's `fileAssociations`):
    * `docx`, `request.json`, `dockerfile`. A file tab offers it for a file it opens (`opensFile`).
@@ -176,18 +166,6 @@ export const listingDetailSchema = listingSchema.extend({
   /** License, size, API version, homepage … in the provider's words. */
   facts: z.array(z.object({ label: z.string(), value: z.string() })),
   components: z.array(componentSchema),
-  /**
-   * Something the person should know about this item now, with the one thing to do about it: a
-   * skill unused for long, archived soon unless pinned (`action` runs as the item's action).
-   */
-  notice: z
-    .object({
-      text: z.string(),
-      action: z
-        .object({ id: z.string(), label: z.string(), help: z.string().optional() })
-        .optional(),
-    })
-    .optional(),
 })
 export type ListingDetail = z.infer<typeof listingDetailSchema>
 
@@ -227,8 +205,6 @@ export const sourceViewSchema = z.object({
   syncedAt: z.string().optional(),
   /** Why it could not be read the last time, in one sentence. */
   problem: z.string().optional(),
-  /** Whether it is read again, and what it installed updated, on its own; absent: no such switch. */
-  autoUpdate: z.boolean().optional(),
   /** One a fresh profile starts with: once removed, it is not added back. */
   defaultSource: z.boolean().optional(),
 })

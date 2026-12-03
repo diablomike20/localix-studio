@@ -32,25 +32,15 @@ fingerprint of the problem, so the same problem republished is one row, a change
 the old row, the subject working again settles it as `fixed`, and the problem returning reopens it
 with its count advanced. Key parts are URI-encoded and every prefix ends in `:`.
 
-| Subject                              | Raised by                                                                                                                                                              | Settled by                                                                             |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `plugin:<name>:load:<projectId>:`    | a load that reports an error for the Claude Code plugin                                                                                                                | a clean load; the plugin leaving the enabled set                                       |
-| `plugin:<name>:monitor:<monitor>:`   | a plugin monitor's output ending, or its command not starting                                                                                                          | the monitor starting again                                                             |
-| `plugins:load:<projectId>:`          | the per-run load of a scope's plugins throwing                                                                                                                         | the next load that completes                                                           |
-| `mini-app:<name>:load:<projectId>:`  | a mini app's backend failing to load for that scope                                                                                                                    | a clean load; the mini app leaving the enabled set                                     |
-| `mini-app:<name>:backend:`           | the backend host refusing one of a mini app's subsystems                                                                                                               | a pass that wires it                                                                   |
-| `mini-app:<name>:channel:<channel>:` | a mini app channel's receive loop crashing                                                                                                                             | the channel starting again                                                             |
-| `mini-app:<name>:problem:<source>:`  | the mini app's own `ctx.reportProblem`                                                                                                                                 | the mini app leaving the enabled set                                                   |
-| `mini-apps:reconcile:`               | the backend host failing to apply the enabled set                                                                                                                      | the next reconcile that succeeds                                                       |
-| `mcp:<server>:<projectId>:`          | a connect failing or asking for sign-in                                                                                                                                | a connect that succeeds                                                                |
-| `trigger:<id>:`                      | a loop failing twice in a row                                                                                                                                          | the next fire that succeeds; the loop ending                                           |
-| `provider:<connectionId>:`           | an OAuth refresh throwing (not a cancel); a run on the connection ending rate-limited, over its plan limit, or with a refused credential (`AgentErrorInfo.authFailed`) | a refresh that writes a token; a new sign-in; any run on the connection that completes |
-| `mini-apps:load:<projectId>:`        | the whole per-run mini app load of a workspace throwing (`prompt-context.ts`)                                                                                          | the next load that completes                                                           |
-| `lsp:<serverId>:<rootDir>:`          | a language server crashing or failing to start                                                                                                                         | the server reporting ready                                                             |
-
-A wake a detached producer could not deliver is an event, not a condition: one error row keyed
-`delivery:<deliveryKey>`, and none for a chat that is gone
-(`apps/api/src/features/notifications/conditions/triggers.ts`).
+| Subject                              | Raised by                                                | Settled by                                         |
+| ------------------------------------ | -------------------------------------------------------- | -------------------------------------------------- |
+| `mini-app:<name>:load:<projectId>:`  | a mini app's backend failing to load for that scope      | a clean load; the mini app leaving the enabled set |
+| `mini-app:<name>:backend:`           | the backend host refusing one of a mini app's subsystems | a pass that wires it                               |
+| `mini-app:<name>:channel:<channel>:` | a mini app channel's receive loop crashing               | the channel starting again                         |
+| `mini-app:<name>:problem:<source>:`  | the mini app's own `ctx.reportProblem`                   | the mini app leaving the enabled set               |
+| `mini-apps:reconcile:`               | the backend host failing to apply the enabled set        | the next reconcile that succeeds                   |
+| `mini-apps:load:<projectId>:`        | the load of a workspace's mini apps throwing             | the next load that completes                       |
+| `lsp:<serverId>:<rootDir>:`          | a language server crashing or failing to start           | the server reporting ready                         |
 
 ### Keep one row per failure
 
@@ -88,12 +78,10 @@ log line carries the same id, and a rejected JSON answer logs its own `code`, me
 as `request.rejected` — a mini app route answers its typed body itself, so before this the log had
 the status and nothing else. An unrecognized throw logs its stack (`apps/api/src/lib/http.ts`).
 
-An answer also carries `x-localix-route`, the route template that answered it (such as
-`/rpc/sessions/:id/tree`), and `apiFetch` (`apps/ui/src/shared/api/internal.ts`) puts it on the
-answered step as its `path`. A template holds no ids, so it may be kept where the raw URL may not;
-the client alone cuts a path to its collection (`/rpc/sessions`), and before the route was named a
-failed `GET /rpc/sessions/<id>/tree` read as "sessions failed, 404", as if the chat were gone. A
-request no route matched, and one that never got an answer, keep the cut path.
+An answer also carries `x-localix-route`, the route template that answered it, and `apiFetch`
+(`apps/ui/src/shared/api/internal.ts`) puts it on the answered step as its `path`. A template holds
+no ids, so it may be kept where the raw URL may not; the client alone cuts a path to its collection.
+A request no route matched, and one that never got an answer, keep the cut path.
 
 ### Write an entry
 
@@ -126,11 +114,8 @@ mini app itself.
 
 A mini app's `ctx.reportProblem` is recorded by the server as a standing warning under
 `mini-app:<name>:problem:<source>:` (`apps/api/src/features/mini-apps/problem-reporter.ts`), on
-every load that runs mini app code — the per-run load, the boot-time backend load and channels. A
-problem that names a `sessionId` inside a chat run is also drawn as a transcript line through a
-`hook.notice` frame carrying `miniApp`
-(`apps/api/src/features/chat/runtime/mini-app-problem-notice.ts`). Only Settings inspection binds no
-reporter, so reading a mini app's roster never files a problem.
+every load that runs mini app code: the workspace load, the boot-time backend load and channels.
+Only Settings inspection binds no reporter, so reading a mini app's roster never files a problem.
 
 ## Limits
 
@@ -149,7 +134,7 @@ reporter, so reading a mini app's roster never files a problem.
 ## Source of truth
 
 - [Server condition transitions](../../../apps/api/src/features/notifications/conditions/condition.ts)
-- [Plugin condition producers](../../../apps/api/src/features/notifications/conditions/plugins.ts)
+- [LSP condition producers](../../../apps/api/src/features/notifications/conditions/lsp.ts)
 - [Mini app condition producers](../../../apps/api/src/features/notifications/conditions/mini-apps.ts)
 - [Client standing conditions](../../../apps/ui/src/shared/lib/notifications/store.ts)
 - [Incident fallback and duplicate suppression](../../../apps/ui/src/shared/lib/notifications/incidentFallback.ts)

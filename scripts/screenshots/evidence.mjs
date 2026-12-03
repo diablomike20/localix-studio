@@ -3,72 +3,30 @@ import { expect } from '@playwright/test'
 export async function verifyEvidence(page, scenario) {
   if (scenario === 'editor-completion')
     return (await import('./editor-completion.mjs')).verifyEditorCompletion(page)
-  if (scenario.startsWith('island-')) return (await import('./agent-island.mjs')).verifyIsland(page)
-  if (scenario === 'agent-command')
-    return (await import('./agent-command.mjs')).verifyAgentCommand(page)
-  if (scenario === 'agent-management')
-    return (await import('./agent-management.mjs')).verifyAgentManagement(page)
-  if (scenario === 'agent') return (await import('./agent-management.mjs')).verifyAgentProfile(page)
   if (scenario === 'visual-feedback')
     return (await import('./visual-feedback.mjs')).verifyVisualFeedback(page)
-  if (scenario === 'session-window-drag')
-    return (await import('./session-drag.mjs')).verifySessionDrag(page)
-  if (scenario === 'cloud-connection')
-    return (await import('./cloud-connection.mjs')).verifyCloudConnection(page)
-  if (scenario === 'unfinished-reply')
-    return (await import('./unfinished-reply.mjs')).verifyUnfinishedReply(page)
   if (scenario === 'settings-strip')
     return (await import('./settings-strip.mjs')).verifySettingsStrip(page)
-  if (scenario === 'tool-sections')
-    return (await import('./tool-sections.mjs')).verifyToolSections(page)
-  if (scenario === 'formulas') return (await import('./formulas.mjs')).verifyFormulas(page)
-  if (scenario === 'agent-children')
-    return (await import('./agent-children.mjs')).verifyAgentChildren(page)
-  if (['status-line', 'mcp-prompts', 'plugin-waiting'].includes(scenario))
-    return (await import('./composer-surfaces.mjs')).verifyComposerSurfaces(page, scenario)
-  if (['for-your-work', 'for-your-work-all'].includes(scenario))
-    return (await import('./recommendations.mjs')).verifyRecommendations(page, scenario)
   if (scenario.startsWith('store')) return (await import('./store.mjs')).verifyStore(page, scenario)
-  if (['local-models-settings', 'semantic-search'].includes(scenario))
-    return (await import('./local-models.mjs')).verifyLocalModels(page, scenario)
-  if (['external-terminal'].includes(scenario))
-    return (await import('./external-workbench.mjs')).verifyExternal(page, scenario)
   if (scenario === 'first-run') {
-    await expect(page.getByRole('region', { name: 'Workspace tips', exact: true })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Session history', exact: true })).toBeHidden()
+    // A first launch opens one chat and nothing else: no browser, no terminal.
+    await expect(page.getByRole('tab', { name: 'Chat', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Browser address', exact: true })).toBeHidden()
     await expect(page.locator('[data-slot="terminal-pane"]')).toHaveCount(0)
-    await expect(page.getByRole('combobox', { name: 'Message', exact: true })).toHaveCount(0)
     return
   }
   if (scenario === 'browser-preview') {
-    await expect(page.getByRole('region', { name: 'Session history', exact: true })).toBeHidden()
     const preview = page.frameLocator('iframe[title^="http://127.0.0.1:5160"]')
     await expect(preview.getByText('Ready for review', { exact: true })).toBeVisible()
     await expect(preview.getByRole('checkbox', { name: 'Review the changes' })).toBeChecked()
     await expect(preview.getByRole('checkbox', { name: 'Check the mobile layout' })).toBeChecked()
     await expect(preview.getByRole('checkbox', { name: 'Publish release notes' })).not.toBeChecked()
-    await expect(page.getByRole('combobox', { name: 'Message', exact: true }).last()).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Message', exact: true }).last()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Visual Feedback', exact: true })).toBeVisible()
-  } else if (scenario === 'models') {
-    await expect(page.getByText(/^API Key\(s\)/).first()).toBeVisible()
-    await expect(page.locator('input[type="password"]')).toHaveValue('')
-  } else if (scenario === 'catalog') {
-    await expect(page.getByText('Manage plugins…', { exact: true })).toBeVisible()
-    const rows = await page
-      .locator('[role="menu"] [data-slot="menu-leading-icon"]')
-      .evaluateAll((icons) =>
-        icons.map((icon) => {
-          const mark = icon.getBoundingClientRect()
-          const label = icon.nextElementSibling.getBoundingClientRect()
-          return { gap: label.left - mark.right, position: getComputedStyle(icon).position }
-        }),
-      )
-    expect(rows.length).toBeGreaterThan(5)
-    for (const row of rows) {
-      expect(row.gap).toBeGreaterThanOrEqual(4)
-      expect(row.position).toBe('static')
-    }
   } else if (scenario === 'palette') {
     await expect(page.getByRole('option').first()).toBeVisible()
     await expect(page.getByRole('dialog').getByRole('combobox')).toHaveValue('terminal')
@@ -117,21 +75,10 @@ export async function verifyEvidence(page, scenario) {
       page.getByRole('menuitem', { name: 'Restart terminal', exact: true }),
     ).toBeVisible()
     await expect(page.getByRole('menuitem', { name: /^Split\b/ })).toHaveCount(0)
-  } else if (scenario === 'editor' || scenario === 'composer-context') {
+  } else if (scenario === 'editor') {
     await expect(page.getByRole('textbox', { name: 'Terminal input' })).toBeVisible()
     await expect(page.getByText(/2 pass/).first()).toBeVisible()
     await expect(page.getByRole('tab', { name: 'release.ts', exact: true })).toBeVisible()
-    if (scenario === 'composer-context') {
-      const context = page.getByRole('list', { name: 'Context', exact: true })
-      const rows = context.getByRole('listitem')
-      await expect(rows).toHaveCount(2)
-      await expect(context.getByText('release.ts', { exact: true })).toBeVisible()
-      await expect(rows.filter({ hasText: /terminal/i })).toHaveCount(1)
-      for (const row of await rows.all()) {
-        await expect(row.getByText('Automatic · open tab', { exact: true })).toBeVisible()
-        await expect(row.getByText(/· \d+(?:\.\d+)?k? chars/)).toBeVisible()
-      }
-    }
   }
   await expect(
     page

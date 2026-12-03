@@ -6,7 +6,7 @@ import { sql, type Kysely } from 'kysely'
 import { databaseFile } from './connection'
 import type { AppDatabase } from './types'
 
-// How the database file is kept from growing without bound, and how big it is. The file only
+// How the database file is kept from growing without bound. The file only
 // shrinks if SQLite is told it may: with `auto_vacuum = INCREMENTAL` a delete puts its pages on a
 // free list and `incremental_vacuum` hands them back; without it the pages stay, forever.
 
@@ -55,47 +55,4 @@ export async function reclaimFreePages(db: Kysely<AppDatabase>, pages = 4096): P
 /** Fold the write-ahead log into the file and empty it. A reader that is mid-query only delays it. */
 export async function checkpointWal(db: Kysely<AppDatabase>): Promise<void> {
   await sql`PRAGMA wal_checkpoint(TRUNCATE)`.execute(db)
-}
-
-export interface StorageUsage {
-  /** The database file and its write-ahead log, in bytes on disk. */
-  fileBytes: number
-  walBytes: number
-  /** Pages SQLite holds but is not using: space a delete freed that has not been handed back. */
-  freeBytes: number
-  /** Where the live bytes are. */
-  messageBytes: number
-  toolOutputBytes: number
-  /** What the tool outputs would take uncompressed, so the saving is visible. */
-  toolOutputRawBytes: number
-  searchIndexBytes: number
-}
-
-const sizeOf = (path: string): number => {
-  try {
-    return statSync(path).size
-  } catch {
-    return 0
-  }
-}
-
-/** A cheap readout: file sizes and a few aggregates, no `dbstat` scan. */
-export async function storageUsage(db: Kysely<AppDatabase>): Promise<StorageUsage> {
-  const file = databaseFile(db)
-  const pageSize = (await one<number>(db, 'PRAGMA page_size')) ?? 4096
-  const free = (await one<number>(db, 'PRAGMA freelist_count')) ?? 0
-  const sum = async (query: string) => Number((await one<number>(db, query)) ?? 0)
-  return {
-    fileBytes: file ? sizeOf(file) : 0,
-    walBytes: file ? sizeOf(`${file}-wal`) : 0,
-    freeBytes: free * pageSize,
-    messageBytes: await sum('SELECT SUM(LENGTH(payload_json)) FROM agent_messages'),
-    toolOutputBytes: await sum(
-      'SELECT SUM(LENGTH(content) + COALESCE(LENGTH(content_z), 0)) FROM tool_output_artifacts',
-    ),
-    toolOutputRawBytes: await sum('SELECT SUM(byte_length) FROM tool_output_artifacts'),
-    searchIndexBytes: await sum(
-      'SELECT SUM(LENGTH(content) + LENGTH(heading)) FROM tool_output_chunks',
-    ),
-  }
 }

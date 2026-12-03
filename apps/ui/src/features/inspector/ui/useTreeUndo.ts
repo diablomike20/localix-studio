@@ -15,12 +15,12 @@ import type { FileTreeGuards } from './useDirectoryLoader'
  * different change. `undoTokens.ts` is that check; this hook keeps it in step with the server.
  */
 export function useTreeUndo({
-  sessionId,
+  projectId,
   guards,
   ownsSession,
   reloadDir,
 }: {
-  sessionId: string | null
+  projectId: string | null
   guards: FileTreeGuards
   ownsSession: () => boolean
   reloadDir: (path: string) => Promise<boolean>
@@ -30,11 +30,11 @@ export function useTreeUndo({
   // Reverse the most recent reversible file op (restore-from-trash / move-back / rename-back) and
   // refresh the directories it touched. Overlapping requests join, so one gesture undoes one op.
   const undoLast = useCallback((): Promise<void> => {
-    if (!sessionId || !ownsSession()) return Promise.resolve()
+    if (!projectId || !ownsSession()) return Promise.resolve()
     if (undoInFlightRef.current) return undoInFlightRef.current
     const task = (async () => {
       try {
-        const res = await backendClient.undoFileOp(sessionId)
+        const res = await backendClient.undoFileOp(projectId)
         // Keep the row tokens in step with the server's journal. A failed undo is re-journaled
         // server-side, so it changes nothing here.
         if (res.undone) undoTokensRef.current.popped()
@@ -54,7 +54,7 @@ export function useTreeUndo({
     }
     void task.then(clear, clear)
     return task
-  }, [sessionId, ownsSession, reloadDir])
+  }, [projectId, ownsSession, reloadDir])
 
   // A change the server journaled, with or without a row. `message` publishes the row whose Undo
   // reverses THIS change — and refuses once a later one sits above it.

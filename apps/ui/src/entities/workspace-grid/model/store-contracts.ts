@@ -7,10 +7,9 @@ import type { ScopeActiveTab } from './warm'
 export interface GridStore extends EditorState {
   openItem: (item: WorkItem, opts?: OpenOptions) => void
   closeTab: (group: string, id: string) => void
-  /** Re-open a session's chat tab after the user closed it (the session stayed
-   *  active, its files/git/preview still shown). Idempotent — an already-open
-   *  chat is just revealed/focused. */
-  reopenChat: (sessionId: string) => void
+  /** Show the project's chat tab, opening it if it was closed; `fresh` opens another chat
+   *  beside the ones already open (each tab is its own conversation in localixd). */
+  openChat: (projectId: string, opts?: { fresh?: boolean }) => void
   /** Close a batch of tabs in one pass (Close Others / Close All). The caller
    *  passes the exact ids — the group collapses only if none remain. */
   closeTabs: (group: string, ids: string[]) => void

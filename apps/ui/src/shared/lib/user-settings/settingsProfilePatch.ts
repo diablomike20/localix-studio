@@ -1,6 +1,6 @@
-import { stableStringify } from '@localixai/agent'
+import { stableStringify } from '@/shared/lib/stableStringify'
 import type { backendClient } from '@/shared/api/client'
-import type { UiSettingsPatch, AgentSettingsPatch } from '@/shared/api/contracts'
+import type { UiSettingsPatch, EditorSettingsPatch } from '@/shared/api/contracts'
 import type { UserSettings } from './userSettings'
 
 /**
@@ -8,7 +8,7 @@ import type { UserSettings } from './userSettings'
  *
  * Separate from the store because none of it needs state, and because both halves encode the same
  * hard-won rule: a settings write is a TOP-LEVEL DELTA, never a blob. The legacy contract let
- * `agent_settings` be replaced wholesale, so one tab flushing its own copy destroyed every key
+ * `editor_settings` be replaced wholesale, so one tab flushing its own copy destroyed every key
  * another tab or device had set. `subsettingDelta` is what keeps a write to one key a write to one
  * key — an absent key means "unchanged", and an explicit `null` means "cleared", which a
  * spread-the-whole-object patch cannot distinguish.
@@ -41,11 +41,12 @@ export function subsettingDelta(
 export function toProfileWirePatch(
   _pending: Partial<UserSettings>,
   uiSettingsPatch: UiSettingsPatch,
-  agentSettingsPatch: AgentSettingsPatch,
+  editorSettingsPatch: EditorSettingsPatch,
 ): ProfileWirePatch {
   const apiPatch: ProfileWirePatch = {}
   if (Object.keys(uiSettingsPatch).length > 0) apiPatch.uiSettingsPatch = uiSettingsPatch
-  if (Object.keys(agentSettingsPatch).length > 0) apiPatch.agentSettingsPatch = agentSettingsPatch
+  if (Object.keys(editorSettingsPatch).length > 0)
+    apiPatch.editorSettingsPatch = editorSettingsPatch
   return apiPatch
 }
 

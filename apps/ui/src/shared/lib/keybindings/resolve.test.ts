@@ -25,7 +25,7 @@ describe('conflictingCommands', () => {
   it('names the other command that already owns a candidate chord (same category)', () => {
     const resolved = resolveBindings(undefined)
     // Try to give "Switch session" the chord that "Go to file" already uses.
-    const owners = conflictingCommands(CMD.switchSession, resolved[CMD.goToFile], resolved)
+    const owners = conflictingCommands(CMD.switchProject, resolved[CMD.goToFile], resolved)
     expect(idsOf(owners)).toEqual([CMD.goToFile])
   })
 
@@ -39,10 +39,10 @@ describe('conflictingCommands', () => {
     // rather than named from the catalog: the catalog's own cross-category collision was a
     // source-control command that has since left core, and a test pinned to one accidental pair
     // stops testing the rule the moment the pair changes.
-    const resolved = resolveBindings({ [CMD.newChat]: 'mod+enter' })
-    expect(resolved[CMD.submitMessageEdit]).toBe('mod+enter')
-    expect(resolved[CMD.newChat]).toBe('mod+enter')
-    expect(conflictingCommands(CMD.newChat, 'mod+enter', resolved)).toEqual([])
+    const resolved = resolveBindings({ [CMD.newChat]: 'mod+b' })
+    expect(resolved[CMD.toggleSidebar]).toBe('mod+b')
+    expect(resolved[CMD.newChat]).toBe('mod+b')
+    expect(conflictingCommands(CMD.newChat, 'mod+b', resolved)).toEqual([])
   })
 
   it('is order- and case-insensitive on the candidate chord (canonicalizes)', () => {
@@ -55,10 +55,10 @@ describe('conflictingCommands', () => {
   it('reports every same-category owner when three share a chord', () => {
     const resolved = resolvedWith({
       [CMD.goToFile]: 'mod+u',
-      [CMD.switchSession]: 'mod+u',
+      [CMD.switchProject]: 'mod+u',
     })
     const owners = conflictingCommands(CMD.commandPalette, 'mod+u', resolved)
-    expect(idsOf(owners)).toEqual([CMD.goToFile, CMD.switchSession].sort())
+    expect(idsOf(owners)).toEqual([CMD.goToFile, CMD.switchProject].sort())
   })
 
   it('returns nothing for an empty/unassigned candidate chord', () => {
@@ -67,21 +67,13 @@ describe('conflictingCommands', () => {
     expect(conflictingCommands(CMD.goToFile, '', resolved)).toEqual([])
   })
 
-  it('never reports a non-configurable command as an owner', () => {
-    // sendMessage (Enter) is configurable:false — assigning Enter to a configurable
-    // composer command must not list it as a conflict owner.
-    const resolved = resolveBindings(undefined)
-    const owners = conflictingCommands(CMD.submitMessageEdit, 'enter', resolved)
-    expect(owners.every((c) => c.id !== CMD.sendMessage)).toBe(true)
-  })
-
   it('agrees with findConflicts: a manufactured clash shows up in both', () => {
-    const resolved = resolvedWith({ [CMD.switchSession]: resolveBindings(undefined)[CMD.goToFile] })
-    const owners = conflictingCommands(CMD.switchSession, resolved[CMD.switchSession], resolved)
+    const resolved = resolvedWith({ [CMD.switchProject]: resolveBindings(undefined)[CMD.goToFile] })
+    const owners = conflictingCommands(CMD.switchProject, resolved[CMD.switchProject], resolved)
     expect(idsOf(owners)).toEqual([CMD.goToFile])
     const conflicts = findConflicts(resolved)
     expect(conflicts.has(CMD.goToFile)).toBe(true)
-    expect(conflicts.has(CMD.switchSession)).toBe(true)
+    expect(conflicts.has(CMD.switchProject)).toBe(true)
   })
 
   it('returns nothing for an unknown command id', () => {

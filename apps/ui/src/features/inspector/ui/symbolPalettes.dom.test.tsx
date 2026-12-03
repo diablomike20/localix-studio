@@ -15,7 +15,7 @@ afterAll(async () => {
 })
 
 type Palette = (props: {
-  sessionId: string | null
+  projectId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }) => React.ReactNode
@@ -42,7 +42,7 @@ describe.each(palettes)('%s overlay query', (_name, overlayId, load) => {
     const onOpenChange = mock()
     const render = (open: boolean) =>
       act(async () =>
-        root.render(<Palette sessionId={null} open={open} onOpenChange={onOpenChange} />),
+        root.render(<Palette projectId={null} open={open} onOpenChange={onOpenChange} />),
       )
     const input = () => document.body.querySelector<HTMLInputElement>('[cmdk-input]')
 

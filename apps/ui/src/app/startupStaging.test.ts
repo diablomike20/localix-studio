@@ -14,7 +14,10 @@ import { readFileSync } from 'node:fs'
  * refactor silently undoes by adding one more eager `useEffect`.
  */
 const rootLayout = readFileSync(new URL('./RootLayout.tsx', import.meta.url), 'utf8')
-const chatPage = readFileSync(new URL('../pages/chat/ui/ChatPage.tsx', import.meta.url), 'utf8')
+const chatPage = readFileSync(
+  new URL('../pages/workspace/ui/WorkspacePage.tsx', import.meta.url),
+  'utf8',
+)
 
 /** Installers that must be live before the first paint, and why. */
 const EAGER = [
@@ -33,7 +36,7 @@ const EAGER = [
 
 /** Installers with nothing to observe until the user can act on a painted UI. */
 const STAGED = [
-  'startChatNotificationCommands',
+  'startNotificationCommandHandlers',
   'startUserIntentCapture',
   'startDesktopEventTracing',
 ] as const

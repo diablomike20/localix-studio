@@ -21,37 +21,27 @@ export type InboxCategory = NotificationCategory
 
 /** Typed provenance. It is data, never reconstructed from display text. */
 export type InboxOrigin =
-  | { kind: 'session'; sessionId: string; projectId: string | null; label?: string }
+  | { kind: 'project'; projectId: string; label?: string }
   | {
       kind: 'resource'
-      sessionId: string
-      projectId: string | null
+      projectId: string
       resourceKind: string
       resourceId: string
       label?: string
     }
   | { kind: 'application'; label?: string }
 
-export interface InboxTarget {
-  kind: 'session'
-  sessionId: string
-  projectId: string | null
-  /** Lets the destination emphasize the pending interaction instead of merely opening the chat. */
-  focus?: 'interaction'
-}
-
 /**
- * A SERIALIZABLE action — a callback cannot cross the wire or survive a restart: a navigation (a
- * chat `target`, or a `localix://` `uri`, `recovery.ts`) or a command a registered owner runs.
+ * A SERIALIZABLE action — a callback cannot cross the wire or survive a restart: a navigation to a
+ * `localix://` `uri` (`recovery.ts`) or a command a registered owner runs.
  */
 export interface InboxAction {
   id: string
   label: string
   kind: 'navigate' | 'invoke'
   command?: string
-  target?: InboxTarget
+  /** What an `invoke` acts on (the mini app to retry installing). */
   requestId?: string
-  runId?: string
   uri?: string
   available: boolean
 }
@@ -184,28 +174,19 @@ export const BODY_MAX = 4_000
 
 const origin = z.union([
   z.object({
-    kind: z.literal('session'),
-    sessionId: z.string().min(1).max(200),
-    projectId: z.string().max(200).nullable(),
+    kind: z.literal('project'),
+    projectId: z.string().min(1).max(200),
     label: z.string().max(160).optional(),
   }),
   z.object({
     kind: z.literal('resource'),
-    sessionId: z.string().min(1).max(200),
-    projectId: z.string().max(200).nullable(),
+    projectId: z.string().min(1).max(200),
     resourceKind: z.string().min(1).max(80),
     resourceId: z.string().min(1).max(200),
     label: z.string().max(160).optional(),
   }),
   z.object({ kind: z.literal('application'), label: z.string().max(160).optional() }),
 ])
-
-const target = z.object({
-  kind: z.literal('session'),
-  sessionId: z.string().min(1).max(200),
-  projectId: z.string().max(200).nullable(),
-  focus: z.literal('interaction').optional(),
-})
 
 const action = z.object({
   id: z.string().min(1).max(80),
@@ -215,9 +196,7 @@ const action = z.object({
     .string()
     .regex(/^[a-z][a-z0-9._-]{0,127}$/u)
     .optional(),
-  target: target.optional(),
   requestId: z.string().max(200).optional(),
-  runId: z.string().max(200).optional(),
   uri: z.string().startsWith('localix://').max(1_000).optional(),
   available: z.boolean(),
 })

@@ -8,8 +8,7 @@ import {
 export type { MiniAppContribSnapshot } from './miniAppContribSnapshot'
 export { miniAppCapabilityVersion } from './capabilityVersion'
 import type {
-  CapabilitySnapshot,
-  CapabilityToolSurface,
+  MiniAppContributionsResponse,
   MiniAppViewSpec,
   MiniAppRecord,
 } from '@/shared/api/contracts'
@@ -36,18 +35,15 @@ import { __resetCapabilityVersion, noteCapabilityDocument } from './capabilityVe
 import { rememberShellCapabilities, type ShellCapabilitiesFrame } from '@/shared/lib/shellSnapshot'
 
 /**
- * The LIVE capability set of the workbench's project — mini apps, their enabled names,
- * mini app views and the tool surface — as a tiny subscribe/version
+ * The LIVE mini app set of the workbench's project — mini apps, their enabled names and
+ * views — as a tiny subscribe/version
  * external store (the `runtimeViews.ts` idiom). ChatPage used to fetch this once per
  * mount, so a mini app toggle only showed up after a page reload; now the server
  * publishes `resources.changed` once the backend host settles a re-wire, the runtime
  * calls {@link refetchMiniAppContrib}, and every gated surface (rail sections, palette
  * commands, workbench mounts, the Settings tool list) re-renders from here.
  *
- * ONE request feeds all of it: `GET /rpc/capabilities/snapshot`. It used to be three
- * (mini apps + views) plus an independent `GET /rpc/tools` owned by Settings,
- * and the two halves refreshed on DIFFERENT keys — which is exactly how disabling a
- * mini app could update the mini app list while its tools stayed listed as enabled.
+ * ONE request feeds all of it: `GET /rpc/mini-apps/contributions`.
  *
  * `enabledNames === null` means "not loaded yet" — gates treat it as disabled
  * (fail closed), exactly like the previous local-state shape they read.
@@ -105,7 +101,7 @@ function reannounceNames(): void {
 /**
  * Install a snapshot and notify. Subscribers reading the snapshot re-render on every
  * publish (the object identity changes); the `version` reload key — the one that makes
- * DEPENDENT endpoints refetch (plugin commands, skills, themes) — advances only when
+ * DEPENDENT endpoints refetch — advances only when
  * the capability set actually moved.
  *
  * That gate is what makes a redundant poke cheap: a replayed `resources.changed` on
@@ -137,7 +133,6 @@ function publish(next: MiniAppContribSnapshot): void {
       enabledNames: [...next.enabledNames],
       miniApps: next.miniApps,
       views: next.views,
-      tools: next.tools,
     })
   }
 }
@@ -166,7 +161,6 @@ export function restoreMiniAppContribFrame(
     enabledNames: new Set(frame.enabledNames),
     miniApps: frame.miniApps as MiniAppRecord[],
     views: frame.views as MiniAppViewSpec[],
-    tools: frame.tools as CapabilityToolSurface | null,
     revision: frame.revision,
   }
   // Nothing of the frame's mini app UI is imported yet: every enabled artifact is a first load.
@@ -198,7 +192,7 @@ export function prepareMiniAppContribScope(projectId: string | null): void {
 }
 
 export interface MiniAppContribSource {
-  loadSnapshot: () => Promise<CapabilitySnapshot>
+  loadSnapshot: () => Promise<MiniAppContributionsResponse>
 }
 
 export type { MiniAppUiDiscovery } from './miniAppUiLoads'
@@ -218,7 +212,7 @@ const discoverMiniAppUiLazily: MiniAppUiDiscovery = (miniApps, settled) => {
 }
 
 export function miniAppContribSourceFor(projectId: string | null): MiniAppContribSource {
-  return { loadSnapshot: () => backendClient.fetchCapabilitySnapshot({ projectId }) }
+  return { loadSnapshot: () => backendClient.fetchMiniAppContributions(projectId) }
 }
 /**
  * What a NO-ARGUMENT refetch reads — the scope this store was prepared with, resolved
@@ -239,7 +233,7 @@ export function miniAppContribSourceFor(projectId: string | null): MiniAppContri
  * correct by construction instead of correct-if-someone-installed-the-right-loader-first.
  */
 const defaultSource: MiniAppContribSource = {
-  loadSnapshot: () => backendClient.fetchCapabilitySnapshot({ projectId: activeProjectId ?? null }),
+  loadSnapshot: () => backendClient.fetchMiniAppContributions(activeProjectId ?? null),
 }
 let currentLoad: () => Promise<boolean> = () => refetchMiniAppContrib()
 
@@ -278,7 +272,6 @@ export async function refetchMiniAppContrib(
       views: loaded.views,
       enabledNames,
       miniApps: loaded.miniApps,
-      tools: loaded.tools,
       revision: loaded.revision,
     })
     // Each mini app's UI registers as ITS artifact lands; this pass owns settling until the next
@@ -323,30 +316,6 @@ export async function refetchMiniAppContrib(
  */
 function supersededBySuccessor(): boolean {
   return inFlightRequests > 1
-}
-
-/**
- * Adopt a snapshot the SERVER just handed us — the answer to a capability toggle —
- * instead of asking for one we already hold.
- *
- * Returns false when the document describes a different scope than this store is
- * converged to (a toggle made from Settings' scope picker, say): the caller keeps it
- * for that scope, and the workbench's own document is refreshed by the server's poke.
- *
- * A toggle used to cost two round trips — the mutation, then a re-read of the very
- * document it invalidated — with a window in between where another client's answer
- * could interleave. This closes both.
- */
-export function adoptCapabilitySnapshot(loaded: CapabilitySnapshot): Promise<boolean> {
-  if (loaded.scope.projectId !== (activeProjectId ?? '')) return Promise.resolve(false)
-  // An out-of-order answer describes a world older than the one already on screen.
-  // Two rapid toggles can resolve in either order; revision decides, arrival does not.
-  if (snapshot.document && loaded.revision < snapshot.document.revision) {
-    return Promise.resolve(true)
-  }
-  // Same path a fetched snapshot takes: mini app UI discovery, view registration and one
-  // publish. Adopting must not be a second way to install state.
-  return refetchMiniAppContrib({ loadSnapshot: async () => loaded })
 }
 
 /**

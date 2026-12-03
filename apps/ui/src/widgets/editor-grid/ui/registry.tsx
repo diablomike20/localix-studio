@@ -1,12 +1,10 @@
-import { createElement, lazy, memo, Suspense, useCallback, useEffect } from 'react'
+import { lazy, memo, Suspense } from 'react'
 import type { WorkItem } from '@/shared/lib/workItem'
-import type { PublishMessageContext } from '@localixai/mini-app-sdk/ui'
-import { isCoreWorkItemKind, sessionOfScope } from '@/entities/workspace-grid/model'
-import { publishLiveTabMessageContext } from '@/entities/workspace-grid/model/liveTabMessageContext'
-import { useChatStore } from '@/entities/chat/model/store'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { isCoreWorkItemKind, projectOfScope } from '@/entities/workspace-grid/model'
+import { useProjectStore } from '@/entities/project'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
 import type { ResolvedTheme } from '@/shared/theme/useTheme'
-import { chatSurface } from '@/shared/ui/chatSurfaceSlot'
+import { ChatPane, runChatCommand } from '@/features/chat'
 import { FileWorkItemBody } from './FileWorkItemBody'
 import { MiniAppWorkItemBody } from './MiniAppWorkItemBody'
 import { backendClient } from '@/shared/api/client'
@@ -15,7 +13,6 @@ import { WorkItemVisibilityProvider } from '@localixai/mini-app-sdk/ui/visibilit
 import { WorkItemFocusProvider } from '@localixai/kit/work-item-focus'
 import { lazyNamed } from '@/shared/lib/lazyNamed'
 
-const StatsPanel = lazy(() => import('./StatsPanel').then((m) => ({ default: m.StatsPanel })))
 const GlobalSearchTab = lazy(() =>
   import('@/features/search/ui/GlobalSearchTab').then((m) => ({ default: m.GlobalSearchTab })),
 )
@@ -23,13 +20,6 @@ const TerminalPane = lazy(() =>
   import('@/features/terminal/ui/TerminalPane').then((m) => ({ default: m.TerminalPane })),
 )
 const DiffWorkItemBody = lazyNamed(() => import('./DiffWorkItemBody'), 'DiffWorkItemBody')
-// The live change view pulls Monaco — keep it out of the boot chunk (the code editor's own tab
-// is `FileWorkItemBody`'s).
-const LiveFileChangeTab = lazy(() =>
-  import('@/features/inspector/ui/LiveFileChangeTab').then((m) => ({
-    default: m.LiveFileChangeTab,
-  })),
-)
 // Remaining heavy panel bodies — none is on the first-paint (chat) path; all render
 // under the WorkItemBody Suspense boundary below.
 const BrowserWorkspace = lazy(() =>
@@ -40,13 +30,6 @@ const ProblemsTab = lazy(() =>
 )
 const SettingsPanel = lazy(() =>
   import('@/features/settings/ui/SettingsPanel').then((m) => ({ default: m.SettingsPanel })),
-)
-const TranscriptTab = lazy(() =>
-  import('@/entities/chat/ui/TranscriptTab').then((m) => ({ default: m.TranscriptTab })),
-)
-
-const MessageReplayTab = lazy(() =>
-  import('@/features/inspector/ui/MessageReplayTab').then((m) => ({ default: m.MessageReplayTab })),
 )
 const BridgedMiniAppView = lazy(() =>
   import('@/features/inspector/ui/BridgedMiniAppView').then((m) => ({
@@ -69,7 +52,7 @@ export interface WorkItemBodyProps {
 }
 
 /** Resolve a WorkItem to its React body (mirrors the inspector TabBody switch,
- *  reading `item.payload`). Session-live kinds follow the active chat session.
+ *  reading `item.payload`).
  *
  *  A MEMO BOUNDARY: the group re-renders for tab-strip reasons of its own (hover,
  *  drag highlight, a tab's dirty flag) that no body cares about, and it mounts every
@@ -77,43 +60,33 @@ export interface WorkItemBodyProps {
  *  store's own object, the rest are booleans/a theme string — so an unrelated group
  *  render bails here instead of re-rendering a chat, a terminal and an editor. */
 export const WorkItemBody = memo(function WorkItemBody(props: WorkItemBodyProps) {
-  const publishMessageContext = useCallback<PublishMessageContext>(
-    (context) => publishLiveTabMessageContext(props.item.id, context),
-    [props.item.id],
-  )
-  useEffect(() => () => publishLiveTabMessageContext(props.item.id, null), [props.item.id])
   // Most non-chat kinds (file/editor, terminal, table, stats, …) — plus
   // lazy subsystem-contributed kinds — are React.lazy.
   // Without a boundary here their first-open chunk import suspends up to the app
   // root and blanks the whole screen until it loads; a local fallback keeps the
   // suspension scoped to the panel. (Cached on second open → no suspension.)
-  // The session the tab BELONGS to, fixed for its life — never the one on screen. Every body,
-  // core or contributed, reads it from here (`useWorkItemSessionId`): a warm-hidden Problems or
-  // Browser tab of chat A that followed the active chat used to show chat B's content. An
-  // app-level tab belongs to none.
+  // The project the tab BELONGS to, fixed for its life — never the one on screen. Every body,
+  // core or contributed, reads it from here (`useWorkItemProjectId`). An app-level tab belongs
+  // to none.
   return (
-    <WorkItemSessionProvider sessionId={sessionOfScope(props.item.scope)}>
+    <WorkItemProjectProvider projectId={projectOfScope(props.item.scope)}>
       <WorkItemVisibilityProvider visible={props.visible}>
         {/* `visible` is true for BOTH halves of a split; `focused` is true for at
             most one body in the whole grid. Window-singleton contributions (the
             status bar) key off the stricter one. */}
         <WorkItemFocusProvider focused={props.focused}>
           <Suspense fallback={<LoadingHint className="text-xs" />}>
-            <WorkItemBodyInner {...props} publishMessageContext={publishMessageContext} />
+            <WorkItemBodyInner {...props} />
           </Suspense>
         </WorkItemFocusProvider>
       </WorkItemVisibilityProvider>
-    </WorkItemSessionProvider>
+    </WorkItemProjectProvider>
   )
 })
 
-function WorkItemBodyInner({
-  item,
-  visible,
-  focused,
-  resolvedTheme,
-  publishMessageContext,
-}: WorkItemBodyProps & { publishMessageContext: PublishMessageContext }) {
+type WorkItemBodyInnerProps = WorkItemBodyProps
+
+function WorkItemBodyInner({ item, visible, focused, resolvedTheme }: WorkItemBodyInnerProps) {
   // Mini-app-exclusive kinds render through their contributed Component, which a mini app rebuild
   // can replace under the open tab (see MiniAppWorkItemBody). A contributed body is not the
   // application: a mini app that threw during render used to hit the ROOT boundary and replace the
@@ -125,34 +98,20 @@ function WorkItemBodyInner({
         visible={visible}
         focused={focused}
         resolvedTheme={resolvedTheme}
-        publishMessageContext={publishMessageContext}
       />
     )
   switch (item.kind) {
-    case 'chat': {
-      // The surface is a registered, stable component (see `chatSurface`), not one made here.
-      const surface = chatSurface()
-      return surface
-        ? createElement(surface, {
-            sessionId: p<string>(item, 'sessionId') ?? null,
-            isFocused: focused,
-            isVisible: visible,
-            resolvedTheme,
-          })
-        : null
-    }
-    case 'file': {
-      // Every file tab is opened into a session (`resolveOpenScope`): the editor reads and writes
-      // THIS chat's workspace, never the one on screen. A tab without one has nothing to show.
-      const fileSession = sessionOfScope(item.scope)
-      if (!fileSession) return null
+    case 'chat':
+      // One pane is one view of the shared chat: the tab's id names it, so a reload reopens it.
       return (
-        <FileWorkItemBody
-          item={item}
-          sessionId={fileSession}
-          publishMessageContext={publishMessageContext}
-        />
+        <ChatPane view={item.id} project={projectOfScope(item.scope)} onCommand={runChatCommand} />
       )
+    case 'file': {
+      // Every file tab is opened into a project (`resolveOpenScope`): the editor reads and writes
+      // THAT project's folder, never the one on screen. A tab without one has nothing to show.
+      const fileProject = projectOfScope(item.scope)
+      if (!fileProject) return null
+      return <FileWorkItemBody item={item} projectId={fileProject} />
     }
     case 'diff':
       return <DiffWorkItemBody item={item} />
@@ -169,12 +128,9 @@ function WorkItemBodyInner({
           viewName={viewId}
           title={item.title}
           fetchHtml={() => backendClient.getMiniAppViewHtml(miniAppName, viewId, { projectId })}
-          publishMessageContext={publishMessageContext}
         />
       )
     }
-    case 'stats':
-      return <StatsPanel onOpenSession={() => {}} />
     case 'global-search':
       return (
         <GlobalSearchTab
@@ -188,44 +144,34 @@ function WorkItemBodyInner({
       return <SettingsPanelTab />
     case 'terminal': {
       // A terminal tab is always opened into its chat (`terminalTabs.ts`); its scope says which.
-      const terminalSession = sessionOfScope(item.scope)
+      const terminalSession = projectOfScope(item.scope)
       if (!terminalSession) return null
       return (
         <TerminalPane
           key={item.id}
           paneId={item.id}
           terminalId={p<string>(item, 'terminalId') ?? ''}
-          sessionId={terminalSession}
+          projectId={terminalSession}
           owned={p<boolean>(item, 'owned') ?? false}
           active={focused}
         />
       )
     }
-    case 'live-file-change':
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return <LiveFileChangeTab change={p<any>(item, 'change')} />
-    case 'transcript':
-      return (
-        <TranscriptTab transcriptId={p<string>(item, 'transcriptId') ?? ''} focused={focused} />
-      )
-    case 'message-replay':
-      return <MessageReplayTab />
     // No default: every non-core kind returned through MiniAppWorkItemBody above, so the switch
     // covers the core kinds exhaustively, and a core kind added without a case fails the lint's
     // exhaustiveness check instead of rendering "Unsupported".
   }
 }
 
-// Settings opens with its Capabilities scope defaulted to the active project, so a
-// user's project-scoped agents/skills are visible without a manual scope flip.
+// Settings opens on the active project's own tab when one is asked for.
 function SettingsPanelTab() {
-  const activeProjectId = useChatStore((s) => s.activeProjectId)
+  const activeProjectId = useProjectStore((s) => s.activeProjectId)
   return <SettingsPanel defaultScope={activeProjectId ?? ''} />
 }
 
 // The Browser is one tab per chat: it shows ITS chat's previews, whatever chat is on screen.
 function SessionPreview({ item, active }: { item: WorkItem; active: boolean }) {
-  const sessionId = sessionOfScope(item.scope)
-  if (!sessionId) return null
-  return <BrowserWorkspace sessionId={sessionId} active={active} />
+  const projectId = projectOfScope(item.scope)
+  if (!projectId) return null
+  return <BrowserWorkspace projectId={projectId} active={active} />
 }

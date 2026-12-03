@@ -32,13 +32,6 @@ export function validateMiniApp(app: DiscoveredMiniApp): MiniAppValidation {
     app.views.map((view) => view.id),
     'must be unique within a mini app',
   )
-  for (const command of app.commands)
-    duplicates(
-      errors,
-      `command "${command.name}" arg`,
-      command.args.map((arg) => arg.name),
-      'must be unique within a command',
-    )
   duplicates(
     warnings,
     'promptSection title',
@@ -48,11 +41,10 @@ export function validateMiniApp(app: DiscoveredMiniApp): MiniAppValidation {
   for (const section of app.promptSections)
     if (!section.content.trim())
       warnings.push(`promptSection "${section.title}" has whitespace-only content.`)
-  // Static text in the shared system prompt, every run: per-run context belongs to a Context
-  // Fabric provider (`contextProviders`), which is scoped, budgeted and filtered.
+  // Static text in the MCP server's instructions, read by every chat: what varies belongs in a tool.
   if (app.promptSections.length > 0)
     warnings.push(
-      'promptSections inject static text into the shared system prompt (capped at 3×2000 chars). For dynamic or per-resource context prefer a Context Fabric provider (contextProviders).',
+      'promptSections are sent to the agent in the MCP instructions of every chat (capped at 3×2000 chars). For per-item context prefer a tool the agent calls.',
     )
   if (app.guide === undefined)
     warnings.push('No guide.md: the agent learns the app only from its tool descriptions.')

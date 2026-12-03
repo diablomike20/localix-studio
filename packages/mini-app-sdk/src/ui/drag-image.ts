@@ -114,3 +114,6 @@ export function setElementDragImage(
   )
   setTimeout(() => ghost.remove(), 0)
 }
+
+/** The drag type of a workspace tab being moved, so a drop target can tell a tab from content. */
+export const WORKSPACE_TAB_DRAG_MIME = 'application/x-localix-tab'

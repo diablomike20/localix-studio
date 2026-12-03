@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { CodeBlock } from './CodeBlock'
 
 describe('CodeBlock chrome', () => {
   test('uses a compact semantic caption with a separate named action group', () => {
     // Inside a chat, as a transcript renders it: "Send to terminal" exists only where a chat does.
     const html = renderToStaticMarkup(
-      <WorkItemSessionProvider sessionId="s1">
+      <WorkItemProjectProvider projectId="s1">
         <CodeBlock code="echo ready" language="bash" syntaxHighlight={false} />
-      </WorkItemSessionProvider>,
+      </WorkItemProjectProvider>,
     )
 
     expect(html).toContain('<figcaption')

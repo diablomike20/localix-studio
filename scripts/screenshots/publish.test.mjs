@@ -9,24 +9,24 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true })))
 })
 async function fixture(
-  record = { key: 'agents/context-and-limits', date: '2026-10-08', passed: true },
+  record = { key: 'workspace/terminal-error', date: '2026-10-08', passed: true },
 ) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'localix-publish-test-'))
   roots.push(root)
   const repository = path.join(root, 'repo')
   const run = path.join(root, 'run')
   await fs.mkdir(path.join(repository, 'docs/features'), { recursive: true })
-  await fs.mkdir(path.join(run, 'agents'), { recursive: true })
+  await fs.mkdir(path.join(run, 'workspace'), { recursive: true })
   await fs.writeFile(
     path.join(repository, 'docs/public-nav.json'),
-    JSON.stringify({ sections: [{ pages: ['features/agents.md'] }] }),
+    JSON.stringify({ sections: [{ pages: ['features/workspace.md'] }] }),
   )
-  const guide = path.join(repository, 'docs/features/agents.md')
+  const guide = path.join(repository, 'docs/features/workspace.md')
   await fs.writeFile(
     guide,
-    '![Agent](../assets/screenshots/agents/context-and-limits--2026-10-06.png)\n\n![Other](../assets/screenshots/workspace/hero--2026-10-07.png)\n',
+    '![Terminal](../assets/screenshots/workspace/terminal-error--2026-10-06.png)\n\n![Other](../assets/screenshots/workspace/hero--2026-10-07.png)\n',
   )
-  const image = path.join(run, 'agents/context-and-limits--2026-10-08.png')
+  const image = path.join(run, 'workspace/terminal-error--2026-10-08.png')
   const bytes = Buffer.alloc(24)
   Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bytes)
   bytes.writeUInt32BE(4800, 16)
@@ -39,27 +39,27 @@ async function fixture(
 test('publishes unchanged pixels under the stable semantic key and updates only its references', async () => {
   const { repository, run, guide, bytes } = await fixture()
   expect(await publishCaptures(run, { repository })).toEqual([
-    { key: 'agents/context-and-limits', date: '2026-10-08' },
+    { key: 'workspace/terminal-error', date: '2026-10-08' },
   ])
   expect(
     await fs.readFile(
-      path.join(repository, 'docs/assets/screenshots/agents/context-and-limits--2026-10-08.png'),
+      path.join(repository, 'docs/assets/screenshots/workspace/terminal-error--2026-10-08.png'),
     ),
   ).toEqual(bytes)
   const content = await fs.readFile(guide, 'utf8')
-  expect(content).toContain('context-and-limits--2026-10-08.png')
+  expect(content).toContain('terminal-error--2026-10-08.png')
   expect(content).toContain('workspace/hero--2026-10-07.png')
 })
 
 test('rejects mismatched keys and failed evidence before changing documentation', async () => {
   for (const record of [
     { key: '../escape', date: '2026-10-08', passed: true },
-    { key: 'agents/context-and-limits', date: '2026-10-08', passed: false },
-    { key: 'agents/context-and-limits', date: '2026-10-09', passed: true },
+    { key: 'workspace/terminal-error', date: '2026-10-08', passed: false },
+    { key: 'workspace/terminal-error', date: '2026-10-09', passed: true },
   ]) {
     const { run, repository, guide } = await fixture(record)
     await expect(publishCaptures(run, { repository })).rejects.toThrow('Invalid capture evidence')
-    expect(await fs.readFile(guide, 'utf8')).toContain('context-and-limits--2026-10-06.png')
+    expect(await fs.readFile(guide, 'utf8')).toContain('terminal-error--2026-10-06.png')
   }
 })
 

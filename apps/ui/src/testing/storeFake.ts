@@ -1,4 +1,4 @@
-import { hasUpdate, opensFile, type PackageKind } from '@localixai/store'
+import { hasUpdate, opensFile } from '@localixai/store'
 import { makeListingDetail } from '@localixai/store/testing'
 import { ApiError } from '@/shared/api/internal'
 import type { StoreClient } from '@/shared/api/store-client'
@@ -32,7 +32,6 @@ export function fakeClient(fake: StoreFake): StoreClient {
           { label: 'License', value: 'MIT' },
           { label: 'Homepage', value: 'https://example.test/puzzle' },
         ],
-        ...(fake.notices?.[ref.id] ? { notice: fake.notices[ref.id] } : {}),
         components: find(ref.id).components ?? [
           { kind: 'screen', name: find(ref.id).displayName, description: 'A screen of its own' },
           { kind: 'command', name: `/${ref.id}:play` },
@@ -79,69 +78,7 @@ export function fakeClient(fake: StoreFake): StoreClient {
       if (fake.configFails) throw new ApiError(fake.configFails, 400, 'plugin_config_invalid')
       call(`config ${ref.kind}/${ref.id} ${scope}${where(projectId)} ${JSON.stringify(values)}`)
     },
-    runAction: async (ref, scope, action) => {
-      call(`action ${ref.kind}/${ref.id} ${scope} ${action}`)
-      return fake.actionResults?.[action] ?? { ok: true }
-    },
-    creatable: async () => Object.keys(fake.creates ?? {}) as PackageKind[],
-    createFields: async (kind) => fake.creates![kind]!,
-    create: async (kind, scope, values, projectId) => {
-      if (fake.createFails) throw new ApiError(fake.createFails, 409, 'store_exists')
-      call(`create ${kind} ${scope}${where(projectId)} ${JSON.stringify(values)}`)
-      return { kind, id: (values.name as string | undefined) ?? 'new' }
-    },
-    shelfActions: async (scope) => fake.shelfActions?.[scope] ?? [],
-    planShelfAction: async (kind, action, scope) =>
-      fake.shelfPlans?.[`${kind}/${action}/${scope}`] ?? { summary: '', items: [] },
-    runShelfAction: async (kind, action, scope, ids, projectId) => {
-      call(`shelf-run ${kind} ${action} ${scope} ${ids.join(',')}${where(projectId)}`)
-      return { ok: true, message: 'Done' }
-    },
     sources: async () => ({ sources: fake.sources ?? SOURCES, addable: ['mini-app', 'plugin'] }),
-    reportWorkingSet: async (request) => {
-      fake.recommendAsked?.push(
-        `${request.references.map((reference) => reference.label).join(',')}${where(request.sessionId)}`,
-      )
-    },
-    recommendations: async () => {
-      if (fake.recommendPending)
-        return {
-          listings: [],
-          matched: 0,
-          strategy: { mode: 'hybrid' },
-          reasons: {},
-          pending: true,
-        }
-      const listings = (fake.recommended ?? []).map(find)
-      return {
-        listings,
-        matched: Math.min(fake.recommendMatched ?? listings.length, listings.length),
-        strategy: { mode: 'hybrid' },
-        reasons: fake.recommendReasons ?? {},
-        pending: false,
-      }
-    },
-    /** Answered as the server does: the answer moves, and its poke is the test's to send. */
-    dismissRecommendation: async (ref, dismissed) => {
-      call(`${dismissed ? 'not interested' : 'interested again'} ${ref.kind}/${ref.id}`)
-      const others = (fake.dismissed ?? []).filter((item) => item.id !== ref.id)
-      if (dismissed) {
-        fake.recommended = fake.recommended?.filter((id) => id !== ref.id)
-        fake.dismissed = [{ id: ref.id, reason: 'not-interested' }, ...others]
-      } else fake.dismissed = others
-    },
-    recordRecommendationEvents: async (events) => {
-      for (const event of events)
-        fake.recommendEvents?.push(
-          `${event.event} ${event.ref.kind}/${event.ref.id}@${event.slot}${event.source ? ` ${event.source}` : ''}`,
-        )
-    },
-    dismissedRecommendations: async () => ({
-      dismissed: (fake.dismissed ?? []).map((item) => ({
-        listing: find(item.id),
-        reason: item.reason,
-      })),
-    }),
     discover: async () => {
       if (fake.failing?.discover) throw new ApiError('Could not read it', 503, 'unavailable')
       return {
@@ -171,10 +108,6 @@ export function fakeClient(fake: StoreFake): StoreClient {
     addSource: async (kind, input) => call(`add source ${kind} ${input}`),
     removeSource: async (kind, id) => call(`remove source ${kind} ${id}`),
     refreshSource: async (kind, id) => call(`refresh source ${kind} ${id}`),
-    setSourceAutoUpdate: async (kind, id, on) => {
-      if (fake.autoUpdateFails) throw new Error(fake.autoUpdateFails)
-      call(`auto-update ${kind} ${id} ${on}`)
-    },
     activity: async () => ({ jobs: [], updates: [] }),
     applyUpdates: async () => {
       call('update all')

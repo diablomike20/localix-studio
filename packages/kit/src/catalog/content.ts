@@ -91,14 +91,6 @@ export const CONTENT: readonly KitCatalogEntry[] = [
     use: 'People and agents in rows, headers and pickers; `monogramIcon` for an agent in a MenuEntries row.',
   },
   {
-    specifier: k('inline-completion-ghost'),
-    category: 'content',
-    provider: 'kit',
-    exports: ['InlineCompletionGhost'],
-    summary: 'Ghost text with its accept keycap, for append-only completion in a text field.',
-    use: 'Showing a suggested continuation inside an input.',
-  },
-  {
     specifier: k('embedded-visual-preferences'),
     category: 'content',
     provider: 'kit',
@@ -217,28 +209,12 @@ export const CONTENT: readonly KitCatalogEntry[] = [
     use: 'File trees, tabs and file rows.',
   },
   {
-    specifier: k('tool-card'),
-    category: 'content',
-    provider: 'host',
-    exports: ['ToolLine'],
-    summary: 'The vocabulary of a tool call card.',
-    use: "Drawing a mini app tool's call in chat like a built-in one.",
-  },
-  {
     specifier: k('composer-command-button'),
     category: 'controls',
     provider: 'host',
     exports: ['ComposerCommandButton'],
     summary: 'A button that inserts a command into the chat composer.',
     use: 'Offering a slash command or prompt from a view.',
-  },
-  {
-    specifier: k('resource-context-button'),
-    category: 'controls',
-    provider: 'host',
-    exports: ['ResourceContextButton'],
-    summary: "Adds a resource to the chat composer's context.",
-    use: '"Ask about this" on a record, a file or a result.',
   },
   {
     specifier: k('context-links'),

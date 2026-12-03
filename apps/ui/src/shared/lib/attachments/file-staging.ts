@@ -1,283 +1,96 @@
-import type { AttachmentGate, PendingAttachment } from '@/shared/lib/attachment-policy'
-import {
-  droppedFilePath,
-  restagedAttachment,
-  isDocument,
-  isImage,
-  isAudio,
-  isPdf,
-  isText,
-  INLINE_ATTACHMENT_BYTES,
-  fileToStoredAttachment,
-  nextId,
-  readAsBase64,
-  readAsText,
-  mediaTypeForImage,
-  documentMediaType,
-  failedAttachmentNote,
-} from './file-staging-helpers'
-export {
-  filesFromDesktopPick,
-  messageAttachmentToFile,
-  rememberDroppedFilePath,
-} from './file-staging-helpers'
+import { mediaTypeForPath } from '@localixai/mini-app-sdk/ui/file-types'
+import type { MessageAttachment, PendingAttachment } from '@/shared/lib/attachment'
 
-export type AttachmentResult =
-  | { ok: true; pending: PendingAttachment }
-  | { ok: false; name: string; reason: string }
+/** Image types a browser previews and the chat carries as an image part. */
+const IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp)$/i
 
-/** Read or store a single browser File into a staged attachment, honoring explicit caller policy. */
-export async function fileToAttachment(
-  file: File,
-  gate: AttachmentGate,
-): Promise<AttachmentResult> {
-  const droppedPath = droppedFilePath(file)
-  if (droppedPath) {
-    return {
-      ok: true,
-      pending: {
-        id: nextId(),
-        attachment: {
-          kind: 'path',
-          path: droppedPath,
-          mediaType: file.type || 'application/octet-stream',
-          name: file.name,
-          size: file.size,
-        },
-      },
-    }
-  }
+/** Extensions read as text: code, config and prose, inlined so the note quotes them. */
+const TEXT_EXT =
+  /\.(txt|md|markdown|mdx|rst|json|jsonc|ya?ml|toml|ini|cfg|conf|env|csv|tsv|log|html?|xml|svg|css|scss|less|tsx?|jsx?|mjs|cjs|vue|svelte|py|rb|go|rs|java|kt|kts|c|h|cpp|cc|hpp|cs|php|swift|m|mm|sh|bash|zsh|fish|sql|graphql|gql|proto|dockerfile|makefile|gradle|lua|r|jl|dart|ex|exs|erl|clj|scala|hs|elm|pl|ps1)$/i
 
-  // Office documents are the one deliberate opt-out. The composer gate never
-  // disables them; the image-only HITL reference picker explicitly does.
-  if (isDocument(file) && !gate.allowDocuments)
-    return { ok: false, name: file.name, reason: 'document attachments are disabled' }
+/** Text from this size on is named rather than pasted whole into the chat's input. */
+const INLINE_TEXT_BYTES = 50 * 1024
 
-  const restaged = restagedAttachment(file)
-  if (restaged) {
-    if (
-      (restaged.kind === 'image' && !gate.allowImages) ||
-      (restaged.kind === 'audio' && !gate.allowAudio)
-    ) {
-      const data = restaged.data ? { data: restaged.data } : {}
-      const mediaId = restaged.mediaId ? { mediaId: restaged.mediaId } : {}
-      return {
-        ok: true,
-        pending: {
-          id: nextId(),
-          attachment: {
-            kind: 'file',
-            mediaType: restaged.kind === 'image' ? 'application/octet-stream' : restaged.mediaType,
-            ...data,
-            ...mediaId,
-            name: restaged.name,
-            size: restaged.size,
-          },
-        },
-      }
-    }
-    return { ok: true, pending: { id: nextId(), attachment: restaged } }
-  }
+const isImage = (file: File) => IMAGE_MIME.has(file.type) || IMAGE_EXT.test(file.name)
+const isAudio = (file: File) => file.type.startsWith('audio/')
+const isText = (file: File) =>
+  file.type.startsWith('text/') || TEXT_EXT.test(file.name) || file.type === 'application/json'
 
-  if (file.size >= INLINE_ATTACHMENT_BYTES) {
-    return { ok: true, pending: await fileToStoredAttachment(file, gate) }
-  }
+/** The browser's type, else the one its name implies; octet-stream rather than a guess. */
+const mediaTypeOf = (file: File) =>
+  file.type || mediaTypeForPath(file.name) || 'application/octet-stream'
 
-  if (isImage(file)) {
-    const mediaType = mediaTypeForImage(file)
-    const data = await readAsBase64(file)
-    if (!gate.allowImages) {
-      return {
-        ok: true,
-        pending: {
-          id: nextId(),
-          attachment: {
-            kind: 'file',
-            mediaType: 'application/octet-stream',
-            data,
-            name: file.name,
-            size: file.size,
-          },
-        },
-      }
-    }
-    return {
-      ok: true,
-      pending: {
-        id: nextId(),
-        attachment: { kind: 'image', mediaType, data, name: file.name, size: file.size },
-        previewUrl: URL.createObjectURL(file),
-      },
-    }
-  }
-
-  if (isPdf(file)) {
-    // NOT gated on a model modality any more. A PDF goes the same way an office document
-    // does: the server spills the bytes into the session workspace and the documents
-    // pipeline extracts its text, so the agent reads it with its own tools. Gating it on
-    // `pdf` in the model's input modalities refused a perfectly usable attachment —
-    // "Skipped 1 file(s): X.pdf: model has no PDF support" — while .docx beside it was
-    // accepted by the very same mechanism. `allowPdf` remains useful as native-model
-    // capability metadata, but never as permission to drop the attachment.
-    const data = await readAsBase64(file)
-    return {
-      ok: true,
-      pending: {
-        id: nextId(),
-        attachment: {
-          kind: 'file',
-          mediaType: 'application/pdf',
-          data,
-          name: file.name,
-          size: file.size,
-        },
-      },
-    }
-  }
-
-  if (isDocument(file)) {
-    // Office docs (docx/xlsx/pptx/odt) — staged as a file attachment. The server
-    // spills the bytes to the session workspace (attachment-spill) so the agent can
-    // read them lazily via the document-extraction pipeline; nothing binary is dumped
-    // into the model context.
-    const data = await readAsBase64(file)
-    return {
-      ok: true,
-      pending: {
-        id: nextId(),
-        attachment: {
-          kind: 'file',
-          mediaType: documentMediaType(file),
-          data,
-          name: file.name,
-          size: file.size,
-        },
-      },
-    }
-  }
-
-  if (isAudio(file)) {
-    const data = await readAsBase64(file)
-    if (!gate.allowAudio) {
-      return {
-        ok: true,
-        pending: {
-          id: nextId(),
-          attachment: {
-            kind: 'file',
-            mediaType: file.type,
-            data,
-            name: file.name,
-            size: file.size,
-          },
-        },
-      }
-    }
-    return {
-      ok: true,
-      pending: {
-        id: nextId(),
-        attachment: { kind: 'audio', mediaType: file.type, data, name: file.name, size: file.size },
-        previewUrl: URL.createObjectURL(file),
-      },
-    }
-  }
-
-  if (isText(file)) {
-    // Text below the shared 50KB boundary stays inline. Larger CSV/log/source files
-    // returned through the media-id branch above; the server rehydrates and spills
-    // them to the session cwd, then hands the model only a manifest + head preview
-    // (run/attachment-spill.ts) so the agent reads them lazily with the read tool.
-    const text = await readAsText(file)
-    return {
-      ok: true,
-      pending: {
-        id: nextId(),
-        attachment: { kind: 'text', text, name: file.name, size: file.size },
-      },
-    }
-  }
-
-  // Anything else — video, archives, binaries, an unrecognised extension — is staged as a
-  // plain file rather than refused. The server spills it into
-  // `.localix/attachments/<session>/<message>/` and hands the model a manifest naming the
-  // real path, so the agent decides what to do with its own tools instead of the composer
-  // deciding for it. This branch used to be the single biggest source of "unsupported file
-  // type": video had no branch at all, and neither did anything without a known extension.
-  const data = await readAsBase64(file)
-  return {
-    ok: true,
-    pending: {
-      id: nextId(),
-      attachment: {
-        kind: 'file',
-        mediaType: file.type || 'application/octet-stream',
-        data,
-        name: file.name,
-        size: file.size,
-      },
-    },
-  }
+let idCounter = 0
+function nextId(): string {
+  idCounter += 1
+  return `att-${Date.now().toString(36)}-${idCounter}`
 }
 
-/** Stage a recorded voice message (composer mic) as a pending audio attachment. */
-export async function voiceBlobToAttachment(
-  blob: Blob,
-  durationMs: number,
-): Promise<PendingAttachment> {
-  const mediaType = blob.type || 'audio/webm'
-  const ext = mediaType.includes('ogg')
-    ? 'ogg'
-    : mediaType.includes('mp4')
-      ? 'm4a'
-      : mediaType.includes('wav')
-        ? 'wav'
-        : 'webm'
-  const file = new File([blob], `voice-message.${ext}`, { type: mediaType })
-  const data = await readAsBase64(file)
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : ''
+      const comma = result.indexOf(',')
+      resolve(comma >= 0 ? result.slice(comma + 1) : result)
+    }
+    reader.onerror = () => reject(reader.error ?? new Error('read failed'))
+    reader.readAsDataURL(file)
+  })
+}
+
+function readAsText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '')
+    reader.onerror = () => reject(reader.error ?? new Error('read failed'))
+    reader.readAsText(file)
+  })
+}
+
+/** Images and audio get a preview the tray shows; revoke it on removal or clear. */
+function staged(file: File, attachment: MessageAttachment): PendingAttachment {
+  const previewable = attachment.kind === 'image' || attachment.kind === 'audio'
   return {
     id: nextId(),
-    attachment: {
-      kind: 'audio',
-      mediaType,
-      data,
-      name: file.name,
-      size: file.size,
-      durationMs: Math.round(durationMs),
-    },
-    previewUrl: URL.createObjectURL(file),
+    attachment,
+    ...(previewable ? { previewUrl: URL.createObjectURL(file) } : {}),
   }
 }
 
-/** Read many files; returns staged attachments plus human-readable rejection notes. */
+/**
+ * Stage one browser File the way the chat takes it (`attachmentParts`): an image with its bytes,
+ * small text as text, anything else by name alone, so its bytes are never read. Throws when a
+ * file that must be read cannot be.
+ */
+async function fileToAttachment(file: File): Promise<PendingAttachment> {
+  const meta = { name: file.name, size: file.size, mediaType: mediaTypeOf(file) }
+  if (isImage(file)) return staged(file, { kind: 'image', ...meta, data: await readAsBase64(file) })
+  if (isAudio(file)) return staged(file, { kind: 'audio', ...meta })
+  if (isText(file) && file.size < INLINE_TEXT_BYTES) {
+    const text = await readAsText(file)
+    return staged(file, { kind: 'text', text, name: file.name, size: file.size })
+  }
+  return staged(file, { kind: 'file', ...meta })
+}
+
+/**
+ * Read many files into staged attachments, each on its own: one unreadable file must not discard
+ * the others (nor leak their preview URLs). `rejected` names each file left out and why.
+ */
 export async function filesToAttachments(
   files: File[],
-  gate: AttachmentGate,
-): Promise<{ pending: PendingAttachment[]; rejected: string[]; notedFailures: number }> {
-  // Read each file INDEPENDENTLY: a single unreadable file (a FileReader error
-  // rejects readAsBase64/readAsText) must not reject the WHOLE batch. Under
-  // Promise.all one bad file discarded every already-read file AND leaked any
-  // preview object-URL minted for a successful image/audio file (created, then
-  // dropped unrevoked because its pending never reached state) — a crumple zone
-  // where one bad input collapses good work. An allSettled boundary keeps every
-  // already-read file and surfaces exactly which ones will not be sent. Here a failed
-  // read/upload also becomes model-visible content, while `rejected` keeps the UI
-  // honest about the missing original bytes.
-  const settled = await Promise.allSettled(files.map((f) => fileToAttachment(f, gate)))
+): Promise<{ pending: PendingAttachment[]; rejected: string[] }> {
+  const settled = await Promise.allSettled(files.map(fileToAttachment))
   const pending: PendingAttachment[] = []
   const rejected: string[] = []
-  let notedFailures = 0
-  settled.forEach((s, i) => {
-    if (s.status === 'rejected') {
-      const reason = s.reason instanceof Error ? s.reason.message : 'could not be read'
+  settled.forEach((result, i) => {
+    if (result.status === 'fulfilled') pending.push(result.value)
+    else {
+      const reason = result.reason instanceof Error ? result.reason.message : 'could not be read'
       rejected.push(`${files[i]!.name}: ${reason}`)
-      pending.push(failedAttachmentNote(files[i]!, s.reason))
-      notedFailures += 1
-    } else if (s.value.ok) {
-      pending.push(s.value.pending)
-    } else {
-      rejected.push(`${s.value.name}: ${s.value.reason}`)
     }
   })
-  return { pending, rejected, notedFailures }
+  return { pending, rejected }
 }

@@ -1,6 +1,6 @@
 import type { LspServerDef } from './lsp-servers'
 
-/** Match file paths using the same rules for built-in and plugin server definitions. */
+/** The servers whose extensions or file names match a path. */
 export function matchingLspServers<T extends Pick<LspServerDef, 'extensions' | 'matchesFilename'>>(
   servers: readonly T[],
   filePath: string,

@@ -48,16 +48,9 @@ type Eb = ExpressionBuilder<Tables, 'l' | 's'>
 function onShelf(eb: Eb, shelf: ShelfId) {
   if (shelf === 'discover') return eb.or([eb('l.featured', '=', 1), eb('l.recommended', '=', 1)])
   if (shelf === 'installed')
-    return eb.and([
-      eb('s.installed', '=', 1),
-      eb('l.authored', 'is', null),
-      eb('l.bundled', '=', 0),
-    ])
+    return eb.and([eb('s.installed', '=', 1), eb('l.authored', 'is', null)])
   if (shelf === 'updates') return eb('s.has_update', '=', 1)
-  // The Project shelf is the open project's own files, laid over by `project-authored.ts`; the
-  // index is the person's and holds nothing of any project.
-  if (shelf === 'yours' || shelf === 'project')
-    return eb('l.authored', '=', shelf === 'yours' ? 'user' : 'project')
+  if (shelf === 'yours') return eb('l.authored', '=', 'user')
   const [group, kind] = shelf.split(':') as ['package' | 'capability', string]
   if (group === 'package') return eb('l.kind', '=', kind)
   return eb.exists(

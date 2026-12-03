@@ -8,7 +8,6 @@ export default defineUiLocation({
   uri: 'localix://ui/overlay/command-palette',
   title: 'Command palette',
   description: 'Search available workspace commands',
-  agent: { description: 'Search available workspace commands' },
   keywords: ['actions', 'commands', 'run'],
   group: 'Navigation',
   Icon: SquareTerminal,

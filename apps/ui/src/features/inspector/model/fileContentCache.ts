@@ -10,13 +10,13 @@ const FILE_CONTENT_CACHE_MAX_ENTRIES = 24
 const FILE_CONTENT_CACHE_MAX_BYTES = 16 * 1024 * 1024
 
 type Entry = {
-  sessionId: string
+  projectId: string
   requestPath: string
   response: FileContentResponse
 }
 
-const cacheKey = (sessionId: string, requestPath: string): string =>
-  JSON.stringify([sessionId, requestPath])
+const cacheKey = (projectId: string, requestPath: string): string =>
+  JSON.stringify([projectId, requestPath])
 
 const entryWeight = (response: FileContentResponse): number =>
   response.content.length * 2 + response.path.length * 2 + 256
@@ -32,17 +32,17 @@ function cacheable(response: FileContentResponse): boolean {
 }
 
 export interface FileContentCache {
-  get(sessionId: string, requestPath: string): FileContentResponse | undefined
-  put(sessionId: string, requestPath: string, response: FileContentResponse): boolean
+  get(projectId: string, requestPath: string): FileContentResponse | undefined
+  put(projectId: string, requestPath: string, response: FileContentResponse): boolean
   putText(
-    sessionId: string,
+    projectId: string,
     requestPath: string,
     absolutePath: string,
     content: string,
     hash: string,
   ): boolean
   invalidateFiles(paths: ReadonlySet<string>): void
-  invalidateDirectories(sessionId: string, paths: readonly string[]): void
+  invalidateDirectories(projectId: string, paths: readonly string[]): void
   clear(): void
   readonly size: number
   readonly bytes: number
@@ -66,20 +66,20 @@ export function createFileContentCache(
   })
 
   const cache: FileContentCache = {
-    get(sessionId, requestPath) {
-      return entries.get(cacheKey(sessionId, requestPath))?.response
+    get(projectId, requestPath) {
+      return entries.get(cacheKey(projectId, requestPath))?.response
     },
-    put(sessionId, requestPath, response) {
-      const key = cacheKey(sessionId, requestPath)
+    put(projectId, requestPath, response) {
+      const key = cacheKey(projectId, requestPath)
       // An uncacheable response still retires the snapshot it supersedes.
       if (!cacheable(response)) {
         entries.delete(key)
         return false
       }
-      return entries.set(key, { sessionId, requestPath, response })
+      return entries.set(key, { projectId, requestPath, response })
     },
-    putText(sessionId, requestPath, absolutePath, content, hash) {
-      return cache.put(sessionId, requestPath, {
+    putText(projectId, requestPath, absolutePath, content, hash) {
+      return cache.put(projectId, requestPath, {
         path: absolutePath,
         content,
         // Cache consumers use the body/hash; avoid a second full UTF-8 encode on
@@ -92,10 +92,10 @@ export function createFileContentCache(
     invalidateFiles(paths) {
       entries.deleteWhere((entry) => paths.has(entry.response.path))
     },
-    invalidateDirectories(sessionId, paths) {
+    invalidateDirectories(projectId, paths) {
       entries.deleteWhere(
         (entry) =>
-          entry.sessionId === sessionId &&
+          entry.projectId === projectId &&
           (paths.length === 0 || paths.includes(dirName(entry.response.path))),
       )
     },
@@ -121,5 +121,5 @@ export function ensureFileContentCacheInvalidation(): void {
   if (invalidationInstalled) return
   invalidationInstalled = true
   onFilesReloaded((paths) => fileContentCache.invalidateFiles(paths))
-  onFsChange(({ sessionId, paths }) => fileContentCache.invalidateDirectories(sessionId, paths))
+  onFsChange(({ projectId, paths }) => fileContentCache.invalidateDirectories(projectId, paths))
 }

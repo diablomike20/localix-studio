@@ -54,29 +54,6 @@ describe('standaloneApp', () => {
   })
 })
 
-describe('applyStandaloneAppStartRoute', () => {
-  test('starts on the remembered conversation instead of the home page', async () => {
-    const { applyStandaloneAppStartRoute, rememberStandaloneAppSession } =
-      await import('./standaloneApp')
-    window.__LOCALIX_APP = PUZZLE
-    rememberStandaloneAppSession('tile-game', 'abc_123')
-    applyStandaloneAppStartRoute()
-    expect(window.location.hash).toBe('#/chat/abc_123')
-  })
-
-  test('leaves a route the window already has, and the workspace, alone', async () => {
-    const { applyStandaloneAppStartRoute, rememberStandaloneAppSession } =
-      await import('./standaloneApp')
-    rememberStandaloneAppSession('tile-game', 'abc_123')
-    applyStandaloneAppStartRoute()
-    expect(window.location.hash).toBe('')
-    window.__LOCALIX_APP = PUZZLE
-    window.location.hash = '#/chat/other'
-    applyStandaloneAppStartRoute()
-    expect(window.location.hash).toBe('#/chat/other')
-  })
-})
-
 describe('stampStandaloneAppDataset', () => {
   test('marks an app page for the macOS glass styles only', async () => {
     const { stampStandaloneAppDataset } = await import('./standaloneApp')
@@ -92,7 +69,7 @@ describe('stampStandaloneAppDataset', () => {
 describe('postToStandaloneApp', () => {
   test('sends JSON to the native window, and is silent without one', async () => {
     const { postToStandaloneApp } = await import('./standaloneApp')
-    expect(() => postToStandaloneApp({ type: 'session', id: 'abc' })).not.toThrow()
+    expect(() => postToStandaloneApp({ type: 'theme', dark: false })).not.toThrow()
     const sent: string[] = []
     window.webkit = { messageHandlers: { localixApp: { postMessage: (body) => sent.push(body) } } }
     postToStandaloneApp({ type: 'theme', dark: true })

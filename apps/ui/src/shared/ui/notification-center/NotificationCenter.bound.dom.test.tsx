@@ -47,7 +47,7 @@ describe('Event journal is bounded by retention, not by a window', () => {
         category: 'terminal',
         severity: 'info',
         title: `Event ${i}`,
-        origin: { kind: 'session', sessionId: `LX-${i}`, projectId: 'project-1' },
+        origin: { kind: 'project', projectId: 'project-1' },
       } as never)
     }
 

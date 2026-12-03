@@ -25,7 +25,7 @@ export function workspacePathsTouch(paths: readonly string[] | null, prefix: str
 }
 
 export interface FileResourceSyncOptions<T> extends ResourceSyncReader<T> {
-  sessionId: string | null
+  projectId: string | null
   /** Project-relative directory, e.g. `.localix/notes`. */
   prefix: string
   enabled?: boolean
@@ -42,7 +42,7 @@ export interface FileResourceSyncOptions<T> extends ResourceSyncReader<T> {
  */
 export function useFileResourceSync<T>(options: FileResourceSyncOptions<T>) {
   const {
-    sessionId,
+    projectId,
     prefix,
     enabled = true,
     resetKey,
@@ -54,20 +54,20 @@ export function useFileResourceSync<T>(options: FileResourceSyncOptions<T>) {
   const apply = useEffectEvent((value: T) => options.apply(value))
   const reportError = useEffectEvent((error: unknown) => options.onError?.(error))
   const isCurrent = useEffectEvent(
-    (id: string | null, key: unknown) => options.sessionId === id && options.resetKey === key,
+    (id: string | null, key: unknown) => options.projectId === id && options.resetKey === key,
   )
   const itemVisible = useWorkItemVisible()
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === 'undefined' || !document.hidden,
   )
-  const active = enabled && itemVisible && pageVisible && !!sessionId
+  const active = enabled && itemVisible && pageVisible && !!projectId
   const { engine } = useMemo(
-    () => ({ sessionId, resetKey, engine: createResourceSync<'snapshot'>() }),
-    [sessionId, resetKey],
+    () => ({ projectId, resetKey, engine: createResourceSync<'snapshot'>() }),
+    [projectId, resetKey],
   )
   const refresh = useCallback(() => engine.refresh(['snapshot']), [engine])
   useEffect(() => {
-    const current = () => isCurrent(sessionId, resetKey)
+    const current = () => isCurrent(projectId, resetKey)
     return engine.register('snapshot', {
       read: (signal) => runAsBackgroundWork(() => read(signal)),
       apply: (value) => {
@@ -77,7 +77,7 @@ export function useFileResourceSync<T>(options: FileResourceSyncOptions<T>) {
         if (current()) reportError(error)
       },
     })
-  }, [engine, sessionId, resetKey])
+  }, [engine, projectId, resetKey])
   useEffect(() => {
     if (active) engine.connected()
     else engine.disconnected()
@@ -96,7 +96,7 @@ export function useFileResourceSync<T>(options: FileResourceSyncOptions<T>) {
     }
   }, [active, refresh])
   const live = useMiniAppWorkspaceChanges(
-    sessionId,
+    projectId,
     (change) => {
       if (workspacePathsTouch(change.paths, prefix)) engine.invalidate(['snapshot'])
     },

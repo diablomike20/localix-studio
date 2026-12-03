@@ -22,7 +22,7 @@ import { QUICK_OPEN_OVERLAY_ID } from './QuickOpen.surface'
 import { useOverlayPaletteQuery } from './useOverlayPaletteQuery'
 
 interface QuickOpenProps {
-  sessionId: string | null
+  projectId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -33,7 +33,7 @@ interface QuickOpenProps {
  * shared cmdk Command primitive; filtering is server-side so `shouldFilter` is
  * off. Resets its query each time it opens.
  */
-export function QuickOpen({ sessionId, open, onOpenChange }: QuickOpenProps) {
+export function QuickOpen({ projectId, open, onOpenChange }: QuickOpenProps) {
   const [query, setQuery] = useOverlayPaletteQuery(QUICK_OPEN_OVERLAY_ID, open, onOpenChange)
   const [files, setFiles] = useState<FileSearchEntry[]>([])
   const [root, setRoot] = useState('')
@@ -41,7 +41,7 @@ export function QuickOpen({ sessionId, open, onOpenChange }: QuickOpenProps) {
   const [indexTruncated, setIndexTruncated] = useState(0)
   const [loading, setLoading] = useState(false)
   const [resultKey, setResultKey] = useState<string | null>(null)
-  const recentFiles = useRecentFiles(sessionId)
+  const recentFiles = useRecentFiles(projectId)
   const trimmed = query.trim()
   // "name:line" suffix — search by the name part, jump to the line
   // on open. Accepts a trailing ":col" too (so a pasted `foo.ts:42:10` from
@@ -50,13 +50,13 @@ export function QuickOpen({ sessionId, open, onOpenChange }: QuickOpenProps) {
   const colon = /^(.*?):(\d+)(?::\d+)?$/.exec(trimmed)
   const searchPart = colon ? colon[1] : trimmed
   const gotoLine = colon ? Number(colon[2]) : undefined
-  const searchKey = JSON.stringify([sessionId, searchPart])
+  const searchKey = JSON.stringify([projectId, searchPart])
 
   // ⌘P is explicit file-open intent. Start the same lazy promise React.lazy consumes
   // while the user searches, so FileTab and Monaco do not begin only after selection.
   useEffect(() => {
-    if (open && sessionId) void loadFileEditor()
-  }, [open, sessionId])
+    if (open && projectId) void loadFileEditor()
+  }, [open, projectId])
 
   // Reset on open so a stale prior result never flashes; the query hook resets the query.
   useEffect(() => {
@@ -66,10 +66,10 @@ export function QuickOpen({ sessionId, open, onOpenChange }: QuickOpenProps) {
 
   // Debounced server search — only with a query. The empty state lists recently
   // opened files (below), so no round-trip is needed before the user types.
-  useDebouncedQuery([searchPart, open, sessionId, searchKey], 90, {
+  useDebouncedQuery([searchPart, open, projectId, searchKey], 90, {
     run:
-      open && sessionId && searchPart
-        ? () => backendClient.searchFiles(sessionId, searchPart, { limit: 40, type: 'files' })
+      open && projectId && searchPart
+        ? () => backendClient.searchFiles(projectId, searchPart, { limit: 40, type: 'files' })
         : null,
     onIdle: () => {
       setFiles([])
@@ -95,9 +95,9 @@ export function QuickOpen({ sessionId, open, onOpenChange }: QuickOpenProps) {
   const visibleRoot = resultKey === searchKey ? root : ''
 
   const pick = (rel: string) => {
-    if (sessionId)
+    if (projectId)
       openFileInGrid({
-        sessionId,
+        projectId,
         path: visibleRoot ? `${visibleRoot}/${rel}` : rel,
         ...(gotoLine !== undefined ? { line: gotoLine } : {}),
       })
@@ -105,7 +105,7 @@ export function QuickOpen({ sessionId, open, onOpenChange }: QuickOpenProps) {
   }
   // Recents are stored as absolute paths, so they open directly.
   const pickRecent = (path: string) => {
-    if (sessionId) openFileInGrid({ sessionId, path })
+    if (projectId) openFileInGrid({ projectId, path })
     onOpenChange(false)
   }
 
@@ -127,7 +127,7 @@ export function QuickOpen({ sessionId, open, onOpenChange }: QuickOpenProps) {
             />
           ) : (
             <CommandEmpty>
-              {!sessionId
+              {!projectId
                 ? 'Open a session to search files.'
                 : trimmed
                   ? 'No matching files.'

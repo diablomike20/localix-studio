@@ -27,14 +27,13 @@ async function mountCenter() {
   const approval = {
     id: 'hitl-1',
     ts: Date.now() - 1_000,
-    topic: 'hitl.required',
+    topic: 'application.notification',
     category: 'human-input',
     severity: 'warning',
     title: 'Approve deployment',
     message: 'Production deploy is waiting for confirmation.',
     origin: {
       kind: 'resource',
-      sessionId: 'LOCALIX-14',
       projectId: 'project-1',
       resourceKind: 'interaction',
       resourceId: 'request-1',
@@ -48,7 +47,6 @@ async function mountCenter() {
         summary: 'Agent requested approval',
         origin: {
           kind: 'resource',
-          sessionId: 'LOCALIX-14',
           projectId: 'project-1',
           resourceKind: 'interaction',
           resourceId: 'request-1',
@@ -63,7 +61,6 @@ async function mountCenter() {
         phase: 'failed',
         origin: {
           kind: 'resource',
-          sessionId: 'LOCALIX-14',
           projectId: 'project-1',
           resourceKind: 'tool',
           resourceId: 'call-7',
@@ -74,13 +71,8 @@ async function mountCenter() {
       {
         id: 'respond',
         label: 'Respond',
-        kind: 'navigate',
-        target: {
-          kind: 'session',
-          sessionId: 'LOCALIX-14',
-          projectId: 'project-1',
-          focus: 'interaction',
-        },
+        kind: 'callback',
+        onClick: () => {},
         requestId: 'request-1',
         available: true,
       },
@@ -93,7 +85,7 @@ async function mountCenter() {
       category: 'terminal',
       severity: 'error',
       title: 'Build failed',
-      origin: { kind: 'session', sessionId: 'LOCALIX-9', projectId: 'project-1' },
+      origin: { kind: 'project', projectId: 'project-1' },
       occurrenceCount: 3,
       firstSeenAt: Date.now() - 2_000,
       lastSeenAt: Date.now(),
@@ -110,7 +102,7 @@ async function mountCenter() {
   const root = createRoot(host)
   await act(async () =>
     root.render(
-      <MemoryRouter initialEntries={['/project/PRJ-1/LOCALIX-18']}>
+      <MemoryRouter initialEntries={['/project/PRJ-1']}>
         <NotificationCenterLauncher />
         <LocationProbe />
       </MemoryRouter>,
@@ -145,7 +137,7 @@ describe('Event Center', () => {
       })
 
       expect(document.body.textContent).toContain('2 events · 2 unread · 1 need action')
-      expect(document.body.textContent).not.toContain('LOCALIX-14')
+      expect(document.body.textContent).not.toContain('project-1')
       expect(
         document.body.querySelector('input[placeholder="Search or filter events…"]'),
       ).not.toBeNull()
@@ -156,11 +148,11 @@ describe('Event Center', () => {
       expect(document.body.querySelector('button[aria-label="Search syntax"]')).not.toBeNull()
       expect(document.body.textContent).toContain('×3')
       expect(document.body.querySelector('[role="dialog"] [title]')).toBeNull()
-      expect(document.body.textContent).toContain('This session')
+      expect(document.body.textContent).toContain('This project')
       expect(document.body.querySelector('[data-event-expanded]')).toBeNull()
       const eventRows = document.body.querySelectorAll('[data-event-row-trigger]')
-      const sessionSlots = document.body.querySelectorAll('[data-event-session-action]')
-      expect(sessionSlots).toHaveLength(eventRows.length)
+      const projectSlots = document.body.querySelectorAll('[data-event-session-action]')
+      expect(projectSlots).toHaveLength(eventRows.length)
       expect(
         document.body
           .querySelector('button[aria-label="Expand event: Approve deployment"]')
@@ -175,27 +167,17 @@ describe('Event Center', () => {
       expect(allFilter?.getAttribute('aria-pressed')).toBe('true')
       expect(document.activeElement?.getAttribute('aria-label')).toBe('Expand event: Build failed')
 
-      const openSession = document.body.querySelector<HTMLButtonElement>(
-        'button[aria-label="Open session LOCALIX-14"]',
+      const openProject = document.body.querySelector<HTMLButtonElement>(
+        'button[aria-label="Open its project"]',
       )
-      expect(openSession).not.toBeNull()
-      expect(openSession?.getAttribute('data-variant')).toBe('ghost')
-      expect(openSession?.getAttribute('data-size')).toBe('icon-sm')
-      expect(openSession!.textContent?.trim()).toBe('')
-      await view.act(async () => openSession!.click())
+      expect(openProject).not.toBeNull()
+      expect(openProject?.getAttribute('data-variant')).toBe('ghost')
+      expect(openProject?.getAttribute('data-size')).toBe('icon-sm')
+      expect(openProject!.textContent?.trim()).toBe('')
+      await view.act(async () => openProject!.click())
       expect(view.host.querySelector('[data-testid="location"]')?.textContent).toContain(
-        'LOCALIX-14',
+        'project-1',
       )
-      expect(view.focusStore.getState().pending).toMatchObject({
-        sessionId: 'LOCALIX-14',
-        resourceKind: 'interaction',
-        resourceId: 'request-1',
-      })
-      expect(view.focusStore.getState().active).toMatchObject({
-        sessionId: 'LOCALIX-14',
-        resourceKind: 'interaction',
-        resourceId: 'request-1',
-      })
 
       await view.act(async () => {
         trigger!.click()
@@ -211,11 +193,12 @@ describe('Event Center', () => {
       expect(document.body.textContent).toContain('hitl.required')
       expect(document.body.textContent).toContain('requestId')
       expect(document.body.textContent).toContain('Needs action')
+      // A pending callback is the way to answer, so it is offered as its own button.
       expect(
         [...document.body.querySelectorAll('button')].some(
           (button) => button.textContent?.trim() === 'Respond',
         ),
-      ).toBe(false)
+      ).toBe(true)
 
       const openTraceResource = document.body.querySelector<HTMLButtonElement>(
         'button[aria-label="Open trace resource tool call-7"]',
@@ -223,7 +206,7 @@ describe('Event Center', () => {
       expect(openTraceResource).not.toBeNull()
       await view.act(async () => openTraceResource!.click())
       expect(view.focusStore.getState().pending).toMatchObject({
-        sessionId: 'LOCALIX-14',
+        projectId: 'project-1',
         resourceKind: 'tool',
         resourceId: 'call-7',
       })
@@ -280,7 +263,7 @@ describe('Event Center', () => {
       )!
       await view.act(async () => copy.click())
       expect(copied).toContain('Approve deployment')
-      expect(copied).toContain('Origin: project-1 / LOCALIX-14 / interaction:request-1')
+      expect(copied).toContain('Origin: project-1 / interaction:request-1')
       expect(document.body.textContent).toContain('Event details copied')
       expect(view.store.getState().entries).toHaveLength(2)
 
@@ -343,7 +326,7 @@ describe('Event Center', () => {
         })
         view.store.getState().push({
           id: 'answered',
-          topic: 'hitl.required',
+          topic: 'application.notification',
           category: 'human-input',
           severity: 'warning',
           title: 'Approve migration',
@@ -401,7 +384,7 @@ describe('Event Center', () => {
           category: 'agent',
           severity: 'error',
           title: 'Agent run failed',
-          origin: { kind: 'session', sessionId: 'LOCALIX-22', projectId: 'project-2' },
+          origin: { kind: 'project', projectId: 'project-2' },
           actions: [
             {
               id: 'retry',
@@ -441,7 +424,7 @@ describe('Event Center', () => {
       expect(failure).toMatchObject({
         severity: 'error',
         message: 'provider unavailable',
-        origin: { kind: 'session', sessionId: 'LOCALIX-22', projectId: 'project-2' },
+        origin: { kind: 'project', projectId: 'project-2' },
       })
       expect(
         failure?.trace?.some((step) => step.kind === 'event.action' && step.phase === 'failed'),
@@ -480,7 +463,7 @@ describe('Event Center', () => {
       category: 'terminal',
       severity: 'error',
       title: 'Build failed',
-      origin: { kind: 'session', sessionId: 'LOCALIX-31', projectId: 'project-1' },
+      origin: { kind: 'project', projectId: 'project-1' },
     })
 
     const host = document.createElement('div')

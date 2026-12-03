@@ -72,8 +72,8 @@ pub(crate) fn build(
         // so a visible-from-birth window flashes white on dark theme).
         // A watchdog below shows it anyway if the UI never signals.
         // Disable Tauri's native drag-drop handler so the webview fires the
-        // normal HTML5 drag events: the composer attaches a dropped file via
-        // `dataTransfer.files` (useComposerDropzone) and the window guard
+        // normal HTML5 drag events: the chat takes a file dropped on it from
+        // `dataTransfer.files` and the window guard
         // routes a stray drop (fileDropGuard/fileDropRouter, real paths via
         // the `dragged_paths` command below).
         //
@@ -81,8 +81,8 @@ pub(crate) fn build(
         // 0.55 (src/wkwebview/drag_drop.rs): when enabled, its
         // performDragOperation returns YES WITHOUT calling super, so
         // WebKit never sees ANY drop on the window — not just OS-file
-        // drops but every IN-PAGE HTML5 drag too (sessions/snippets/
-        // db rows dragged into the composer, editor-grid tab docking).
+        // drops but every IN-PAGE HTML5 drag too (a tree's files, a mini
+        // app's rows, editor-grid tab docking).
         // Also its `position` is typed PhysicalPosition but on macOS
         // carries LOGICAL points (NSView draggingLocation), so any
         // dpr conversion misroutes hit-testing. The all-native route

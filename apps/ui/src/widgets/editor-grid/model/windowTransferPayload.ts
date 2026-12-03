@@ -1,9 +1,8 @@
-import { useChatStore } from '@/entities/chat/model/store'
-import { findSessionInState } from '@/entities/chat/model/findSession'
+import { useProjectStore } from '@/entities/project'
 import {
   GLOBAL_SCOPE,
   isRestorable,
-  sessionOfScope,
+  projectOfScope,
   type WorkItem,
 } from '@/entities/workspace-grid/model'
 import { fileContentCache } from '@/features/inspector/model/fileContentCache'
@@ -15,7 +14,6 @@ import {
 } from '@/features/inspector/model/fileDrafts'
 import { usePreviewStore, type PreviewEntry } from '@/features/inspector/model/previewStore'
 import { scopePath } from '@/shared/routing/routes'
-import { workspaceOf } from '@/shared/lib/workspaceOf'
 import {
   terminalOutput,
   retainTerminalOutput,
@@ -26,10 +24,10 @@ export type TabWindowDestination = 'window' | 'tab'
 export interface TabTransferPayload {
   version: 1
   item: WorkItem
-  projectId: string
-  sessionId: string | null
-  file?: { sessionId: string; path: string; draft: FileDraftSnapshot }
-  browser?: { sessionId: string; tabs: PreviewEntry[]; activeId: string | null; pageId?: string }
+  /** The project the tab belongs to; null for an app-level tab. */
+  projectId: string | null
+  file?: { projectId: string; path: string; draft: FileDraftSnapshot }
+  browser?: { projectId: string; tabs: PreviewEntry[]; activeId: string | null; pageId?: string }
   terminal?: { id: string; output: string }
 }
 
@@ -39,7 +37,7 @@ export function canTransferWorkItem(item: WorkItem | undefined): boolean {
   )
 }
 
-/** Snapshot ONE work item; workspace routing is context, never another session or copied layout. */
+/** Snapshot ONE work item; project routing is context, never another project or copied layout. */
 export function prepareTabTransfer(
   item: WorkItem,
   browserPageId?: string,
@@ -48,39 +46,34 @@ export function prepareTabTransfer(
     throw new Error('This tab does not support moving to another window')
   if (browserPageId !== undefined && (item.kind !== 'preview' || !browserPageId))
     throw new Error('Only an open Browser page can move separately')
-  const chat = useChatStore.getState()
-  const scopeSession = sessionOfScope(item.scope)
-  const sessionId =
-    item.kind === 'chat' && typeof item.payload?.sessionId === 'string'
-      ? item.payload.sessionId
-      : (scopeSession ?? chat.activeSessionId)
-  const session = sessionId ? findSessionInState(chat, sessionId) : null
-  const projectId = session?.projectId ?? chat.activeProjectId
-  if (!projectId || (scopeSession && !session)) throw new Error('The tab’s workspace is not ready')
+  const projects = useProjectStore.getState()
+  const scopeProject = projectOfScope(item.scope)
+  const projectId = scopeProject ?? projects.activeProjectId
+  if (scopeProject && !projects.projects.some((project) => project.id === scopeProject))
+    throw new Error('The tab’s project is not ready')
   const payload: TabTransferPayload = {
     version: 1,
     item: { ...item, ephemeral: false },
-    projectId,
-    sessionId,
+    projectId: scopeProject,
   }
-  if (item.kind === 'file' && scopeSession && typeof item.payload?.path === 'string') {
-    const path = fileContentCache.get(scopeSession, item.payload.path)?.path ?? item.payload.path
-    const draft = getFileDraftSnapshot(scopeSession, path)
-    if ((item.isDirty || getFileDraft(scopeSession, path) !== undefined) && !draft?.baseHash) {
+  if (item.kind === 'file' && scopeProject && typeof item.payload?.path === 'string') {
+    const path = fileContentCache.get(scopeProject, item.payload.path)?.path ?? item.payload.path
+    const draft = getFileDraftSnapshot(scopeProject, path)
+    if ((item.isDirty || getFileDraft(scopeProject, path) !== undefined) && !draft?.baseHash) {
       throw new Error('The unsaved file is not ready to move; try again after the editor loads')
     }
-    if (draft) payload.file = { sessionId: scopeSession, path, draft }
+    if (draft) payload.file = { projectId: scopeProject, path, draft }
   }
-  if (item.kind === 'preview' && scopeSession) {
-    const browserSession = workspaceOf(scopeSession)
+  if (item.kind === 'preview' && scopeProject) {
+    const browserProject = scopeProject
     const previews = usePreviewStore.getState()
-    const tabs = previews.previewTabsBySession[browserSession] ?? []
+    const tabs = previews.previewTabsByProject[browserProject] ?? []
     const page = browserPageId ? tabs.find((tab) => tab.previewId === browserPageId) : undefined
     if (browserPageId && !page?.url) throw new Error('The Browser page is no longer open')
     payload.browser = {
-      sessionId: browserSession,
+      projectId: browserProject,
       tabs: page ? [page] : tabs,
-      activeId: page?.previewId ?? previews.previewBySession[browserSession]?.previewId ?? null,
+      activeId: page?.previewId ?? previews.previewByProject[browserProject]?.previewId ?? null,
       ...(page ? { pageId: page.previewId } : {}),
     }
   }
@@ -97,7 +90,7 @@ export function prepareTabTransfer(
     throw new Error('This tab is too large to move to another window')
   }
   return {
-    route: scopePath(projectId, sessionId),
+    route: projectId ? scopePath(projectId) : '/',
     payload: JSON.parse(encoded) as TabTransferPayload,
   }
 }
@@ -108,23 +101,21 @@ export function readTabTransferPayload(value: unknown): TabTransferPayload {
   const item = payload.item
   if (
     payload.version !== 1 ||
-    typeof payload.projectId !== 'string' ||
-    !payload.projectId ||
-    (payload.sessionId !== null && typeof payload.sessionId !== 'string') ||
+    (payload.projectId !== null && typeof payload.projectId !== 'string') ||
     !item ||
     typeof item.id !== 'string' ||
     !item.id ||
     typeof item.kind !== 'string' ||
     typeof item.title !== 'string' ||
     typeof item.scope !== 'string' ||
-    (item.scope !== GLOBAL_SCOPE && !payload.sessionId)
+    (item.scope !== GLOBAL_SCOPE && !payload.projectId)
   )
     throw new Error('Invalid workspace tab transfer')
   if (payload.file) {
-    const { sessionId, path, draft } = payload.file
+    const { projectId, path, draft } = payload.file
     if (
-      typeof sessionId !== 'string' ||
-      sessionId !== item.scope ||
+      typeof projectId !== 'string' ||
+      projectId !== item.scope ||
       typeof path !== 'string' ||
       !draft ||
       typeof draft.content !== 'string' ||
@@ -137,7 +128,7 @@ export function readTabTransferPayload(value: unknown): TabTransferPayload {
   }
   if (
     payload.browser &&
-    (payload.browser.sessionId !== workspaceOf(item.scope) ||
+    (payload.browser.projectId !== item.scope ||
       !Array.isArray(payload.browser.tabs) ||
       payload.browser.tabs.some(
         (tab) => !tab || typeof tab.previewId !== 'string' || typeof tab.url !== 'string',
@@ -168,25 +159,25 @@ export function restoreTabTransferResources(payload: TabTransferPayload): void {
     retainTerminalOutput(payload.terminal.id, payload.terminal.output)
   }
   if (payload.file) {
-    const { sessionId, path, draft } = payload.file
-    setFileDraft(sessionId, path, draft.content, {
+    const { projectId, path, draft } = payload.file
+    setFileDraft(projectId, path, draft.content, {
       baseContent: draft.baseContent,
       baseHash: draft.baseHash,
     })
     const requestPath =
       typeof payload.item.payload?.path === 'string' ? payload.item.payload.path : path
-    fileContentCache.putText(sessionId, requestPath, path, draft.baseContent, draft.baseHash)
+    fileContentCache.putText(projectId, requestPath, path, draft.baseContent, draft.baseHash)
   }
   if (payload.browser) {
-    const { sessionId, tabs, activeId } = payload.browser
+    const { projectId, tabs, activeId } = payload.browser
     const active = tabs.find((tab) => tab.previewId === activeId) ?? tabs[0]
     usePreviewStore.setState((state) => {
-      const previewBySession = { ...state.previewBySession }
-      if (active) previewBySession[sessionId] = active
-      else delete previewBySession[sessionId]
+      const previewByProject = { ...state.previewByProject }
+      if (active) previewByProject[projectId] = active
+      else delete previewByProject[projectId]
       return {
-        previewBySession,
-        previewTabsBySession: { ...state.previewTabsBySession, [sessionId]: tabs },
+        previewByProject,
+        previewTabsByProject: { ...state.previewTabsByProject, [projectId]: tabs },
       }
     })
   }
@@ -201,12 +192,12 @@ export function tabTransferStillCurrent(payload: TabTransferPayload, current: Wo
   )
     return false
   if (payload.file) {
-    const { sessionId, path, draft } = payload.file
-    const latest = getFileDraftSnapshot(sessionId, path)
+    const { projectId, path, draft } = payload.file
+    const latest = getFileDraftSnapshot(projectId, path)
     return latest?.content === draft.content && latest.baseHash === draft.baseHash
   }
   if (current.kind === 'file') {
-    const session = sessionOfScope(current.scope)
+    const session = projectOfScope(current.scope)
     const path = typeof current.payload?.path === 'string' ? current.payload.path : undefined
     const resolved =
       session && path ? (fileContentCache.get(session, path)?.path ?? path) : undefined
@@ -215,17 +206,17 @@ export function tabTransferStillCurrent(payload: TabTransferPayload, current: Wo
     )
   }
   if (payload.browser) {
-    const { sessionId, tabs, activeId, pageId } = payload.browser
+    const { projectId, tabs, activeId, pageId } = payload.browser
     const state = usePreviewStore.getState()
     if (pageId) {
-      const page = state.previewTabsBySession[sessionId]?.find(
+      const page = state.previewTabsByProject[projectId]?.find(
         (entry) => entry.previewId === pageId,
       )
       return !!page && JSON.stringify(page) === JSON.stringify(tabs[0])
     }
     return (
-      JSON.stringify(state.previewTabsBySession[sessionId] ?? []) === JSON.stringify(tabs) &&
-      (state.previewBySession[sessionId]?.previewId ?? null) === activeId
+      JSON.stringify(state.previewTabsByProject[projectId] ?? []) === JSON.stringify(tabs) &&
+      (state.previewByProject[projectId]?.previewId ?? null) === activeId
     )
   }
   return true

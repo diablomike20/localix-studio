@@ -99,7 +99,7 @@ export function isRepeatOf(
 function sameOriginScope(left: InboxEntry['origin'], right: InboxEntry['origin']): boolean {
   if (left.kind !== right.kind) return false
   if (left.kind === 'application' || right.kind === 'application') return true
-  return left.sessionId === right.sessionId && left.projectId === right.projectId
+  return left.projectId === right.projectId
 }
 
 /** Fold a repeat into an existing row: one fact seen again, counted, and unread again if it was. */
@@ -158,9 +158,6 @@ export function isPending(entry: Omit<InboxEntry, 'seq'>): boolean {
   return (
     entry.state === 'open' &&
     (entry.condition ||
-      (entry.actions ?? []).some(
-        (action) =>
-          action.available && (action.kind === 'invoke' || action.target?.focus === 'interaction'),
-      ))
+      (entry.actions ?? []).some((action) => action.available && action.kind === 'invoke'))
   )
 }

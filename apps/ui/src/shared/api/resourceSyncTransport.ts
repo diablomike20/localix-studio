@@ -3,41 +3,28 @@ import { resourceSync } from './resourceSync'
 
 type Socket = Pick<
   typeof eventSocket,
-  | 'onConnected'
-  | 'onDisconnect'
-  | 'onSessionEvent'
-  | 'onResyncRequired'
-  | 'isConnected'
-  | 'resumedWithReplay'
+  'onConnected' | 'onDisconnect' | 'onWorkspaceEvent' | 'isConnected'
 >
 type Sync = Pick<typeof resourceSync, 'connected' | 'disconnected' | 'invalidate'>
 
 /**
- * The existing socket/cursor/replay remains the only delivery channel. A reconnect that resumed
- * from its cursor replays the missed `resources.changed` frames, so the scheduler re-reads only
- * what the outage interrupted; any other open, or a replay found incomplete, reads everything.
+ * The socket is the only delivery channel. The server replays nothing to a new socket, so every
+ * open re-reads everything a surface shows; while open, a `resources.changed` poke re-reads what
+ * it names.
  */
 export function startResourceSyncTransport(
   socket: Socket = eventSocket,
   sync: Sync = resourceSync,
 ): () => void {
-  const opened = () => sync.connected({ replayed: socket.resumedWithReplay() })
+  const opened = () => sync.connected()
   const offConnected = socket.onConnected(opened)
   const offDisconnected = socket.onDisconnect(() => sync.disconnected())
-  const offResync = socket.onResyncRequired(() => sync.connected())
-  const offEvent = socket.onSessionEvent((_id, event) => {
+  const offEvent = socket.onWorkspaceEvent((_projectId, event) => {
     if (event.type === 'resources.changed') sync.invalidate(event.resources)
-    if (event.type === 'session.updated' || event.type === 'child_session.updated')
-      sync.invalidate(['sessions'], false)
-    if (event.type === 'session.deleted') {
-      sync.invalidate(['sessions'], false)
-      sync.invalidate(['storage'])
-    }
   })
   if (socket.isConnected()) opened()
   return () => {
     offEvent()
-    offResync()
     offConnected()
     offDisconnected()
     sync.disconnected()

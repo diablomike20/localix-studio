@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  createMessageBindingDraft,
-  setMessageBindingDrag,
-} from '@localixai/mini-app-sdk/ui/message-binding-drag'
+import { setCompactDragImage } from '@localixai/mini-app-sdk/ui/drag-image'
+import { setFileDrag } from '@/shared/lib/fileDrag'
 import { canMoveInto, distinctParents } from './fileTreePaths'
 
 /**
@@ -63,17 +61,15 @@ export function useTreeDnd(
     }
   }, [])
 
-  /** Start dragging a tree row. `full` is the row's path; `mention` is the payload for a
-   *  composer @-mention drop (a folder's carries a trailing slash). */
-  const beginDrag = (e: React.DragEvent, full: string, mention: string) => {
+  /** Start dragging a tree row. `full` is the row's absolute path; the drag carries every
+   *  selected row as a file URI list, which the chat, a terminal and other apps read. */
+  const beginDrag = (e: React.DragEvent, full: string) => {
     const payload =
       selected.has(full) && selected.size > 1 ? distinctParents([...selected]) : [full]
     const name = full.split('/').pop() || full
-    setMessageBindingDrag(e.dataTransfer, createMessageBindingDraft('file', mention), {
-      previewLabel: payload.length > 1 ? `${payload.length} items` : name,
-    })
+    setFileDrag(e.dataTransfer, payload)
+    setCompactDragImage(e.dataTransfer, payload.length > 1 ? `${payload.length} items` : name)
     e.dataTransfer.setData(TREE_DRAG_MIME, full)
-    e.dataTransfer.setData('text/plain', mention)
     e.dataTransfer.effectAllowed = 'copyMove'
     sourcesRef.current = payload
   }

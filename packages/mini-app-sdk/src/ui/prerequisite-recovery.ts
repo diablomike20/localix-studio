@@ -7,11 +7,11 @@
  * lives here once:
  *
  *   missing     → Install <name>   opens the vendor's install page.
- *   stopped     → Start <name>     PASTES the start command into this chat's terminal.
+ *   stopped     → Start <name>     PASTES the start command into this project's terminal.
  *   signed-out  → Sign in          PASTES the sign-in command.
  *
  * Pasted, never run: the person reads the line and presses Enter. A mini app offers a command; it
- * does not launch software on their behalf. With no chat to paste into (an app-level tab) the
+ * does not launch software on their behalf. With no project to paste into (an app-level tab) the
  * command is copied instead, and the hint names it, so the way out never silently disappears.
  */
 
@@ -25,7 +25,7 @@ import {
 } from '../prerequisite'
 import type { Problem, ProblemRecovery, ProblemRequest } from './problems'
 import { miniAppExternal, miniAppTerminal } from './runtime'
-import { useWorkItemSessionId } from './work-item-session'
+import { useWorkItemProjectId } from './work-item-project'
 
 /** The problem a missing/stopped prerequisite IS — headline, what to do, and the engine's words. */
 export function prerequisiteProblem(
@@ -43,7 +43,7 @@ export function prerequisiteProblem(
 /** The resolving action, or null when the prerequisite carries nothing to act with. */
 export function prerequisiteRecovery(
   prerequisite: Prerequisite,
-  sessionId: string | null,
+  projectId: string | null,
 ): ProblemRecovery | null {
   const label = prerequisiteActionLabel(prerequisite)
   if (!label) return null
@@ -53,12 +53,12 @@ export function prerequisiteRecovery(
     return { id, label, primary: true, run: () => miniAppExternal.open(url) }
   }
   const command = prerequisite.command!
-  if (sessionId) {
+  if (projectId) {
     return {
       id,
       label,
       primary: true,
-      run: () => miniAppTerminal.paste({ sessionId, command }),
+      run: () => miniAppTerminal.paste({ projectId, command }),
     }
   }
   return {
@@ -69,16 +69,16 @@ export function prerequisiteRecovery(
   }
 }
 
-/** {@link prerequisiteRecovery} bound to the chat this surface belongs to. */
+/** {@link prerequisiteRecovery} bound to the project this surface belongs to. */
 export function usePrerequisiteRecovery(
   prerequisite: Prerequisite | null | undefined,
 ): ProblemRecovery | null {
-  const sessionId = useWorkItemSessionId()
+  const projectId = useWorkItemProjectId()
   const key = prerequisite ? JSON.stringify(prerequisite) : ''
   return useMemo(
-    () => (prerequisite ? prerequisiteRecovery(prerequisite, sessionId) : null),
+    () => (prerequisite ? prerequisiteRecovery(prerequisite, projectId) : null),
     // `prerequisite` is rebuilt per render by most callers; its content is the dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, sessionId],
+    [key, projectId],
   )
 }

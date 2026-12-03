@@ -95,7 +95,7 @@ describe('reconcileUnavailableContributedItems', () => {
     useGridStore
       .getState()
       .openItem(
-        { kind: 'chat', id: 'chat:s1', title: 'Chat', scope: 's1', payload: { sessionId: 's1' } },
+        { kind: 'chat', id: 'chat:s1', title: 'Chat', scope: 's1', payload: { projectId: 's1' } },
         { group: 'group-root' },
       )
 
@@ -137,7 +137,7 @@ describe('reconcileUnavailableContributedItems', () => {
   test('a tab of no chat closes once its screen, installed again, belongs to each chat', () => {
     const owner = 'reconcile-rescoped'
     const kind = `${owner}:screen`
-    const screen = (scope: 'global' | 'session') => ({
+    const screen = (scope: 'global' | 'project') => ({
       kind,
       Component: () => null,
       Icon: () => null,
@@ -155,7 +155,7 @@ describe('reconcileUnavailableContributedItems', () => {
     expect(useGridStore.getState().items['screen:tab']).toBeDefined()
 
     removeMiniAppUiContributions(owner)
-    miniAppUiHostFor(owner).workItems.register(screen('session'))
+    miniAppUiHostFor(owner).workItems.register(screen('project'))
     reconcileUnavailableContributedItems()
     expect(useGridStore.getState().items['screen:tab']).toBeUndefined()
     expect(useGridStore.getState().closed.some(({ item }) => item.id === 'screen:tab')).toBe(false)

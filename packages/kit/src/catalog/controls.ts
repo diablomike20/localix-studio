@@ -112,15 +112,6 @@ export const CONTROLS: readonly KitCatalogEntry[] = [
     not: 'Not a hand-made <label> plus a red <p>.',
   },
   {
-    specifier: k('opponent-menu'),
-    category: 'controls',
-    provider: 'kit',
-    exports: ['OpponentMenu', 'OPPONENT_CHOICES'],
-    summary: 'Who plays the other side of a game: the chat agent or a decision model.',
-    use: "A game's control row, beside New game. The table keeps the choice (`@localixai/mini-app-sdk/opponent`); the backend answers a `decision` turn with `askDecisionForTurn`.",
-    not: 'Any other choice is Select or MenuEntries in a menu.',
-  },
-  {
     specifier: k('select'),
     category: 'controls',
     provider: 'kit',
@@ -188,14 +179,6 @@ export const CONTROLS: readonly KitCatalogEntry[] = [
     summary: 'A pressed/unpressed filter chip.',
     use: 'Filter and scope chips in a toolbar or filter panel, single or multi select.',
     not: 'Not a local "Chip" button with aria-pressed.',
-  },
-  {
-    specifier: k('composer-chip'),
-    category: 'controls',
-    provider: 'kit',
-    exports: ['ComposerChip', 'COMPOSER_CHIP'],
-    summary: 'The pill button of the composer and context bars.',
-    use: 'A compact chip that acts: attach context, open a picker from a strip.',
   },
   {
     specifier: k('action-pill'),

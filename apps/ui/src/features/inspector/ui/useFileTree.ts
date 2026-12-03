@@ -49,7 +49,7 @@ export type TreeClipboard = { paths: string[]; mode: 'cut' | 'copy' }
  * tree render needs.
  */
 export function useFileTree(
-  sessionId: string | null,
+  projectId: string | null,
   { refreshDelayMs }: { refreshDelayMs?: number } = {},
 ) {
   // Path of the file currently shown in the focused grid group, so the tree can
@@ -96,7 +96,7 @@ export function useFileTree(
     path: string
     intent: number
   } | null>(null)
-  const guards = useFileTreeGuards(sessionId, clipboard)
+  const guards = useFileTreeGuards(projectId, clipboard)
   const { treeEpochRef, revealIntentRef } = guards
   const {
     childrenRef,
@@ -111,7 +111,7 @@ export function useFileTree(
     loadChildren,
     toggle,
   } = useDirectoryLoader({
-    sessionId,
+    projectId,
     childrenByPath,
     expanded,
     guards,
@@ -129,7 +129,7 @@ export function useFileTree(
   })
 
   const { collapseAll, toggleCompact, expandCompactAt } = useCompactChain({
-    sessionId,
+    projectId,
     expanded,
     guards,
     childrenRef,
@@ -144,7 +144,7 @@ export function useFileTree(
   })
 
   const { startCreate, startRename, cancelEdit, submitEdit } = useTreeEditing({
-    sessionId,
+    projectId,
     edit,
     guards,
     ownsSession,
@@ -157,7 +157,7 @@ export function useFileTree(
   })
 
   const { clearSelection, selectRow, requestDelete, confirmDelete, duplicate } = useTreeSelection({
-    sessionId,
+    projectId,
     pendingDelete,
     deletePermanent,
     selected,
@@ -172,7 +172,7 @@ export function useFileTree(
   })
 
   const { clip, pasteInto, dropEntries } = useTreeTransfers({
-    sessionId,
+    projectId,
     selected,
     clipboard,
     guards,
@@ -185,8 +185,8 @@ export function useFileTree(
 
   const reveal = useCallback(
     (path: string) => {
-      if (!sessionId || !ownsSession()) return
-      backendClient.revealFileEntry(sessionId, path).catch((e) => {
+      if (!projectId || !ownsSession()) return
+      backendClient.revealFileEntry(projectId, path).catch((e) => {
         // Revealing in Finder failing does not make the tree unreadable — and the tree's `error`
         // state is rendered INSTEAD of the tree. One-off event, so it goes to the centre.
         if (ownsSession())
@@ -195,11 +195,11 @@ export function useFileTree(
           })
       })
     },
-    [sessionId, ownsSession],
+    [projectId, ownsSession],
   )
 
   // Disk changes, a reconnect's missed frames: see the hook.
-  useLiveTreeRefresh(sessionId, childrenRef, reloadDir, refreshDelayMs)
+  useLiveTreeRefresh(projectId, childrenRef, reloadDir, refreshDelayMs)
 
   // Reveal a file in the tree: expand its ancestor folders (loading as needed)
   // and scroll it into view — "reveal in explorer". Returns a cancel fn so an
@@ -216,7 +216,7 @@ export function useFileTree(
         ownsSession() &&
         treeEpochRef.current === treeEpoch &&
         revealIntentRef.current === intent
-      if (!path || !root || !sessionId)
+      if (!path || !root || !projectId)
         return () => {
           cancelled = true
         }
@@ -239,7 +239,7 @@ export function useFileTree(
             fetched = await Promise.all(
               missing.map(async (dir) => {
                 const token = beginDirectoryRead(dir)
-                const res = await backendClient.listDirectory(sessionId, dir)
+                const res = await backendClient.listDirectory(projectId, dir)
                 return { dir, entries: res.entries, truncated: res.truncated, token }
               }),
             )
@@ -284,7 +284,7 @@ export function useFileTree(
     },
     [
       root,
-      sessionId,
+      projectId,
       ownsSession,
       beginDirectoryRead,
       directoryReadIsCurrent,
@@ -320,7 +320,7 @@ export function useFileTree(
   )
 
   return {
-    sessionId,
+    projectId,
     activeFilePath,
     root,
     childrenByPath,

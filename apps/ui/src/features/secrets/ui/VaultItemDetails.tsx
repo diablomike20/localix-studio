@@ -24,8 +24,6 @@ const formatTime = (timestamp: number) =>
 
 const VAULT_SOURCE_LABEL: Record<VaultItemSource, string> = {
   user: 'Personal',
-  provider: 'Provider',
-  plugin: 'Plugin',
   'mini-app': 'Mini app',
   system: 'System',
 }
@@ -87,7 +85,7 @@ export function VaultItemDetails({
 }) {
   const presentation = VAULT_TYPE_PRESENTATION[item.type]
   const Icon = presentation.Icon
-  const managed = item.source === 'provider' || item.source === 'system'
+  const managed = item.source === 'system'
   return (
     <div className="grid min-w-0 gap-4 @sm:gap-5">
       <div className="flex min-w-0 items-start gap-2.5">

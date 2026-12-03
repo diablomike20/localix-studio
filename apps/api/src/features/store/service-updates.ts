@@ -18,13 +18,6 @@ export function sourceActions(
       runs.invalidate()
     },
 
-    async setSourceAutoUpdate(kind: PackageKind, id: string, on: boolean) {
-      const provider = providerOf(kind)
-      if (!provider.setSourceAutoUpdate) throw unsupported(kind, 'switch auto-update')
-      await provider.setSourceAutoUpdate(id, on)
-      runs.announceSources()
-    },
-
     async previewSource(kind: PackageKind, input: string) {
       const provider = providerOf(kind)
       if (!provider.previewSource) throw unsupported(kind, 'add a source')

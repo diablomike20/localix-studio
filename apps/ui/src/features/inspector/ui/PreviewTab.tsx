@@ -4,10 +4,8 @@ import { VisualFeedbackLayer } from './VisualFeedbackLayer'
 import { PreviewIntro } from './PreviewIntro'
 import { PreviewBlockedOverlay } from './PreviewOverlays'
 import { BrowserToolbar } from './BrowserToolbar'
-import { usePreviewCommandRelay } from './usePreviewCommandRelay'
 import { usePreviewViewport } from './usePreviewViewport'
 import { cn } from '@localixai/mini-app-sdk/ui/classes'
-import { PREVIEW_VIEWPORT_FILL } from '../model/previewViewportPresets'
 import { usePreviewEndpoint } from './usePreviewEndpoint'
 import { registerPreviewFrame } from '../model/previewFrameNavigation'
 import { loadString, saveString } from '@localixai/mini-app-sdk/ui/storage'
@@ -24,7 +22,7 @@ interface PreviewTabProps {
   /** Bumped by the backend when the model re-opens the same preview — forces a reload. */
   version: number
   /** The chat session this preview belongs to — comments are scoped + sent to it. */
-  sessionId?: string | null
+  projectId?: string | null
   /** Entry file the API auto-serves (e.g. "index.html") — visual-feedback source anchor. */
   servedFile?: string
   /** Auto-served static file: the directory we serve. Lets the panel re-serve it (re-bind
@@ -51,7 +49,7 @@ export function PreviewTab({
   active = true,
   url,
   version,
-  sessionId = null,
+  projectId = null,
   servedFile,
   rootDir,
   frameBlocked,
@@ -61,7 +59,7 @@ export function PreviewTab({
   // Local reload counter — distinct from `version`; remounts the iframe via its key.
   const [nonce, setNonce] = useState(0)
   const reload = useCallback(() => setNonce((n) => n + 1), [])
-  const endpoint = usePreviewEndpoint({ active, url, version, sessionId, rootDir, servedFile })
+  const endpoint = usePreviewEndpoint({ active, url, version, projectId, rootDir, servedFile })
   const { injectUrl } = endpoint
   // "Engaging" loads the iframe through the injecting-proxy URL so the probe is present.
   // The proxy now relays HMR websockets too, so it's a transparent superset of the direct
@@ -87,12 +85,12 @@ export function PreviewTab({
   // A sign-in page the frame heads for opens in this tab's native page while the person works in
   // it (`previewFrameNavigation.ts`). A background host is the agent's and never has the focus.
   useEffect(() => {
-    if (backgroundHost || !sessionId || !previewId) return
-    return registerPreviewFrame({ sessionId, previewId, frame: () => iframeRef.current })
-  }, [backgroundHost, sessionId, previewId])
+    if (backgroundHost || !projectId || !previewId) return
+    return registerPreviewFrame({ projectId, previewId, frame: () => iframeRef.current })
+  }, [backgroundHost, projectId, previewId])
 
   const { viewport, fixedViewport, changeViewport } = usePreviewViewport({
-    sessionId,
+    projectId,
     previewId,
     initialViewport,
     backgroundHost,
@@ -157,23 +155,6 @@ export function PreviewTab({
   }, [vf, injectUrl, engaged, engage])
   const feedback = { on: vf.mode === 'comment', available: vfAvailable, onToggle: onToggleComment }
 
-  // The agent's `Browser` tool commands, answered by this tab's probe.
-  usePreviewCommandRelay({
-    enabled: backgroundHost || active,
-    sessionId,
-    previewId,
-    frameBlocked: blocked,
-    setViewport: (size) =>
-      changeViewport(size ? { label: 'Custom', ...size } : PREVIEW_VIEWPORT_FILL, {
-        byAgent: true,
-      }),
-    currentViewport: fixedViewport ? { width: viewport.width!, height: viewport.height! } : null,
-    vf,
-    hasInjectUrl: !!injectUrl,
-    engaged,
-    engage,
-  })
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {!backgroundHost && (
@@ -229,7 +210,7 @@ export function PreviewTab({
           <VisualFeedbackLayer
             active={active && !backgroundHost}
             bridge={vf}
-            sessionId={sessionId}
+            projectId={projectId}
             url={url}
             servedFile={servedFile}
           />

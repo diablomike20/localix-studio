@@ -25,19 +25,19 @@ describe('workItemIdMatchesPrefix', () => {
     expect(workItemIdMatchesPrefix('db-console:abc2', 'db-console:abc')).toBe(false)
   })
 
-  test('a session closes that chat’s session tab and never the same id in another chat', () => {
-    const s1 = { session: 's1' }
+  test('a project closes that project’s tab and never the same id in another project', () => {
+    const s1 = { project: 's1' }
     expect(workItemIdMatchesPrefix('acme:task:LX-3@s1', 'acme:task:LX-3', s1)).toBe(true)
     expect(workItemIdMatchesPrefix('acme:task:LX-3@s2', 'acme:task:LX-3', s1)).toBe(false)
     expect(workItemIdMatchesPrefix('acme:task:LX-30@s1', 'acme:task:LX-3', s1)).toBe(false)
-    // Positive control for the defect: without the session a session tab is unreachable.
+    // Positive control for the defect: without the project a project tab is unreachable.
     expect(workItemIdMatchesPrefix('acme:task:LX-3@s1', 'acme:task:LX-3')).toBe(false)
   })
 
-  test('everyChat closes the tab in every chat, reading the suffix from the tab’s own scope', () => {
-    // An app-wide thing that went away (a removed connection) used to close only in the chat
-    // that removed it; the other chats kept tabs pointing at nothing.
-    const every = (itemScope: string) => ({ everyChat: true, itemScope })
+  test('everyProject closes the tab in every project, reading the suffix from the tab’s own scope', () => {
+    // An app-wide thing that went away (a removed connection) used to close only in the project
+    // that removed it; the other projects kept tabs pointing at nothing.
+    const every = (itemScope: string) => ({ everyProject: true, itemScope })
     expect(workItemIdMatchesPrefix('db:console:p@s1', 'db:console:p', every('s1'))).toBe(true)
     expect(workItemIdMatchesPrefix('db:console:p@s2', 'db:console:p', every('s2'))).toBe(true)
     expect(workItemIdMatchesPrefix('db:console:p:x@s2', 'db:console:p', every('s2'))).toBe(true)
@@ -59,7 +59,7 @@ describe('inspectorRequestToEffects', () => {
   test("file → ephemeral open, keyed and scoped by the request's own chat", () => {
     const [eff] = inspectorRequestToEffects({
       kind: 'file',
-      sessionId: 's1',
+      projectId: 's1',
       path: 'src/a.ts',
       line: 4,
       ephemeral: true,
@@ -74,17 +74,17 @@ describe('inspectorRequestToEffects', () => {
 
   test('file/diff are keyed + scoped PER SESSION (same path in two sessions = two tabs)', () => {
     const a = asOpen(
-      inspectorRequestToEffects({ kind: 'file', sessionId: 's1', path: 'src/a.ts' })[0],
+      inspectorRequestToEffects({ kind: 'file', projectId: 's1', path: 'src/a.ts' })[0],
     )
     const b = asOpen(
-      inspectorRequestToEffects({ kind: 'file', sessionId: 's2', path: 'src/a.ts' })[0],
+      inspectorRequestToEffects({ kind: 'file', projectId: 's2', path: 'src/a.ts' })[0],
     )
     expect(a.item.id).toBe('file:s1:src/a.ts')
     expect(a.item.scope).toBe('s1')
     expect(b.item.id).toBe('file:s2:src/a.ts') // distinct tab, not a shared one
     expect(b.item.scope).toBe('s2')
     const d = asOpen(
-      inspectorRequestToEffects({ kind: 'diff', sessionId: 's1', path: 'src/a.ts', diff: '@@' })[0],
+      inspectorRequestToEffects({ kind: 'diff', projectId: 's1', path: 'src/a.ts', diff: '@@' })[0],
     )
     expect(d.item.id).toBe('diff:s1:src/a.ts')
     expect(d.item.scope).toBe('s1')
@@ -94,7 +94,7 @@ describe('inspectorRequestToEffects', () => {
     const m = asOpen(
       inspectorRequestToEffects({
         kind: 'media-file',
-        sessionId: 's2',
+        projectId: 's2',
         mediaId: 'm1',
         name: 'a.pdf',
       })[0],
@@ -104,20 +104,16 @@ describe('inspectorRequestToEffects', () => {
     expect(m.item.title).toBe('a.pdf')
   })
 
-  test("the chat's singleton panels are scoped by the request; the store qualifies their id", () => {
+  test("the project's Browser is scoped by the request; the store qualifies its id", () => {
     const preview = asOpen(
       inspectorRequestToEffects({
         kind: 'preview',
         url: 'http://x',
         version: 1,
-        sessionId: 's1',
+        projectId: 's1',
       })[0],
     )
     expect(preview.item).toMatchObject({ id: 'preview', scope: 's1' })
-    const activity = asOpen(
-      inspectorRequestToEffects({ kind: 'message-replay', sessionId: 's2', messageId: 'm' })[0],
-    )
-    expect(activity.item).toMatchObject({ id: 'message-replay', scope: 's2' })
   })
 
   test("a work item keeps the opener's scope, and an app-level one (null) carries none", () => {
@@ -134,9 +130,9 @@ describe('inspectorRequestToEffects', () => {
     const global = asOpen(
       inspectorRequestToEffects({
         kind: 'work-item',
-        workKind: 'stats',
-        id: 'stats',
-        title: 'Usage',
+        workKind: 'library',
+        id: 'library',
+        title: 'Library',
         scope: null,
       })[0],
     )
@@ -145,7 +141,7 @@ describe('inspectorRequestToEffects', () => {
 
   test('diff carries the conflict apply-action payload through to the WorkItem', () => {
     const conflict = {
-      sessionId: 's1',
+      projectId: 's1',
       editPath: '/abs/a.ts',
       edits: 'mine',
       diskContent: 'theirs',
@@ -154,7 +150,7 @@ describe('inspectorRequestToEffects', () => {
     const d = asOpen(
       inspectorRequestToEffects({
         kind: 'diff',
-        sessionId: 's1',
+        projectId: 's1',
         path: 'conflict:///abs/a.ts',
         diff: '@@',
         conflict,
@@ -163,20 +159,20 @@ describe('inspectorRequestToEffects', () => {
     expect(d.item.payload?.conflict).toEqual(conflict)
   })
   test('app-level singletons use fixed ids and belong to no chat', () => {
-    const stats = asOpen(inspectorRequestToEffects({ kind: 'stats' })[0])
-    expect(stats.item.id).toBe('stats')
-    expect(stats.item.scope).toBeUndefined()
+    const settings = asOpen(inspectorRequestToEffects({ kind: 'settings' })[0])
+    expect(settings.item.id).toBe('settings')
+    expect(settings.item.scope).toBeUndefined()
   })
 
   test('terminal emits no pure effect (handled async by the bus hook)', () => {
-    expect(inspectorRequestToEffects({ kind: 'terminal', sessionId: 's1' })).toEqual([])
+    expect(inspectorRequestToEffects({ kind: 'terminal', projectId: 's1' })).toEqual([])
   })
 
   test("global search is the request's chat's Search tab, seeded with its query and scope", () => {
     const open = asOpen(
       inspectorRequestToEffects({
         kind: 'global-search',
-        sessionId: 's1',
+        projectId: 's1',
         query: 'state mismatch',
         scope: 'files',
       })[0],
@@ -185,18 +181,13 @@ describe('inspectorRequestToEffects', () => {
     expect(open.item.payload).toEqual({ query: 'state mismatch', scope: 'files' })
   })
 
-  test('close-preview / clear-live-file-change → close effects; close-session → free the scope', () => {
-    // The Browser is one tab per chat, so closing chat s1's never names another chat's.
-    expect(inspectorRequestToEffects({ kind: 'close-preview', sessionId: 's1' })).toEqual([
+  test('close-preview → a close effect; close-project → free the scope', () => {
+    // The Browser is one tab per project, so closing project s1's never names another project's.
+    expect(inspectorRequestToEffects({ kind: 'close-preview', projectId: 's1' })).toEqual([
       { type: 'close', id: 'preview@s1' },
     ])
-    expect(
-      inspectorRequestToEffects({ kind: 'clear-live-file-change', toolCallId: 'tc1' }),
-    ).toEqual([{ type: 'close', id: 'live:tc1' }])
-    // Its chat tab too: a sub-session has no scope of its own, its chat tab lives in its root's.
-    expect(inspectorRequestToEffects({ kind: 'close-session', sessionId: 's1' })).toEqual([
+    expect(inspectorRequestToEffects({ kind: 'close-project', projectId: 's1' })).toEqual([
       { type: 'close-scope', scope: 's1' },
-      { type: 'close', id: 'chat:s1' },
     ])
   })
 })

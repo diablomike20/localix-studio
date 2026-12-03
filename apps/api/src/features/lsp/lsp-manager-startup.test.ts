@@ -36,21 +36,22 @@ test('concurrent callers share a failed startup and a later call can retry', asy
         dispose: () => {},
       } as unknown as LspClientInfo
     },
+
+    servers: [
+      {
+        id: 'startup-fixture',
+        extensions: ['.startup-fixture'],
+        resolveRoot: () => root,
+        spawn: async () => {
+          spawns++
+          return { process: {} as ChildProcessWithoutNullStreams, initialization: {} }
+        },
+      },
+    ],
   })
   manager.onUpdate((_root, states) => {
     events.push(['states', states.map((s) => s.status)])
   })
-  manager.setPluginServers(root, [
-    {
-      id: 'startup-fixture',
-      extensions: ['.startup-fixture'],
-      resolveRoot: () => root,
-      spawn: async () => {
-        spawns++
-        return { process: {} as ChildProcessWithoutNullStreams, initialization: {} }
-      },
-    },
-  ])
   try {
     const first = manager.hover(root, file, { line: 0, character: 0 })
     const second = manager.hover(root, file, { line: 1, character: 0 })

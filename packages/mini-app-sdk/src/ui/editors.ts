@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
-import type { MiniAppOwnedContribution, PublishMessageContext } from './contrib'
+import type { MiniAppOwnedContribution } from './contrib'
 
 /**
  * File-type editor contribution — a mini app that has a specialised editor for a
@@ -12,9 +12,9 @@ import type { MiniAppOwnedContribution, PublishMessageContext } from './contrib'
 /** The props the editor-grid passes when it opens a file tab. */
 export interface FileEditorProps {
   itemId?: string
-  /** The chat the file tab belongs to. Every file tab is opened into one, so an editor never has
-   *  to guess — the old optional field sent mini app editors to the active chat to fill it. */
-  sessionId: string
+  /** The project the file tab belongs to. Every file tab is opened into one, so an editor never
+   *  has to guess. */
+  projectId: string
   path: string
   line?: number
   column?: number
@@ -31,16 +31,6 @@ export interface FileEditorProps {
   name?: string
   /** Tab title hint (work-item title). */
   title?: string
-  /**
-   * Publish the context represented by the viewer's CURRENT UI state.
-   *
-   * File viewers use the same host-owned lifecycle as contributed work-item
-   * bodies: the host scopes this callback to the tab, merges the publication
-   * with the static file binding, and removes it on unmount. A specialised
-   * binary viewer can therefore replace an unreadable `@file:` ref with the
-   * extracted provider URI without importing any composer code.
-   */
-  publishMessageContext?: PublishMessageContext
 }
 
 export interface FileEditorContribution extends MiniAppOwnedContribution {
@@ -123,7 +113,7 @@ export interface FileTreeDecoration {
 }
 
 /**
- * The live decoration lookup for one session's file tree.
+ * The live decoration lookup for one project's file tree.
  *
  * Returned from a hook rather than computed once because decorations track state that changes
  * under the user (a save, a checkout, a pull); the tree re-renders from the hook's own updates.
@@ -153,6 +143,6 @@ export interface FileTreeDecorationIndex {
 export interface FileTreeDecorationContribution extends MiniAppOwnedContribution {
   /** Stable identity, `<app>.<decoration>` by convention. */
   id: string
-  /** The hook the tree calls, once, with the session whose tree is on screen. */
-  useIndex: (sessionId: string | null) => FileTreeDecorationIndex
+  /** The hook the tree calls, once, with the project whose tree is on screen. */
+  useIndex: (projectId: string | null) => FileTreeDecorationIndex
 }

@@ -38,23 +38,21 @@ distance D = |A + I − 1| measures deviation.
 - Keep the workspace package graph acyclic; break a new cycle by a port or a new lower package.
 - Keep the feature graph inside `apps/api/src/features` and `apps/ui/src/features` acyclic for value
   imports.
-- Depend toward stability: `packages/agent` and `packages/mini-app-sdk` depend on nothing above
-  them; apps depend on packages, never the reverse.
-- Keep the most depended-on packages (`packages/agent`, `packages/mini-app-sdk`) mostly interfaces
-  and types.
+- Depend toward stability: `packages/mini-app-sdk` and `packages/change-feed` depend on nothing
+  above them; apps depend on packages, never the reverse.
+- Keep the most depended-on packages (`packages/mini-app-sdk`, `packages/kit`) mostly interfaces and
+  types.
 - Declare every workspace import in the importing package's manifest.
 
 ## How Localix applies it today
 
 The workspace package graph is acyclic (read from `packages/*/package.json` and
-`apps/*/package.json` on 2026-10-21). `@localixai/agent` has no workspace dependencies and sits at
-the bottom; the engine packages depend only on it; `@localixai/api` and `@localixai/ui` sit at the
-top.
+`apps/*/package.json`). The leaf packages (`@localixai/change-feed`, `@localixai/uri`) have no
+workspace dependencies and sit at the bottom; `@localixai/api` and `@localixai/ui` sit at the top.
 
 `scripts/check-architecture.mjs` enforces parts of this: an undeclared workspace import is reported
-as "used without being declared"; `ENGINE_LAYERS` pins each engine package's allowed dependencies;
-`kitBoundaryProblem` keeps `packages/kit` from importing apps or mini apps; a relative import from a
-package into `apps/` is reported; and the agent package may import no `@localixai/*` module.
+as "used without being declared"; `kitBoundaryProblem` keeps `packages/kit` from importing apps or
+mini apps; and a relative import from a package into `apps/` is reported.
 
 ## Known gaps
 

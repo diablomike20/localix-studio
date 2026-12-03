@@ -24,21 +24,19 @@ describe('shelves', () => {
     expect(onShelf(remote, 'capability:skill')).toBe(false)
   })
 
-  test('Skills, Agents and MCP servers are one shelf each: standalone ones and those inside packages', () => {
-    const mine = makeListing({ id: 'review', kind: 'skill', contents: { skill: 1 } })
+  test('Skills, Agents and MCP servers are shelves of what packages contain, never packages', () => {
     const plugin = makeListing({ id: 'lint', kind: 'plugin', contents: { skill: 3, agent: 1 } })
-    expect(onShelf(mine, 'capability:skill')).toBe(true)
     expect(onShelf(plugin, 'capability:skill')).toBe(true)
-    expect(shelfCounts([mine, plugin, atlas])).toMatchObject({
-      'capability:skill': 4,
+    expect(shelfCounts([plugin, atlas])).toMatchObject({
+      'capability:skill': 3,
       'capability:agent': 1,
     })
     const shelves: readonly string[] = SHELVES
     for (const kind of ['skill', 'agent', 'mcp-server']) {
       expect(shelves).not.toContain(`package:${kind}`)
       expect(shelves).toContain(`capability:${kind}`)
+      expect(parseShelf(`package:${kind}`)).toBeNull()
     }
-    expect(Object.keys(shelfCounts([mine]))).toEqual(['capability:skill'])
   })
 
   test('Discover holds featured and recommended packages; the library holds installs and updates', () => {
@@ -78,37 +76,17 @@ describe('shelves', () => {
     expect(SHELVES).toContain('capability:output-style')
   })
 
-  test('what a person or a project wrote is on Yours or Project, installed or not', () => {
-    const mine = makeListing({ id: 'review', kind: 'skill', authored: 'user' })
-    const ours = makeListing({ id: 'deploy', kind: 'skill', authored: 'project' })
-    expect(onShelf(mine, 'yours')).toBe(true)
-    expect(onShelf(mine, 'project')).toBe(false)
-    expect(onShelf(ours, 'project')).toBe(true)
-    expect(onShelf(atlas, 'yours')).toBe(false)
-    expect(shelfCounts([mine, ours, atlas])).toMatchObject({ yours: 1, project: 1 })
-    expect(parseShelf('yours')).toBe('yours')
-    expect(parseShelf('project')).toBe('project')
-  })
-
-  test('Installed is what came from a source; what you wrote and what comes with Localix or a plugin is not on it', () => {
+  test('what the person made here is on Yours, installed or not, and never on Installed', () => {
     const installed = [{ scope: 'user' as const, enabled: true }]
+    const mine = makeListing({ id: 'board', authored: 'user', installs: installed })
     const fetched = makeListing({ id: 'lint', kind: 'plugin', installs: installed })
-    const mine = makeListing({ id: 'review', kind: 'skill', authored: 'user', installs: installed })
-    const ours = makeListing({
-      id: 'deploy',
-      kind: 'skill',
-      authored: 'project',
-      installs: installed,
-    })
-    const bundled = makeListing({
-      id: 'builtin:Plan',
-      kind: 'agent',
-      bundled: true,
-      installs: installed,
-    })
-    for (const listing of [mine, ours, bundled]) expect(onShelf(listing, 'installed')).toBe(false)
+    expect(onShelf(mine, 'yours')).toBe(true)
+    expect(onShelf(atlas, 'yours')).toBe(false)
+    expect(onShelf(mine, 'installed')).toBe(false)
     expect(onShelf(fetched, 'installed')).toBe(true)
-    expect(shelfCounts([fetched, mine, ours, bundled])).toMatchObject({ installed: 1, yours: 1 })
+    expect(shelfCounts([fetched, mine, atlas])).toMatchObject({ installed: 1, yours: 1 })
+    expect(parseShelf('yours')).toBe('yours')
+    expect(parseShelf('project')).toBeNull()
   })
 
   test('a shelf id from outside is taken only when it names a shelf', () => {

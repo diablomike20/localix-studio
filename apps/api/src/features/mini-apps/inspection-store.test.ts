@@ -17,11 +17,8 @@ const inspection = (toolName: string): MiniAppToolInspection => ({
   tools: [{ name: toolName, label: toolName, description: 'a tool' }],
   backendSubsystems: ['backend'],
   routeMounts: [],
-  resourceProviders: [],
   searchProviders: [],
-  contextProviders: [],
   wsCommands: [],
-  channels: [],
 })
 
 const entry = (app: string, fingerprint: string, toolName = `${app}_tool`) => ({

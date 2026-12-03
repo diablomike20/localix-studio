@@ -7,27 +7,24 @@ import { SHELVES, componentCount, hasUpdate, type ShelfId } from '../shelves'
 /** Whether `listing` is on `shelf`. */
 export function onShelf(listing: Listing, shelf: ShelfId): boolean {
   if (shelf === 'discover') return listing.featured || listing.recommended
-  // What came from a source: not what a person wrote, and not what comes bundled with something.
-  if (shelf === 'installed')
-    return listing.installs.length > 0 && !listing.authored && !listing.bundled
+  // What came from a source, not what the person made here.
+  if (shelf === 'installed') return listing.installs.length > 0 && !listing.authored
   if (shelf === 'updates') return hasUpdate(listing)
-  if (shelf === 'yours' || shelf === 'project')
-    return listing.authored === (shelf === 'yours' ? 'user' : 'project')
+  if (shelf === 'yours') return listing.authored === 'user'
   const [group, kind] = shelf.split(':') as ['package' | 'capability', string]
   return group === 'package' ? listing.ref.kind === kind : capabilityCount(listing, kind) > 0
 }
 
 /**
- * How many rows `listing` makes on the capability shelf of `kind`: a standalone package of that
- * kind is one row, any other lists the components it contains.
+ * How many rows `listing` makes on the capability shelf of `kind`: the components of that kind it
+ * contains.
  */
 const capabilityCount = (listing: Listing, kind: string): number =>
-  listing.ref.kind === kind ? 1 : componentCount(listing, kind as ComponentKind)
+  componentCount(listing, kind as ComponentKind)
 
 /**
  * How many rows each shelf shows; a shelf with none is left out. A capability shelf lists
- * components, so it counts them: a package with three commands is three on Commands, and a
- * standalone skill is one on Skills.
+ * components, so it counts them: a package with three commands is three on Commands.
  */
 export function shelfCounts(listings: readonly Listing[]): Partial<Record<ShelfId, number>> {
   const counts: Partial<Record<ShelfId, number>> = {}

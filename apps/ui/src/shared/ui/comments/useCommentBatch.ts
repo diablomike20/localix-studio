@@ -3,8 +3,8 @@ import type { CommentActionContribution } from '@localixai/mini-app-sdk/ui'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { toast } from '@/shared/lib/notify'
 
-import type { MessageAttachment } from '@/shared/api/contracts'
-import { composerBus } from '@/shared/lib/composerBus'
+import { attachmentParts, type MessageAttachment } from '@/shared/lib/attachment'
+import { composerBus, textPart } from '@/shared/lib/composerBus'
 import { useComments, type Comment } from '@localixai/mini-app-sdk/ui/comments'
 
 /**
@@ -23,7 +23,7 @@ export interface CommentBatchPayload {
 }
 
 export interface UseCommentBatchOptions {
-  sessionId: string | null
+  projectId: string | null
   /** Comment-store scope cleared after a successful action (e.g. a session id). */
   scope: string | null
   /** The scope's comments (already filtered). */
@@ -55,17 +55,23 @@ export function useCommentBatch(opts: UseCommentBatchOptions): CommentBatchActio
   const clearScope = useComments((s) => s.clearScope)
   const [sending, setSending] = useState(false)
   const [runningAction, setRunningAction] = useState<string | null>(null)
-  const { sessionId, scope, comments, buildPayload, title, beforeAct, toasts } = opts
+  const { projectId, scope, comments, buildPayload, title, beforeAct, toasts } = opts
 
   // "Submit" prefills the chat composer (visible + editable) — the user reviews and
   // sends. Reuses the agnostic composerBus so every surface behaves identically.
   const submit = useCallback(async () => {
-    if (!sessionId || !scope || comments.length === 0) return
+    if (!projectId || !scope || comments.length === 0) return
     setSending(true)
     try {
       await beforeAct?.()
       const { sendText, bindings } = buildPayload(comments)
-      composerBus.insert({ sessionId, text: sendText, bindings })
+      const taken = await composerBus.insert({
+        parts: [textPart(sendText), ...(bindings ?? []).flatMap(attachmentParts)],
+      })
+      if (!taken) {
+        toast.info('Open a conversation to send the comments to')
+        return
+      }
       // No success row: the comments appear in the composer, which is where the person looks next.
       clearScope(scope)
     } catch (e) {
@@ -75,20 +81,20 @@ export function useCommentBatch(opts: UseCommentBatchOptions): CommentBatchActio
     } finally {
       setSending(false)
     }
-  }, [sessionId, scope, comments, buildPayload, beforeAct, clearScope, toasts])
+  }, [projectId, scope, comments, buildPayload, beforeAct, clearScope, toasts])
 
   // The contract says the action resolves with a sentence to confirm and rejects with one to
   // report, so the host speaks for it either way — an action that toasted for itself would read
   // differently from every other, and one that did not would leave the person guessing.
   const runAction = useCallback(
     async (action: CommentActionContribution) => {
-      if (!sessionId || !scope || comments.length === 0) return
+      if (!projectId || !scope || comments.length === 0) return
       setRunningAction(action.id)
       try {
         await beforeAct?.()
         const { summary, files } = buildPayload(comments)
         const result = await action.run({
-          sessionId,
+          projectId,
           title: title(files, comments),
           summary,
           files,
@@ -101,7 +107,7 @@ export function useCommentBatch(opts: UseCommentBatchOptions): CommentBatchActio
         setRunningAction(null)
       }
     },
-    [sessionId, scope, comments, buildPayload, title, beforeAct, clearScope],
+    [projectId, scope, comments, buildPayload, title, beforeAct, clearScope],
   )
 
   return { sending, runningAction, submit, runAction }

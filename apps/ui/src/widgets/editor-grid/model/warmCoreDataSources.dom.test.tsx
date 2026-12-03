@@ -63,71 +63,6 @@ describe('warm-hidden core work-item data sources', () => {
     read.mockRestore()
   })
 
-  test('usage dashboard reads wait for the Stats work item to become visible', async () => {
-    const React = await import('react')
-    const { createRoot } = await import('react-dom/client')
-    const { SWRConfig } = await import('swr')
-    const { act } = React
-    const { backendClient } = await import('@/shared/api/client')
-    const { WorkItemVisibilityProvider } = await import('@localixai/mini-app-sdk/ui/visibility')
-    const { useUsageKeys, useUsageLogs, useUsageOverview } =
-      await import('@/shared/hooks/useUsageStats')
-
-    const overview = spyOn(backendClient, 'getUsageOverview').mockResolvedValue({
-      summary: {},
-      stats: [],
-      trend: [],
-    } as never)
-    const keys = spyOn(backendClient, 'getUsageKeys').mockResolvedValue({
-      models: [],
-      providers: [],
-      sessions: [],
-      agents: [],
-    })
-    const logs = spyOn(backendClient, 'getUsageLogs').mockResolvedValue({
-      rows: [],
-      nextCursor: null,
-    })
-
-    function Dashboard() {
-      useUsageKeys()
-      useUsageOverview('30d', 'model', 1_700_000_000_000, {})
-      useUsageLogs('30d', 1_700_000_000_000, {})
-      return null
-    }
-    function Surface({ visible }: { visible: boolean }) {
-      return (
-        <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
-          <WorkItemVisibilityProvider visible={visible}>
-            <Dashboard />
-          </WorkItemVisibilityProvider>
-        </SWRConfig>
-      )
-    }
-
-    const root = createRoot(document.createElement('div'))
-    await act(async () => {
-      root.render(<Surface visible={false} />)
-      await settle()
-    })
-    expect([overview.mock.calls.length, keys.mock.calls.length, logs.mock.calls.length]).toEqual([
-      0, 0, 0,
-    ])
-
-    await act(async () => {
-      root.render(<Surface visible />)
-      await settle()
-    })
-    expect([overview.mock.calls.length, keys.mock.calls.length, logs.mock.calls.length]).toEqual([
-      1, 1, 1,
-    ])
-
-    await act(async () => root.unmount())
-    overview.mockRestore()
-    keys.mockRestore()
-    logs.mockRestore()
-  })
-
   test('global search preserves its query but sends nothing while its tab is hidden', async () => {
     const React = await import('react')
     const { createRoot } = await import('react-dom/client')
@@ -140,7 +75,6 @@ describe('warm-hidden core work-item data sources', () => {
       groups: [],
       hits: [],
       total: 0,
-      strategy: { mode: 'lexical' },
     })
     function Search() {
       useGlobalSearch({ initialQuery: 'alpha', debounceMs: 0 })

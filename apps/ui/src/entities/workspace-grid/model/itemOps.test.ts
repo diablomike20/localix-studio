@@ -122,7 +122,7 @@ describe('closeTabState', () => {
       id: `chat:${scope}`,
       title: scope,
       scope,
-      payload: { sessionId: scope },
+      payload: { projectId: scope },
     })
     const scopedFile = (scope: string): WorkItem => ({
       kind: 'file',
@@ -698,7 +698,7 @@ describe('activate-on-close: "history" (the default)', () => {
       id: `chat:${scope}`,
       title: scope,
       scope,
-      payload: { sessionId: scope },
+      payload: { projectId: scope },
     })
     const scopedFile = (scope: string): WorkItem => ({
       kind: 'file',

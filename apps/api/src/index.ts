@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { bootstrap } from './bootstrap'
 import { endpointPort, isOwnDescriptor, spawnDetachedDaemon, stopRuntime } from './runtime-daemon'
 import { randomUUID } from 'node:crypto'
-import { disposePreviewServers } from './features/agent-core/tools/preview/preview-probe'
+import { disposePreviewServers } from './features/preview/preview-probe'
 import {
   assertNoLiveRuntimeEndpoint,
   acquireRuntimeOwnership,
@@ -288,59 +288,16 @@ export async function startServer(options: StartServerOptions = {}): Promise<Emb
       for (const file of publishedEndpointFiles) {
         await cleanup('clearRuntimeEndpoint', () => clearRuntimeEndpoint(process.pid, file))
       }
-      // Quiesce first. A boot reconcile still loading mini app backends, or a fact queued for the
-      // inbox, used to finish after `db.destroy` and the log sink below: its write failed, the
-      // failure log threw `SonicBoom destroyed`, and the process exited 1 after a clean quit.
-      // Closing the journal here also means the jobs and terminals this teardown kills raise no
-      // "stopped" rows — the person quit the app; that is not news.
-      await cleanup('backendHost.stop', () => runtime.backendHost.stop())
-      await cleanup('notifications.close', () => runtime.notifications.close())
-      // Close every client connection next — the realtime WebSockets, streaming responses,
+      // Close every client connection first — the realtime WebSockets, streaming responses,
       // keep-alive sockets — so nothing a page still holds open can reach a subsystem this
       // teardown is about to stop. `stop(true)` drops the connections at once; its promise is
-      // given a short budget of its own and is never what decides the exit code: a listener
-      // that is slow to report closed must not use up the whole deadline.
+      // given a short budget of its own and is never what decides the exit code.
       if (server) await cleanup('server.stop', () => server?.stop(true), SERVER_STOP_MS)
-      // Stop accepting inbound platform messages before aborting runs, so no new
-      // agent turn is spawned mid-teardown.
-      await cleanup('channelHost.stop', () => runtime.channelHost.stop())
-      // Stop plugin background monitors — kill their spawned child processes so they
-      // don't orphan (mirrors channelHost teardown; both run before aborting runs).
-      await cleanup('monitorHost.stop', () => runtime.monitorHost.stop())
-      // Mods end their session (`session.end`) and drop their timers.
-      await cleanup('modsHost.stop', () => runtime.modsHost.stop())
-      // Abort in-flight agent runs and kill tracked child processes (background
-      // jobs, sub-agents) before tearing down the server — otherwise detached
-      // process-group children survive the parent and orphan.
-      await cleanup('chatService.shutdown', () => runtime.chatService.shutdown())
-      // Abort interactive provider OAuth flows and release their deadline timers.
-      await cleanup('providerConnections.dispose', () =>
-        runtime.providerConnectionsService.dispose(),
-      )
-      // Stop editor-document diagnostics fan-out, then kill the language-server children.
-      await cleanup('lspDocumentService.dispose', () => runtime.lspDocumentService.dispose())
-      await cleanup('lspManager.dispose', () => runtime.lspManager.dispose())
-      // Stop the change feed's consumers, then the semantic indexer and the embedding server child.
-      await cleanup('changes.close', () => runtime.changes.close())
-      await cleanup('semanticService.shutdown', () => runtime.semanticService.shutdown())
-      await cleanup('localModels.shutdown', () => runtime.localModels.shutdown())
-      // Kill every live PTY (interactive terminals + PTY-backed background jobs) —
-      // otherwise the detached shell processes survive SIGINT/SIGTERM and orphan.
-      await cleanup('terminalService.disposeAll', () => runtime.terminalService?.disposeAll())
-      // Kill the agent's background monitors (watch processes + poll timers). Ordered after
-      // the PTY sweep for the same reason: a monitor's child is detached, so nothing else in
-      // this shutdown reaches it.
-      await cleanup('monitorService.disposeAll', () => runtime.monitorService?.disposeAll())
-      // Run each registered subsystem's cleanup hook (stateful ones kill their children).
-      for (const s of runtime.subsystemRegistry.list()) {
-        if (s.onShutdown) {
-          await cleanup(`subsystem.${s.id}.onShutdown`, () => Promise.resolve(s.onShutdown?.()))
-        }
-      }
+      // Then every service in the composition root's order (localixd, mini apps, journal, language
+      // servers, terminals, watchers, system controls, subsystems, change feed).
+      await runtime.shutdown((label, operation) => cleanup(label, operation))
       // Stop the cached preview static + injecting-proxy servers so their ports are freed.
       await cleanup('disposePreviewServers', () => disposePreviewServers())
-      // Release any held system controls (e.g. the keep-awake sleep inhibitor).
-      await cleanup('systemService.stopAll', () => runtime.systemService.stopAll())
       // Ownership is released LAST on purpose, after the database handle is gone: a
       // second runtime that started while this one was still writing would run its
       // startup migration over a live run (see the note on `startServer`). The deadline
@@ -398,9 +355,11 @@ export async function startServer(options: StartServerOptions = {}): Promise<Emb
     }
     // Not awaited: it waits on the user's login-shell env, which READY must not (see
     // bootstrap.ts). A subsystem that fails to start is logged rather than lost.
-    void runtime.startPostListen(postListen.signal).catch((error: unknown) => {
-      runtime.logger.error({ event: 'startup.post_listen_failed', err: error })
-    })
+    void runtime
+      .startPostListen(postListen.signal, { port: server.port ?? runtime.env.PORT })
+      .catch((error: unknown) => {
+        runtime.logger.error({ event: 'startup.post_listen_failed', err: error })
+      })
 
     // With PORT=0 the OS assigns a free loopback port; publish/return the REAL one.
     port = server.port ?? runtime.env.PORT
@@ -434,9 +393,6 @@ export async function startServer(options: StartServerOptions = {}): Promise<Emb
   }
 
   runtime.logger.info({ event: 'server.started', host: runtime.env.HOST, port })
-  // Listening first, warming second. The client's first capability read otherwise funds
-  // plugin discovery (~1.2s on a packaged boot) and the activity rail fills in that late.
-  runtime.warmStartupCaches()
 
   if (options.installSignalHandlers) {
     uninstallSignalHandlers = installServerSignalHandlers(stop)

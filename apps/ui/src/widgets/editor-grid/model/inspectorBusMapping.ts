@@ -3,20 +3,20 @@
 // tree, mini app work items, …) drive the grid unchanged once it replaces the inspector docks.
 import type { InspectorRequest } from '@/shared/lib/inspectorBus'
 import { baseName } from '@localixai/mini-app-sdk/ui/utilities'
-import { tabIdInScope, workspaceScope, type WorkItem } from '@/entities/workspace-grid/model'
+import { tabIdInScope, type WorkItem } from '@/entities/workspace-grid/model'
 
-/** Which chats a prefix close reaches (see `workItemIdMatchesPrefix`). */
+/** Which projects a prefix close reaches (see `workItemIdMatchesPrefix`). */
 export interface CloseTarget {
-  session?: string
-  everyChat?: boolean
-  /** The candidate tab's own scope — what `everyChat` strips, never a guess from the id. */
+  project?: string
+  everyProject?: boolean
+  /** The candidate tab's own scope — what `everyProject` strips, never a guess from the id. */
   itemScope?: string
 }
 
 export type GridBusEffect =
   | { type: 'open'; item: WorkItem; ephemeral?: boolean; replace?: boolean; activate?: boolean }
   | { type: 'close'; id: string }
-  | { type: 'close-prefix'; prefix: string; session?: string; everyChat?: boolean }
+  | { type: 'close-prefix'; prefix: string; project?: string; everyProject?: boolean }
   | { type: 'close-scope'; scope: string }
 
 /**
@@ -29,18 +29,18 @@ export function workItemIdMatchesPrefix(
   prefix: string,
   target: CloseTarget = {},
 ): boolean {
-  // A session tab is `<id>@<session>` (`tabIdInScope`), so a bare prefix never reached it. Which
-  // chats a close reaches is the caller's to say: `session` closes that chat's tabs only (the same
-  // card in another chat is a different tab); `everyChat` closes them in every chat — for a thing
-  // that is app-wide, like a removed database connection — and reads the suffix from the tab's
-  // OWN scope rather than parsing the id; with neither, ids are taken exactly as they are.
+  // A project's tab is `<id>@<project>` (`tabIdInScope`), so a bare prefix never reached it.
+  // Which projects a close reaches is the caller's to say: `project` closes that project's tabs
+  // only (the same card in another project is a different tab); `everyProject` closes them in
+  // every project — for a thing that is app-wide, like a removed database connection — and reads
+  // the suffix from the tab's OWN scope rather than parsing the id; with neither, ids are taken
+  // exactly as they are.
   let bare = id
-  if (target.session !== undefined) {
-    // A sub-session's tabs carry its workspace's suffix (`resolveOpenScope`).
-    const suffix = `@${workspaceScope(target.session)}`
+  if (target.project !== undefined) {
+    const suffix = `@${target.project}`
     if (!id.endsWith(suffix)) return false
     bare = id.slice(0, -suffix.length)
-  } else if (target.everyChat && target.itemScope && id.endsWith(`@${target.itemScope}`)) {
+  } else if (target.everyProject && target.itemScope && id.endsWith(`@${target.itemScope}`)) {
     bare = id.slice(0, -`@${target.itemScope}`.length)
   }
   return prefix.endsWith(':')
@@ -53,8 +53,8 @@ export function workItemIdMatchesPrefix(
  *  is two independent tabs. The focused chat is never consulted — it used to fill in for a
  *  request that named none, which put one chat's file in another chat's workspace. */
 export function inspectorRequestToEffects(req: InspectorRequest): GridBusEffect[] {
-  const sessionKey = (prefix: string, sessionId: string, path: string) =>
-    `${prefix}:${sessionId}:${path}`
+  const sessionKey = (prefix: string, projectId: string, path: string) =>
+    `${prefix}:${projectId}:${path}`
   switch (req.kind) {
     case 'media-file':
       // A stored (dropped/uploaded) file opens by media content id — no on-disk path — keyed
@@ -64,9 +64,9 @@ export function inspectorRequestToEffects(req: InspectorRequest): GridBusEffect[
           type: 'open',
           item: {
             kind: 'file',
-            id: sessionKey('file:media', req.sessionId, req.mediaId),
+            id: sessionKey('file:media', req.projectId, req.mediaId),
             title: req.name,
-            scope: req.sessionId,
+            scope: req.projectId,
             payload: { path: '', mediaId: req.mediaId, name: req.name, revealAt: Date.now() },
           },
         },
@@ -79,9 +79,9 @@ export function inspectorRequestToEffects(req: InspectorRequest): GridBusEffect[
           replace: req.replace,
           item: {
             kind: 'file',
-            id: sessionKey('file', req.sessionId, req.path),
+            id: sessionKey('file', req.projectId, req.path),
             title: baseName(req.path),
-            scope: req.sessionId,
+            scope: req.projectId,
             payload: {
               path: req.path,
               line: req.line,
@@ -103,9 +103,9 @@ export function inspectorRequestToEffects(req: InspectorRequest): GridBusEffect[
           ephemeral: req.ephemeral,
           item: {
             kind: 'diff',
-            id: sessionKey('diff', req.sessionId, req.path),
+            id: sessionKey('diff', req.projectId, req.path),
             title: req.title ?? baseName(req.path),
-            scope: req.sessionId,
+            scope: req.projectId,
             payload: {
               path: req.path,
               diff: req.diff,
@@ -126,46 +126,20 @@ export function inspectorRequestToEffects(req: InspectorRequest): GridBusEffect[
       return [
         {
           type: 'open',
-          item: { kind: 'preview', id: 'preview', title: 'Browser', scope: req.sessionId },
+          item: { kind: 'preview', id: 'preview', title: 'Browser', scope: req.projectId },
         },
       ]
     case 'close-preview':
-      return [
-        { type: 'close', id: tabIdInScope('preview', 'preview', workspaceScope(req.sessionId)) },
-      ]
-    case 'close-session':
-      // Free the deleted session's ENTIRE scope — its chat tab plus every
-      // session-scoped file/diff/table/preview/… tab — in one shot. A sub-session has no scope of
-      // its own, so for one the scope close finds nothing and only its chat tab (which lives in its
-      // root's workspace) goes; what it opened stays there. Both, unconditionally: by the time a
-      // deletion gets here the session has left the tree, so whether it WAS a sub-session is gone.
-      return [
-        { type: 'close-scope', scope: req.sessionId },
-        { type: 'close', id: `chat:${req.sessionId}` },
-      ]
-    case 'live-file-change':
-      return [
-        {
-          type: 'open',
-          ephemeral: true,
-          item: {
-            kind: 'live-file-change',
-            id: `live:${req.change.toolCallId}`,
-            title: req.change.title,
-            scope: req.change.sessionId,
-            payload: { change: req.change },
-          },
-        },
-      ]
-    case 'clear-live-file-change':
-      return [{ type: 'close', id: `live:${req.toolCallId}` }]
+      return [{ type: 'close', id: tabIdInScope('preview', 'preview', req.projectId) }]
+    case 'close-project':
+      // Free the deleted project's ENTIRE scope — every file/diff/terminal/preview/… tab and its
+      // chats — in one shot.
+      return [{ type: 'close-scope', scope: req.projectId }]
     case 'terminal':
       // Terminals aren't a pure open: creating one needs an async backend PTY, and
       // reveal-or-create depends on what's already open. useGridInspectorBus handles
       // this kind directly via the terminalTabs helper, so no grid effect here.
       return []
-    case 'stats':
-      return [{ type: 'open', item: { kind: 'stats', id: 'stats', title: 'Usage & Spend' } }]
     case 'settings':
       return [{ type: 'open', item: { kind: 'settings', id: 'settings', title: 'Settings' } }]
     case 'focus-work-item':
@@ -198,22 +172,8 @@ export function inspectorRequestToEffects(req: InspectorRequest): GridBusEffect[
         {
           type: 'close-prefix',
           prefix: req.prefix,
-          ...(req.session !== undefined ? { session: req.session } : {}),
-          ...(req.everyChat ? { everyChat: true } : {}),
-        },
-      ]
-    case 'message-replay':
-      // The chat's Activity tab; the focused message flows through the message-focus store
-      // (set by useGridInspectorBus), not the payload.
-      return [
-        {
-          type: 'open',
-          item: {
-            kind: 'message-replay',
-            id: 'message-replay',
-            title: 'Activity',
-            scope: req.sessionId,
-          },
+          ...(req.project !== undefined ? { project: req.project } : {}),
+          ...(req.everyProject ? { everyProject: true } : {}),
         },
       ]
     case 'global-search':
@@ -225,7 +185,7 @@ export function inspectorRequestToEffects(req: InspectorRequest): GridBusEffect[
             kind: 'global-search',
             id: 'global-search',
             title: 'Search',
-            scope: req.sessionId,
+            scope: req.projectId,
             payload: { query: req.query ?? null, scope: req.scope ?? null },
           },
         },

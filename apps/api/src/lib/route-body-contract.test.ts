@@ -73,13 +73,22 @@ async function scanRawParses(root: string, minFiles: number): Promise<string[]> 
 }
 
 /**
- * No entries, and that is the point — this guard starts at ZERO and should stay there.
+ * As few entries as possible — this guard started at ZERO.
  *
  * An exemption here is not a formality: it is a route that reads attacker-controlled input with
  * no content-type enforcement, and it needs a reason explaining what ELSE stops a hostile page
  * from reaching it (its own origin check, a custom required header, a non-mutating handler).
  */
-const EXEMPTIONS: Exemptions = {}
+const EXEMPTIONS: Exemptions = {
+  [exemptionKey('apps/api/src/features/mcp-server/routes.ts', 'c.req.json(')]: {
+    reason:
+      'The MCP transport for harnesses, not a browser API: its middleware refuses every request ' +
+      'that carries an Origin header (a cross-origin simple POST always does) and every one ' +
+      'without the bearer token handed only to localixd, before the body is read. It parses ' +
+      'the body itself because a malformed one must be answered with a JSON-RPC parse error, ' +
+      'which the validator envelope would replace.',
+  },
+}
 
 async function offendersIn(root: string, minFiles = 1): Promise<string[]> {
   return auditExemptions(EXEMPTIONS, await scanRawParses(root, minFiles)).offenders

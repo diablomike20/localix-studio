@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, jest, test } from 'bun:test'
 import { registerDom } from '@localixai/kit/testing/dom'
 import { ADA, HOSTED, listing, renderStore } from '@/testing/store'
+import { activeEventOrigin } from '@/shared/lib/notifications/context'
+import {
+  resetUnreportedFailuresForTests,
+  scheduleUnreportedFailure,
+  startUnreportedFailurePublisher,
+} from '@/shared/lib/notifications/incidentFallback'
+import { addEventTraceStep } from '@/shared/lib/notifications/trace'
 
 let teardown: () => Promise<void>
 beforeAll(() => {
@@ -31,7 +38,6 @@ const SOURCES = [
     defaultSource: true,
     trust: 'official' as const,
     count: 120,
-    autoUpdate: true,
   },
   {
     kind: 'plugin' as const,
@@ -43,10 +49,6 @@ const SOURCES = [
     problem: 'The marketplace answered 404 — dev has not pushed it',
   },
 ]
-const official = (host: HTMLElement) =>
-  host.querySelector<HTMLElement>(
-    '[data-source="anthropics/claude-plugins-official"] [role="switch"]',
-  )!
 const dialog = () =>
   document.body.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]')
 const field = () =>
@@ -108,82 +110,6 @@ describe('the Store’s sources', () => {
       expect(view.calls).toEqual([`refresh source mini-app ${HOSTED}`])
     } finally {
       await view.done()
-    }
-  })
-
-  test('the switch is named by text you can see in its row: it is auto-update, not whether the source is on', async () => {
-    const view = await open()
-    try {
-      const toggle = official(view.host)
-      const named = toggle
-        .getAttribute('aria-labelledby')!
-        .split(' ')
-        .map((id) => view.host.querySelector<HTMLElement>(`[id="${id}"]`))
-      expect(named.every((el) => el?.getAttribute('aria-hidden') === null)).toBe(true)
-      const name = named.map((el) => el!.textContent).join(' ')
-      expect(name).toContain('Auto-update')
-      expect(name).toContain('claude-plugins-official')
-    } finally {
-      await view.done()
-    }
-  })
-
-  test('the switch sets a plugin marketplace to update on its own; a mini app marketplace has none', async () => {
-    const view = await open()
-    try {
-      expect(view.host.querySelector('[data-source="' + HOSTED + '"] [role="switch"]')).toBeNull()
-      const toggle = official(view.host)
-      expect(toggle.getAttribute('aria-checked')).toBe('true')
-      await view.click(toggle)
-      expect(view.calls).toEqual(['auto-update plugin anthropics/claude-plugins-official false'])
-    } finally {
-      await view.done()
-    }
-  })
-
-  test('the list follows the server: a switch it announces shows without leaving the page', async () => {
-    const view = await open()
-    try {
-      const toggle = () => official(view.host)
-      expect(toggle().getAttribute('aria-checked')).toBe('true')
-      await view.changeSources(
-        SOURCES.map((source) =>
-          source.id === 'anthropics/claude-plugins-official'
-            ? { ...source, autoUpdate: false }
-            : source,
-        ),
-      )
-      expect(toggle().getAttribute('aria-checked')).toBe('false')
-    } finally {
-      await view.done()
-    }
-  })
-
-  test('a switch answers the press at once, keeps the answer until the list agrees, and goes back when the write fails', async () => {
-    const view = await open()
-    try {
-      const toggle = () => official(view.host)
-      await view.click(toggle())
-      expect(toggle().getAttribute('aria-checked')).toBe('false')
-      await view.changeSources(
-        SOURCES.map((source) =>
-          source.id === 'anthropics/claude-plugins-official'
-            ? { ...source, autoUpdate: false }
-            : source,
-        ),
-      )
-      expect(toggle().getAttribute('aria-checked')).toBe('false')
-    } finally {
-      await view.done()
-    }
-    const refused = await open({ autoUpdateFails: 'The marketplace list is locked' })
-    try {
-      const toggle = official(refused.host)
-      await refused.click(toggle)
-      expect(toggle.getAttribute('aria-checked')).toBe('true')
-      expect(refused.host.textContent).toContain('The marketplace list is locked')
-    } finally {
-      await refused.done()
     }
   })
 
@@ -268,6 +194,78 @@ describe('the Store’s sources', () => {
       expect(view.button('Add', dialog()!)).toBeUndefined()
     } finally {
       await view.done()
+    }
+  })
+
+  test('the refusal is told once, in the dialog: no second, generic row about the same request', async () => {
+    const generic: string[] = []
+    const stop = startUnreportedFailurePublisher((failure) => generic.push(failure.title))
+    jest.useFakeTimers({ now: Date.now() })
+    // What the transport does for the preview request the server refused (`httpInstrumentation`).
+    const view = await open({ previewFails: 'That address is not a source' })
+    try {
+      await view.click(view.button('Add source…'))
+      await view.type(field(), 'https://broken.test/c.json')
+      const origin = activeEventOrigin()
+      addEventTraceStep({
+        kind: 'http.post',
+        summary: 'POST store failed',
+        traceId: 'preview-1',
+        phase: 'failed',
+        origin,
+      })
+      scheduleUnreportedFailure({
+        traceId: 'preview-1',
+        summary: 'POST store failed',
+        title: 'Could not complete the action',
+        origin,
+        ts: Date.now(),
+      })
+      await view.click(view.button('Read', dialog()!))
+      expect(dialog()?.textContent).toContain('That address is not a source')
+      await view.act(async () => void jest.advanceTimersByTime(5_000))
+      expect(generic).toEqual([])
+    } finally {
+      await view.done()
+      jest.useRealTimers()
+      stop()
+      resetUnreportedFailuresForTests()
+    }
+  })
+
+  test('asking every kind, a "not this kind" answer is part of the reading, never a failure to report', async () => {
+    const generic: string[] = []
+    const stop = startUnreportedFailurePublisher((failure) => generic.push(failure.title))
+    jest.useFakeTimers({ now: Date.now() })
+    const view = await open({ understood: ['mini-app'] })
+    try {
+      await view.click(view.button('Add source…'))
+      await view.type(field(), 'https://bob.test/mini-app-marketplace.json')
+      const origin = activeEventOrigin()
+      // The plugin probe the server answered 400 (`httpInstrumentation`).
+      addEventTraceStep({
+        kind: 'http.post',
+        summary: 'POST store failed',
+        traceId: 'probe-plugin',
+        phase: 'failed',
+        origin,
+      })
+      scheduleUnreportedFailure({
+        traceId: 'probe-plugin',
+        summary: 'POST store failed',
+        title: 'Could not complete the action',
+        origin,
+        ts: Date.now(),
+      })
+      await view.click(view.button('Read', dialog()!))
+      expect(view.button('Add', dialog()!)).toBeDefined()
+      await view.act(async () => void jest.advanceTimersByTime(5_000))
+      expect(generic).toEqual([])
+    } finally {
+      await view.done()
+      jest.useRealTimers()
+      stop()
+      resetUnreportedFailuresForTests()
     }
   })
 

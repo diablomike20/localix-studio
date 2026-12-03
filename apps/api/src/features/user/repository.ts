@@ -25,7 +25,7 @@ export function createUserProfileRepository(db: Kysely<AppDatabase>) {
     /**
      * Insert the profile row, or update the given columns on conflict (user_id), and announce
      * what moved in the same transaction: `user.profile` for interface settings,
-     * `user.agent-settings` for agent settings.
+
      */
     async upsert(userId: string, updates: Updateable<UserProfilesTable>): Promise<void> {
       await db.transaction().execute(async (trx) => {
@@ -34,18 +34,8 @@ export function createUserProfileRepository(db: Kysely<AppDatabase>) {
           .values({ user_id: userId, ...updates })
           .onConflict((oc) => oc.column('user_id').doUpdateSet(updates))
           .execute()
-        const agentSettings = updates.agent_settings !== undefined
-        await recordCoreChanges(trx, [
-          ...(updates.ui_settings !== undefined || !agentSettings
-            ? [{ entity: 'user.profile' as const, op: 'upserted' as const, ref: { userId } }]
-            : []),
-          ...(agentSettings
-            ? [{ entity: 'user.agent-settings' as const, op: 'upserted' as const, ref: { userId } }]
-            : []),
-        ])
+        await recordCoreChanges(trx, { entity: 'user.profile', op: 'upserted', ref: { userId } })
       })
     },
   }
 }
-
-export type UserProfileRepository = ReturnType<typeof createUserProfileRepository>

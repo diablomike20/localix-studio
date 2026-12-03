@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { registerDom } from '@localixai/kit/testing/dom'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { ActionSurfaceProvider } from '@localixai/mini-app-sdk/ui'
 import { bindMiniAppUiTestDoubles } from '@localixai/mini-app-sdk/ui/testing'
 import { registerAction, removeActionsOf } from '@/shared/contrib/actions'
@@ -33,7 +33,7 @@ test('mini app eligibility hides and restores a button live; fast clicks run onc
     Icon: () => null,
     when: () => needed,
     subscribe: (context, onChange) => {
-      expect(context.sessionId).toBe('origin')
+      expect(context.projectId).toBe('origin')
       listeners.add(onChange)
       return () => {
         listeners.delete(onChange)
@@ -55,11 +55,11 @@ test('mini app eligibility hides and restores a button live; fast clicks run onc
   try {
     await act(async () =>
       root.render(
-        <WorkItemSessionProvider sessionId="origin">
+        <WorkItemProjectProvider projectId="origin">
           <ActionSurfaceProvider surface="chat.content">
             <ContributedActions target={{ kind: 'code', text: 'source' }} />
           </ActionSurfaceProvider>
-        </WorkItemSessionProvider>,
+        </WorkItemProjectProvider>,
       ),
     )
     expect(listeners.size).toBe(1)

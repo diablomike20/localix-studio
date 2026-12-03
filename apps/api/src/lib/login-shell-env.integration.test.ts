@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, test } from 'bun:test'
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { join } from 'node:path'
 
 import {
   __resetLoginShellEnvCache,
@@ -33,23 +33,9 @@ describe('childEnv', () => {
   })
 })
 
-describe('childEnv extra PATH dirs', () => {
-  it('appends dirs after the resolved PATH so a plugin never shadows a user command', () => {
-    const before = childEnv().PATH ?? ''
-    const env = childEnv(undefined, ['/opt/plugin-a/bin', '/opt/plugin-b/bin'])
-    expect(env.PATH!.endsWith(`/opt/plugin-a/bin${delimiter}/opt/plugin-b/bin`)).toBe(true)
-    if (before) expect(env.PATH!.startsWith(before)).toBe(true)
-  })
-
-  it('is a no-op for an empty or absent list', () => {
-    const base = childEnv().PATH
-    expect(childEnv(undefined, []).PATH).toBe(base)
-    expect(childEnv(undefined, undefined).PATH).toBe(base)
-  })
-
-  it('non-interactive children keep the fail-fast overlay and extra PATH dirs', () => {
-    const env = childEnvNonInteractive(undefined, ['/opt/plugin-c/bin'])
-    expect(env.PATH!.endsWith(`${delimiter}/opt/plugin-c/bin`)).toBe(true)
+describe('childEnvNonInteractive', () => {
+  it('keeps the fail-fast overlay', () => {
+    const env = childEnvNonInteractive()
     expect(env.CI).toBe('1')
     expect(env.GIT_TERMINAL_PROMPT).toBe('0')
   })

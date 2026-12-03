@@ -1,5 +1,3 @@
-import type { AgentToolResult } from '@localixai/agent/agents'
-
 const REDACTED = '[vault-secret]'
 const MAX_VALUES_PER_USER = 256
 
@@ -45,7 +43,6 @@ export function isRedactableSecret(value: string): boolean {
 export interface SecretExposureShield {
   remember(userId: string, value: string): void
   redactText(userId: string, value: string): string
-  redactResult(userId: string, result: AgentToolResult): AgentToolResult
   redactError(userId: string, error: unknown): unknown
   /**
    * Any structured value on its way to a client, the transcript or a log — a tool call's ARGUMENTS
@@ -168,10 +165,6 @@ export function createSecretExposureShield(): SecretExposureShield {
   return {
     remember,
     redactText,
-    redactResult(userId, result) {
-      const redact = (value: string) => redactText(userId, value)
-      return redactUnknown(result, redact) as AgentToolResult
-    },
     redactValue(userId, value) {
       return redactUnknown(value, (text) => redactText(userId, text))
     },

@@ -15,7 +15,6 @@ import { useListingDetail } from '../model/useStoreData'
 import { ListingTileCard } from './ListingCards'
 import { PackageFacts, packageFacts } from './PackageFacts'
 import { PackageHeader } from './PackageHeader'
-import { PackageNotice } from './PackageNotice'
 import { PackageSections } from './PackageSections'
 import { StoreGone, StoreReadFailure, isGone } from './StoreReadFailure'
 import { StoreBackButton } from './StoreBackButton'
@@ -172,7 +171,6 @@ export function PackageView({
   return (
     <article data-store-page={listing.ref.id} className="flex min-w-0 flex-col gap-6 pb-2">
       <PackageHeader listing={listing} heading={heading} backLabel={backLabel} onBack={onBack} />
-      {detail?.notice && <PackageNotice listing={listing} notice={detail.notice} />}
       {!beside && <PackageFacts facts={facts} as="strip" />}
       <div
         className={cn(

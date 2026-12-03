@@ -6,8 +6,4 @@
  * host caller already uses (`bootstrap`, `app`, `realtime/ws`, `subsystem-contrib`).
  */
 export { createWsFrameConnection, createWsFrameRegistry } from '@localixai/mini-app-sdk/backend'
-export type {
-  WsFrameConnection,
-  WsFrameContribution,
-  WsFrameRegistry,
-} from '@localixai/mini-app-sdk/backend'
+export type { WsFrameConnection, WsFrameRegistry } from '@localixai/mini-app-sdk/backend'

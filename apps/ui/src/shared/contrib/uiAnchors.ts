@@ -1,7 +1,6 @@
 import {
   localixUriNamespace,
   type UiAnchorContribution,
-  type UiAnchorNode,
   type UiAnchorOpenResult,
 } from '@localixai/mini-app-sdk/ui'
 import { isMiniAppContributionEnabled } from './miniAppActivation'
@@ -9,7 +8,6 @@ import { isMiniAppContributionEnabled } from './miniAppActivation'
 export interface UiAnchorRegistry {
   register(contribution: UiAnchorContribution): boolean
   resolve(uri: string): UiAnchorOpenResult | null
-  listChildren(parentUri: string | null, query?: string): UiAnchorNode[]
   owner(namespace: string): UiAnchorContribution | undefined
   /** Drop every anchor `owner` registered, releasing its namespaces. */
   removeOwner(owner: string): void
@@ -57,24 +55,6 @@ export function createUiAnchorRegistry(): UiAnchorRegistry {
         ? contribution.resolve(uri)
         : null
     },
-    listChildren(parentUri, query) {
-      const contributions = parentUri
-        ? [byNamespace.get(localixUriNamespace(parentUri) ?? '')].filter(
-            (entry): entry is UiAnchorContribution => entry !== undefined,
-          )
-        : Array.from(byId.values())
-      const rows = contributions.flatMap((contribution) =>
-        isMiniAppContributionEnabled(contribution.miniAppName)
-          ? (contribution.listChildren?.(parentUri, query) ?? [])
-          : [],
-      )
-      const needle = query?.trim().toLocaleLowerCase()
-      return needle
-        ? rows.filter((row) =>
-            `${row.label} ${row.detail ?? ''}`.toLocaleLowerCase().includes(needle),
-          )
-        : rows
-    },
     owner(namespace) {
       const contribution = byNamespace.get(namespace.toLowerCase())
       return contribution && isMiniAppContributionEnabled(contribution.miniAppName)
@@ -94,7 +74,5 @@ export const registerUiAnchor = (contribution: UiAnchorContribution): boolean =>
   registry.register(contribution)
 export const removeUiAnchorsOf = (owner: string): void => registry.removeOwner(owner)
 export const resolveUiAnchor = (uri: string): UiAnchorOpenResult | null => registry.resolve(uri)
-export const listUiAnchorChildren = (parentUri: string | null, query?: string): UiAnchorNode[] =>
-  registry.listChildren(parentUri, query)
 
-export type { UiAnchorContribution, UiAnchorNode, UiAnchorOpenResult }
+export type { UiAnchorContribution, UiAnchorOpenResult }

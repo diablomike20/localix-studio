@@ -15,16 +15,12 @@ export function fakeProvider(
   opts: {
     sources?: SourceView[]
     withoutOptional?: boolean
-    /** A kind the person makes here: no plan, install, update, sources or refresh. */
-    madeHere?: boolean
     fails?: string
     /** Sources it could not read this time, while it still lists the rest. */
     problems?: string[]
     editorial?: Editorial[]
     /** The installs each project has, by project id and then listing id. */
     projectInstalls?: Record<string, Record<string, StoreInstall[]>>
-    /** What each project keeps in its own folder, by project id. */
-    projectListings?: Record<string, Listing[]>
   } = {},
 ) {
   let listings = initial
@@ -43,25 +39,21 @@ export function fakeProvider(
       return makeListingDetail(listings.find((listing) => listing.ref.id === id)!)
     },
     remove: async (id, scope) => record(`remove ${id} ${scope}`),
-    ...(opts.madeHere
-      ? {}
-      : {
-          async plan(id, scope) {
-            return {
-              scope,
-              adds: [],
-              runs: [],
-              network: [],
-              requires: [],
-              warnings: [`plan for ${id}`],
-              needsConsent: false,
-            }
-          },
-          install: async (id, scope, consent) => record(`install ${id} ${scope} ${consent.plan}`),
-          update: async (id, scope) => record(`update ${id} ${scope}`),
-          refresh: async () => record('refresh'),
-          sources: async () => opts.sources ?? [],
-        }),
+    async plan(id, scope) {
+      return {
+        scope,
+        adds: [],
+        runs: [],
+        network: [],
+        requires: [],
+        warnings: [`plan for ${id}`],
+        needsConsent: false,
+      }
+    },
+    install: async (id, scope, consent) => record(`install ${id} ${scope} ${consent.plan}`),
+    update: async (id, scope) => record(`update ${id} ${scope}`),
+    refresh: async () => record('refresh'),
+    sources: async () => opts.sources ?? [],
     ...(opts.editorial ? { editorial: async () => opts.editorial! } : {}),
     ...(opts.projectInstalls
       ? {
@@ -72,9 +64,6 @@ export function fakeProvider(
             )
           },
         }
-      : {}),
-    ...(opts.projectListings
-      ? { projectListings: async (actor) => opts.projectListings![actor.projectId] ?? [] }
       : {}),
     subscribe(listener) {
       listeners.add(listener)
@@ -98,7 +87,6 @@ export function fakeProvider(
           addSource: async (input) => record(`add source ${input}`),
           removeSource: async (id) => record(`remove source ${id}`),
           refreshSource: async (id) => record(`refresh source ${id}`),
-          setSourceAutoUpdate: async (id, on) => record(`auto-update ${id} ${on}`),
         }),
   }
   return {

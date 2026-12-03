@@ -39,7 +39,7 @@ function body(props: { requestedBuiltin: boolean; revealAt: number }) {
       fallbackLabel="Code editor"
       requestedBuiltin={props.requestedBuiltin}
       renderFallback={() => <div data-testid="builtin-editor" />}
-      editorProps={{ sessionId: 's1', path: '/tmp/x.csv', revealAt: props.revealAt }}
+      editorProps={{ projectId: 's1', path: '/tmp/x.csv', revealAt: props.revealAt }}
     />
   )
 }
@@ -66,7 +66,7 @@ function pdfBody() {
       fileKey="/Downloads/paper.pdf"
       fallbackLabel="Code editor"
       renderFallback={() => <div data-testid="builtin-editor" />}
-      editorProps={{ sessionId: 's1', path: '/Downloads/paper.pdf', revealAt: 1 }}
+      editorProps={{ projectId: 's1', path: '/Downloads/paper.pdf', revealAt: 1 }}
     />
   )
 }

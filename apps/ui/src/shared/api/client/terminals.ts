@@ -1,4 +1,3 @@
-import type { ResourceBrowseResult } from '../contracts'
 import { client, unwrap } from '../internal'
 
 /** What `POST /rpc/preview/open` answers — the same facts the `preview.updated` frame carries. */
@@ -26,7 +25,7 @@ export const terminalsApi = {
   // relaunching a stopped dev server). Returns the backend terminalId so the UI can
   // adopt the pane and surface its logs on demand.
   async spawnTerminalCommand(input: {
-    sessionId: string
+    projectId: string
     command: string
     cwd?: string
   }): Promise<{ terminalId: string; cwd?: string }> {
@@ -63,7 +62,7 @@ export const terminalsApi = {
     return unwrap(await client.rpc.terminal.$get())
   },
 
-  async listSessionTerminals(sessionId: string): Promise<
+  async listProjectTerminals(projectId: string): Promise<
     Array<{
       terminalId: string
       command?: string
@@ -74,7 +73,7 @@ export const terminalsApi = {
   > {
     const rows = await unwrap(await client.rpc.terminal.$get())
     return rows.flatMap((r) =>
-      r.chatSessionId === sessionId
+      r.projectId === projectId
         ? [
             {
               terminalId: r.id,
@@ -88,25 +87,15 @@ export const terminalsApi = {
     )
   },
 
-  // Backend-authoritative `@resource:` browse. The server owns URI navigation,
-  // provider grouping, search, sorting, notices and the shared cap.
-  async browseResources(partial: string, sessionId?: string): Promise<ResourceBrowseResult> {
-    return unwrap(
-      await client.rpc['resource-refs'].$get({
-        query: { partial, ...(sessionId ? { sessionId } : {}) },
-      }),
-    )
-  },
-
   // Open (or reload) a live preview for a URL a background job advertised — used by
   // the jobs strip's "Open preview" so a closed preview can be re-attached. The
   // server publishes `preview.updated`, which the UI routes to reveal the tab.
-  async openPreview(sessionId: string, url: string, root?: string): Promise<OpenedPreview> {
+  async openPreview(projectId: string, url: string, root?: string): Promise<OpenedPreview> {
     // Unwrapped, not fired-and-forgotten: the server refuses a preview for real reasons (no such
     // file, a path outside the workspace, a dead URL), and a caller that never read the response
     // showed "Previewing…" over nothing.
     return unwrap(
-      await client.rpc.preview.open.$post({ json: { sessionId, url, ...(root ? { root } : {}) } }),
+      await client.rpc.preview.open.$post({ json: { projectId, url, ...(root ? { root } : {}) } }),
     )
   },
 }

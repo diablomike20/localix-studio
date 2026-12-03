@@ -30,7 +30,7 @@ type WorkbenchNoticeBarProps = Omit<ComponentProps<'div'>, 'title'> & {
 }
 
 /**
- * Compact in-flow notice chrome for workbench, composer, and contributed panels.
+ * Compact in-flow notice chrome for workbench and contributed panels.
  *
  * This primitive owns only geometry and slots. It deliberately does not infer
  * `alert`, `status`, `note`, or live-region behaviour from its visual tone: the

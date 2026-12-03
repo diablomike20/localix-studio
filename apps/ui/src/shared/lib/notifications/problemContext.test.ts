@@ -5,7 +5,7 @@ import { resetNotificationsForTests, useNotificationsStore } from './store'
 import { addEventTraceStep, resetEventTrace } from './trace'
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
-const origin = { kind: 'session' as const, sessionId: 'LOCALIX-215', projectId: 'PRJ-9' }
+const origin = { kind: 'project' as const, projectId: 'PRJ-9' }
 
 afterEach(() => {
   resetNotificationsForTests()

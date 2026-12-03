@@ -1,4 +1,3 @@
-import { makeAbortError } from '@localixai/agent'
 import { startupRetryDelay } from '@/shared/lib/startupRetry'
 import { eventSocket } from './eventSocket'
 import { ApiError } from './failure'
@@ -20,7 +19,7 @@ function waitForReadRetry(delay: number, signal?: AbortSignal): Promise<void> {
     }
     const abort = () => {
       cleanup()
-      reject(makeAbortError('File read was cancelled'))
+      reject(new DOMException('File read was cancelled', 'AbortError'))
     }
     const timer = setTimeout(finish, delay)
     const unsubscribe = eventSocket.onConnected(finish)

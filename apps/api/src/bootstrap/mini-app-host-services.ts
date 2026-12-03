@@ -1,46 +1,36 @@
-import { workspaceCapabilities } from './mini-app-workspace-capabilities'
-import { agentTerminalReader } from '../features/terminal/agent-scope'
+import { workspaceCapabilities, type WorkspacePorts } from './mini-app-workspace-capabilities'
 import type { LoadMiniAppsOptions } from '../features/mini-apps/loader'
 import type { createMiniAppWakes } from '../features/mini-apps/mini-app-wake'
 import {
-  listMiniAppSessionDataDirs,
-  resolveMiniAppSessionDataDir,
-} from '../features/mini-apps/session-storage'
-import { bootAgentDirectory } from './mini-app-agent-directory'
+  listMiniAppProjectDataDirs,
+  resolveMiniAppProjectDataDir,
+} from '../features/mini-apps/project-storage'
+import { createLexicalIndex, createMiniAppSemanticHost } from '../features/mini-apps/semantic-host'
 import { watchPathNative } from '../features/fs-watch/path-watch'
 import { openPath, openPathWith, revealPath } from '../features/projects/native-dialogs'
 import type { createSecretsStore } from '../features/secrets/store'
 import type { createSecretExposureShield } from '../features/secrets/exposure-shield'
 import type { createMediaStore } from '../features/media/store'
-import type { BootstrapServiceRefs } from './chat-service-deps'
-import type { MiniAppHostRefs } from './mini-app-host-refs'
 import type { MiniAppChangeHosts } from '../features/changes/mini-app-host'
-import type { SemanticService } from '../features/embeddings/service'
-import { createMiniAppSemanticHost } from '../features/embeddings/mini-app-host'
-import type { DecisionService } from '../features/decisions/service'
 import { createOwnedRegistrations, type SettleOutcome } from '../lib/owned-registrations'
-import { createMiniAppDecisionHost } from '../features/decisions/mini-app-host'
 
 type HostForMiniApp = NonNullable<LoadMiniAppsOptions['hostForMiniApp']>
 
 /**
  * The host services one mini app's backend receives: generic seams that let a backend resolve named
- * secrets, read terminals, store session data and access media by id without importing the owning
- * core subsystems.
+ * secrets, store a project's data, ask the agent, search its own items and access media by id without
+ * importing the owning core subsystems.
  *
  * Built per mini app load so every activation receives live, identity-bound Vault authority; no
  * mini app keeps a bootstrap snapshot of another mini app's audit actor. Its own module because the
  * mini-app-hosts phase that wires it grew past the size ratchet with it inline.
  */
 export function createMiniAppHostServices(deps: {
-  hostRefs: MiniAppHostRefs
-  serviceRefs: BootstrapServiceRefs
+  workspace: WorkspacePorts
   secretsStore: ReturnType<typeof createSecretsStore>
   secretExposureShield: ReturnType<typeof createSecretExposureShield>
   mediaStore: ReturnType<typeof createMediaStore>
   miniAppWakes: ReturnType<typeof createMiniAppWakes>
-  semanticService: SemanticService
-  decisionService: DecisionService
   /** Each mini app's own change feed (`host.changes`). */
   changes: MiniAppChangeHosts
 }): {
@@ -49,35 +39,27 @@ export function createMiniAppHostServices(deps: {
   settleMiniApp: (app: string, outcome: SettleOutcome) => void
 } {
   const semanticRegistrations = createOwnedRegistrations()
-  const { hostRefs, serviceRefs, secretsStore, secretExposureShield, mediaStore, miniAppWakes } =
-    deps
+  const semanticIndex = createLexicalIndex()
+  const { workspace, secretsStore, secretExposureShield, mediaStore, miniAppWakes } = deps
+  const projectKnown = async (userId: string, projectId: string) => {
+    if ((await workspace.resolveProjectCwd(userId, projectId)) === null)
+      throw new Error(`no project "${projectId}"`)
+  }
   const hostForMiniApp: HostForMiniApp = (app) => ({
-    ...workspaceCapabilities(hostRefs),
-    // The same ownership-checked reader the interactive `terminal` tool uses, minus every
-    // write. A mini app that watches external agents could otherwise only see the screens the
-    // MODEL happened to look at, which makes its state an observation log rather than a
-    // reading. Resolved through the same agent boundary (terminal/agent-scope.ts): the service
-    // owns panes per USER, so without the session component a mini app could read a pane
-    // belonging to another chat.
-    terminalRead: agentTerminalReader(() => serviceRefs.terminalService),
-    sessionStorage: {
+    ...workspaceCapabilities(workspace),
+    projectStorage: {
       resolveDataDir: (...args) =>
-        resolveMiniAppSessionDataDir({
+        resolveMiniAppProjectDataDir({
           app,
           userId: args[0],
-          sessionId: args[1],
-          authorize: (...authorizeArgs) =>
-            hostRefs.chatService!.resolveSessionCwd(...authorizeArgs),
+          projectId: args[1],
+          // A project the user does not own gets no folder, so a stale id recreates nothing.
+          authorize: projectKnown,
         }),
-      listDataDirs: () => listMiniAppSessionDataDirs(app),
+      listDataDirs: () => listMiniAppProjectDataDirs(app),
     },
-    agents: bootAgentDirectory(hostRefs),
-    // Confined to the mini app's own `mini-app:<name>:*` collections.
-    semantic: createMiniAppSemanticHost(deps.semanticService, app, semanticRegistrations),
-    // Attributed to the mini app, billed to a session the user owns (the same check as above).
-    decisions: createMiniAppDecisionHost(deps.decisionService, app, (...args) =>
-      hostRefs.chatService!.resolveSessionCwd(...args),
-    ),
+    // Word search confined to the mini app's own `mini-app:<name>:*` collections.
+    semantic: createMiniAppSemanticHost(semanticIndex, app, semanticRegistrations),
     // The mini app's own stream, `mini-app:<name>`, and the core's deletions, read-only.
     changes: deps.changes.forMiniApp(app),
     // The native watcher only the host bundles; a mini app's own `fs.watch` drops bursts on macOS.

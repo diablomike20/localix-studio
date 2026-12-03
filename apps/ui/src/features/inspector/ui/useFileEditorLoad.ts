@@ -15,7 +15,7 @@ const SERVER_WORDED = new Set(['file_not_readable', 'file_unreadable'])
 
 interface FileEditorLoadOptions {
   workItemVisible: boolean
-  sessionId: string | null
+  projectId: string | null
   path: string
   reloadNonce: number
   loadKey: string
@@ -33,7 +33,7 @@ interface FileEditorLoadOptions {
 
 export function useFileEditorLoad({
   workItemVisible,
-  sessionId,
+  projectId,
   path,
   reloadNonce,
   loadKey,
@@ -49,7 +49,7 @@ export function useFileEditorLoad({
   setEditError,
 }: FileEditorLoadOptions) {
   useEffect(() => {
-    if (!workItemVisible || !sessionId || loadedKeyRef.current === loadKey) return
+    if (!workItemVisible || !projectId || loadedKeyRef.current === loadKey) return
     let cancelled = false
     const loadController = new AbortController()
     const cached = reloadNonce === 0 ? initialCached : null
@@ -57,7 +57,7 @@ export function useFileEditorLoad({
     // Retiring the tab aborts the transport too: a boolean guard alone drops the
     // response but still makes the API read, transfer and parse a file nobody will use.
     backendClient
-      .getFileContent(sessionId, path, {
+      .getFileContent(projectId, path, {
         full: true,
         ...(cached?.hash ? { knownHash: cached.hash } : {}),
         signal: loadController.signal,
@@ -70,7 +70,7 @@ export function useFileEditorLoad({
         loadedKeyRef.current = loadKey
         failedConnectionRef.current = false
         if (res.unchanged) return
-        fileContentCache.put(sessionId, path, res)
+        fileContentCache.put(projectId, path, res)
         if (cached) {
           // A cache hit can predate the file growing past the full-read safety cap.
           // Such a response has no concurrency hash: replace a clean snapshot with
@@ -141,7 +141,7 @@ export function useFileEditorLoad({
     }
   }, [
     workItemVisible,
-    sessionId,
+    projectId,
     path,
     reloadNonce,
     loadKey,

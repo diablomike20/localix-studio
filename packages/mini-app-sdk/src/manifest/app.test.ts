@@ -27,20 +27,14 @@ describe('mini-app.json', () => {
       ...calories,
       config: { DAILY_GOAL: { type: 'number', default: 2000 } },
       commands: {
-        log: {
-          description: 'Log a meal',
-          prompt: 'Log this meal: $meal',
-          args: [{ name: 'meal', type: 'text' }],
-          featured: true,
-          activateTools: ['calories_log'],
-        },
+        log: { description: 'Log a meal', prompt: 'Log this meal: ${arguments}' },
       },
     })
     expect(parsed).toMatchObject({
       name: 'calories',
       version: '0.1.0',
       backend: './backend/index.ts',
-      commands: { log: { prompt: 'Log this meal: $meal', featured: true } },
+      commands: { log: { description: 'Log a meal', prompt: 'Log this meal: ${arguments}' } },
     })
     expect(parsed.guide).toBe('./guide.md')
   })
@@ -55,6 +49,19 @@ describe('mini-app.json', () => {
     expect(problems({ ...calories, commands: { 'Bad Name': { prompt: 'x' } } }).length).toBe(1)
     expect(problems({ ...calories, commands: { 'db:migrate': { prompt: 'x' } } })).toEqual([])
     expect(problems({ ...calories, backend: 3 }).length).toBeGreaterThan(0)
+  })
+
+  test('a command is a description and a prompt; argument pickers and menu hints are refused', () => {
+    for (const extra of [
+      { args: [{ name: 'meal', type: 'text' }] },
+      { argumentHint: '<what you ate>' },
+      { featured: true },
+      { activateTools: ['calories_log'] },
+    ]) {
+      expect(problems({ ...calories, commands: { log: { prompt: 'x', ...extra } } })).toHaveLength(
+        1,
+      )
+    }
   })
 
   test('holds nothing of a Claude Code plugin: such a key is refused by name', () => {

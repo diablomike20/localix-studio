@@ -37,6 +37,11 @@
       "types": "./dist/manifest/app.d.ts",
       "import": "./dist/manifest/app.js"
     },
+    "./backoff": {
+      "@localixai/source": "./src/backoff.ts",
+      "types": "./dist/backoff.d.ts",
+      "import": "./dist/backoff.js"
+    },
     "./backend": {
       "@localixai/source": "./src/backend/index.ts",
       "types": "./dist/backend/index.d.ts",
@@ -92,20 +97,10 @@
       "types": "./dist/navigation.d.ts",
       "import": "./dist/navigation.js"
     },
-    "./opponent": {
-      "@localixai/source": "./src/opponent.ts",
-      "types": "./dist/opponent.d.ts",
-      "import": "./dist/opponent.js"
-    },
     "./prerequisite": {
       "@localixai/source": "./src/prerequisite.ts",
       "types": "./dist/prerequisite.d.ts",
       "import": "./dist/prerequisite.js"
-    },
-    "./resource-refs": {
-      "@localixai/source": "./src/backend/resource-refs.ts",
-      "types": "./dist/backend/resource-refs.d.ts",
-      "import": "./dist/backend/resource-refs.js"
     },
     "./rich-text": {
       "@localixai/source": "./src/rich-text.ts",
@@ -121,11 +116,6 @@
       "@localixai/source": "./src/secret-shapes.ts",
       "types": "./dist/secret-shapes.d.ts",
       "import": "./dist/secret-shapes.js"
-    },
-    "./session-resource": {
-      "@localixai/source": "./src/session-resource.ts",
-      "types": "./dist/session-resource.d.ts",
-      "import": "./dist/session-resource.js"
     },
     "./store-changes": {
       "@localixai/source": "./src/store-changes.ts",
@@ -177,6 +167,11 @@
       "types": "./dist/ui/comments.d.ts",
       "import": "./dist/ui/comments.js"
     },
+    "./ui/drag-image": {
+      "@localixai/source": "./src/ui/drag-image.ts",
+      "types": "./dist/ui/drag-image.d.ts",
+      "import": "./dist/ui/drag-image.js"
+    },
     "./ui/components": {
       "@localixai/source": "./src/ui/components.tsx",
       "types": "./dist/ui/components.d.ts",
@@ -206,11 +201,6 @@
       "@localixai/source": "./src/ui/interactions.tsx",
       "types": "./dist/ui/interactions.d.ts",
       "import": "./dist/ui/interactions.js"
-    },
-    "./ui/message-binding-drag": {
-      "@localixai/source": "./src/ui/message-binding-drag.ts",
-      "types": "./dist/ui/message-binding-drag.d.ts",
-      "import": "./dist/ui/message-binding-drag.js"
     },
     "./ui/now": {
       "@localixai/source": "./src/ui/now.ts",
@@ -272,20 +262,10 @@
       "types": "./dist/ui/segmented-control.d.ts",
       "import": "./dist/ui/segmented-control.js"
     },
-    "./ui/session-activity": {
-      "@localixai/source": "./src/ui/session-activity.ts",
-      "types": "./dist/ui/session-activity.d.ts",
-      "import": "./dist/ui/session-activity.js"
-    },
-    "./ui/session-game": {
-      "@localixai/source": "./src/ui/session-game.tsx",
-      "types": "./dist/ui/session-game.d.ts",
-      "import": "./dist/ui/session-game.js"
-    },
-    "./ui/session-tree": {
-      "@localixai/source": "./src/ui/session-tree.ts",
-      "types": "./dist/ui/session-tree.d.ts",
-      "import": "./dist/ui/session-tree.js"
+    "./ui/project-game": {
+      "@localixai/source": "./src/ui/project-game.tsx",
+      "types": "./dist/ui/project-game.d.ts",
+      "import": "./dist/ui/project-game.js"
     },
     "./ui/shared-resource": {
       "@localixai/source": "./src/ui/shared-resource.ts",
@@ -342,10 +322,10 @@
       "types": "./dist/ui/visibility.d.ts",
       "import": "./dist/ui/visibility.js"
     },
-    "./ui/work-item-session": {
-      "@localixai/source": "./src/ui/work-item-session.tsx",
-      "types": "./dist/ui/work-item-session.d.ts",
-      "import": "./dist/ui/work-item-session.js"
+    "./ui/work-item-project": {
+      "@localixai/source": "./src/ui/work-item-project.tsx",
+      "types": "./dist/ui/work-item-project.d.ts",
+      "import": "./dist/ui/work-item-project.js"
     }
   },
   "scripts": {
@@ -356,7 +336,6 @@
     "clean": "shx rm -rf dist .turbo"
   },
   "dependencies": {
-    "@localixai/agent": "workspace:*",
     "@localixai/dataview": "workspace:*",
     "@localixai/path-containment": "workspace:*",
     "@localixai/search": "workspace:*",
@@ -371,7 +350,7 @@
   },
   "devDependencies": {
     "@types/bun": "1.4.3",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "react-dom": "^19.3.1",
     "shx": "^0.4.0",

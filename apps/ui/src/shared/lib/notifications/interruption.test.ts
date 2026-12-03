@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { resetActiveEventRoute, setActiveEventRoute } from './context'
 import { change, drain, fakeServer, fakeSocket, inboxRow } from './journal.test-utils'
 import { startNotificationSync } from './inboxSync'
-import { pendingOps } from './outbox'
 import { useNotificationPrefs } from './prefs'
 import { resetNotificationsForTests, useNotificationsStore } from './store'
 
@@ -64,10 +63,10 @@ describe('interrupting for a row that opens live', () => {
     socket.frame(
       change(
         10,
-        inboxRow('run.failed:s1:m1', {
-          topic: 'run.failed',
+        inboxRow('terminal.finished:t1', {
+          topic: 'terminal.finished',
           severity: 'error',
-          title: 'Agent run failed',
+          title: 'Terminal exited (1)',
           lastSeenAt: now(),
         }),
       ),
@@ -76,7 +75,7 @@ describe('interrupting for a row that opens live', () => {
       change(
         11,
         inboxRow('hitl:r1', {
-          topic: 'hitl.required',
+          topic: 'application.notification',
           category: 'human-input',
           severity: 'warning',
           title: 'Approve?',
@@ -84,17 +83,17 @@ describe('interrupting for a row that opens live', () => {
         }),
       ),
     )
-    expect(banners).toEqual(['Agent run failed', 'Approve?'])
+    expect(banners).toEqual(['Terminal exited (1)', 'Approve?'])
   })
 
   test('what waits on the person is decided by its category, not by a list of topics', async () => {
     const socket = await live()
-    // A presented plan shares HITL's topic but any future kind of waiting just needs the category.
+    // Any kind of waiting just needs the category.
     socket.frame(
       change(
         10,
         inboxRow('plan:s1:p1', {
-          topic: 'hitl.required',
+          topic: 'application.notification',
           category: 'human-input',
           severity: 'warning',
           title: 'Review plan',
@@ -102,12 +101,12 @@ describe('interrupting for a row that opens live', () => {
         }),
       ),
     )
-    // The same topic filed as agent news is reporting, not waiting: no banner.
+    // The same topic filed as news is reporting, not waiting: no banner.
     socket.frame(
       change(
         11,
         inboxRow('hitl:filed-as-agent', {
-          topic: 'hitl.required',
+          topic: 'application.notification',
           category: 'agent',
           severity: 'warning',
           lastSeenAt: now(),
@@ -156,30 +155,10 @@ describe('interrupting for a row that opens live', () => {
     socket.frame(change(10, inboxRow('x', { severity: 'error', lastSeenAt: now() })))
     expect(banners).toEqual([])
   })
-
-  test('a row from the chat on screen is marked read — the person is already looking at it', async () => {
-    setActiveEventRoute('/project/p1/s1')
-    const socket = await live([], true)
-    socket.frame(
-      change(
-        10,
-        inboxRow('run.completed:s1:m1', {
-          topic: 'run.completed',
-          severity: 'success',
-          origin: { kind: 'session', sessionId: 's1', projectId: 'p1' },
-          lastSeenAt: now(),
-        }),
-      ),
-    )
-    expect(useNotificationsStore.getState().entries[0]!.read).toBe(true)
-    expect(pendingOps()).toContainEqual(
-      expect.objectContaining({ op: 'read', keys: ['run.completed:s1:m1'] }),
-    )
-  })
 })
 
-test('an inactive native tab cannot mark its chat read', async () => {
-  setActiveEventRoute('/project/p1/s1')
+test('a request waiting in the project on screen still raises its banner when the window is not focused', async () => {
+  setActiveEventRoute('/project/p1')
   const socket = await live()
   socket.frame(
     change(
@@ -188,12 +167,10 @@ test('an inactive native tab cannot mark its chat read', async () => {
         category: 'human-input',
         severity: 'warning',
         title: 'Review plan',
-        origin: { kind: 'session', sessionId: 's1', projectId: 'p1' },
+        origin: { kind: 'project', projectId: 'p1' },
         lastSeenAt: now(),
       }),
     ),
   )
-  expect(useNotificationsStore.getState().entries[0]!.read).toBe(false)
-  expect(pendingOps().some((op) => op.op === 'read')).toBe(false)
   expect(banners).toEqual(['Review plan'])
 })

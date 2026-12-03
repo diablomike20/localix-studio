@@ -5,11 +5,10 @@ import { join } from 'node:path'
 import { Hono } from 'hono'
 import type { CapabilitySourceRepository } from '../capabilities/source-repository'
 
-import { loadMiniAppBackends } from './loader'
+import { loadEnabledMiniApps } from './loader'
 import { makeApiScratchDir } from '../../testing/scratch-dir'
 import { createSubsystemRegistry } from '../ext/subsystem-contrib'
 import { createWsFrameRegistry, createWsFrameConnection } from '../ext/ws-frame-registry'
-import { createResourceProviderRegistry } from '@localixai/mini-app-sdk/backend'
 import { createSearchProviderRegistry } from '@localixai/mini-app-sdk/backend'
 import { MINI_APP_MANIFEST_DIR, MINI_APP_MANIFEST_FILE } from '@localixai/mini-app-sdk/app-manifest'
 
@@ -22,7 +21,7 @@ declare global {
 
 // Proves the additive BACKEND contribution seam end-to-end WITHOUT a real subsystem:
 // an installed mini app whose register() returns a `backend` gets its route mounted, its
-// resource + search providers registered, its ws-frame reachable via the registry,
+// search provider registered, its ws-frame reachable via the registry,
 // and its onShutdown hook called — exactly how bootstrap wires the registries.
 
 // No DB rows — the person's yes to run the fixture mini app is the availability rule.
@@ -76,7 +75,7 @@ beforeAll(async () => {
       config: { GREETING: { type: 'string', title: 'Greeting', default: 'hello' } },
     }),
   )
-  // register(ctx) returns a BackendSubsystem (route + resource/search providers +
+  // register(ctx) returns a BackendSubsystem (route + search provider +
   // a live ws-frame + shutdown). Side-effect counters ride globalThis so the test
   // can observe the ws-frame `stop` and `onShutdown` firing.
   await fs.writeFile(
@@ -87,12 +86,6 @@ export async function register() {
   const app = new Hono()
   app.get('/ping', (c) => c.json({ ok: true, sub: 'test-sub' }))
 
-  const resourceProvider = {
-    provider: 'test-sub',
-    title: 'Test Subsystem',
-    listChildren: async () => [],
-    expand: async () => ({ ok: true, content: '' }),
-  }
   const searchProvider = {
     id: 'test-sub',
     title: 'Test Subsystem',
@@ -101,7 +94,7 @@ export async function register() {
   const wsFrames = [{
     subscribeCommand: 'test-sub.watch.subscribe',
     unsubscribeCommand: 'test-sub.watch.unsubscribe',
-    frameTag: 'x',
+    frameTag: 'm',
     start: (params, send) => {
       send(JSON.stringify({ hello: params.name ?? 'world' }))
       return { name: params.name }
@@ -113,7 +106,6 @@ export async function register() {
     backend: {
       id: 'test-sub',
       routeMount: { path: '/rpc/test-sub', app },
-      resourceProvider,
       searchProvider,
       wsFrames,
       onShutdown: () => { globalThis.__TEST_SUB_SHUTDOWN__ = (globalThis.__TEST_SUB_SHUTDOWN__ ?? 0) + 1 },
@@ -134,9 +126,10 @@ afterAll(async () => {
   await fs.rm(fixtureBase, { recursive: true, force: true })
 })
 
-describe('loadMiniAppBackends', () => {
+describe('loadEnabledMiniApps backends', () => {
   it("collects an enabled mini app's backend contribution", async () => {
-    const { backends } = await loadMiniAppBackends({
+    const { backends } = await loadEnabledMiniApps({
+      projectId: '',
       availability: ENABLED,
       repo: emptyRepo,
       userId: 'u',
@@ -149,7 +142,6 @@ describe('loadMiniAppBackends', () => {
     expect(entry?.app).toBe('test-sub')
     const sub = entry?.backend
     expect(sub?.routeMount?.path).toBe('/rpc/test-sub')
-    expect(sub?.resourceProvider).toBeDefined()
     expect(sub?.searchProvider).toBeDefined()
     expect(sub?.wsFrames?.length).toBe(1)
   })
@@ -174,7 +166,8 @@ describe('loadMiniAppBackends', () => {
       ],
     })
     const revisionWith = async (greeting: string) => {
-      const { backends } = await loadMiniAppBackends({
+      const { backends } = await loadEnabledMiniApps({
+        projectId: '',
         availability: ENABLED,
         repo: withGreeting(greeting),
         userId: 'u',
@@ -193,7 +186,7 @@ describe('loadMiniAppBackends', () => {
    * WHAT THIS PROVES, AND WHAT IT DOES NOT.
    *
    * It proves the contribution SHAPE is CONSUMABLE: a backend returned by
-   * `loadMiniAppBackends` can be fed to each registry, its route answers, its providers
+   * `loadEnabledMiniApps` can be fed to each registry, its route answers, its providers
    * resolve, its WS frame streams, its shutdown hook fires.
    *
    * It does NOT prove the composition root still does any of that. The loops below are
@@ -206,7 +199,8 @@ describe('loadMiniAppBackends', () => {
    * REAL composition root and fails if any contributable field stops being consumed.
    */
   it('a loaded backend is CONSUMABLE by each registry (shape, not wiring — see the contract test)', async () => {
-    const { backends } = await loadMiniAppBackends({
+    const { backends } = await loadEnabledMiniApps({
+      projectId: '',
       availability: ENABLED,
       repo: emptyRepo,
       userId: 'u',
@@ -217,11 +211,9 @@ describe('loadMiniAppBackends', () => {
     // A COPY of bootstrap's loop, not bootstrap's loop. See the note above.
     const subsystemRegistry = createSubsystemRegistry()
     const wsFrameRegistry = createWsFrameRegistry()
-    const resourceRegistry = createResourceProviderRegistry()
     const searchRegistry = createSearchProviderRegistry()
     for (const { backend } of backends) {
       subsystemRegistry.register(backend)
-      if (backend.resourceProvider) resourceRegistry.register(backend.resourceProvider)
       if (backend.searchProvider) searchRegistry.register(backend.searchProvider)
       for (const frame of backend.wsFrames ?? []) wsFrameRegistry.register(frame)
     }
@@ -235,8 +227,7 @@ describe('loadMiniAppBackends', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true, sub: 'test-sub' })
 
-    // 2) Resource + search providers are registered under their keys.
-    expect(resourceRegistry.get('test-sub')).toBeDefined()
+    // 2) The search provider is registered under its key.
     expect(searchRegistry.get('test-sub')).toBeDefined()
 
     // 3) The ws-frame is reachable via the generic per-connection registry path:
@@ -246,7 +237,7 @@ describe('loadMiniAppBackends', () => {
     const conn = createWsFrameConnection(wsFrameRegistry, (f) => frames.push(f), { userId: 'u1' })
     const owned = conn.subscribe('test-sub.watch.subscribe', { name: 'abc' })
     expect(owned).toBe(true)
-    expect(frames).toEqual(['x\n{"hello":"abc"}'])
+    expect(frames).toEqual(['m\n{"hello":"abc"}'])
     // An unrecognized command is NOT owned by the registry.
     expect(conn.subscribe('nope.subscribe', {})).toBe(false)
     // Teardown (socket close) calls the contribution's stop().

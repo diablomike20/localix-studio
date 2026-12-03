@@ -7,26 +7,10 @@ import root from '../ui/SettingsPanel.surface'
 import preferences from '../ui/PreferencesSettings.surface'
 import editor from '../ui/EditorSettings.surface'
 import shortcuts from '../ui/KeyboardShortcutsSettings.surface'
-import permissions from '../ui/permissions/PermissionsSettings.surface'
 import project from '../ui/ProjectSettingsTab.surface'
-import context from '../ui/ContextSettings.surface'
 import system from '../ui/SystemSettings.surface'
-import models from '../ui/ModelsSettings.surface'
-import modelList from '../ui/ModelCatalogSection.surface'
-import diagnostics from '../ui/DiagnosticsSettings.surface'
 
-const surfaces: UiLocationContribution[] = [
-  preferences,
-  editor,
-  shortcuts,
-  permissions,
-  project,
-  models,
-  modelList,
-  system,
-  context,
-  diagnostics,
-]
+const surfaces: UiLocationContribution[] = [preferences, editor, shortcuts, project, system]
 
 describe('Settings UI surfaces', () => {
   test('the Settings root owns its canonical standalone location', () => {
@@ -53,17 +37,17 @@ describe('Settings UI surfaces', () => {
     const registry = createUiLocationRegistry()
     for (const surface of surfaces) expect(registry.register(surface)).toBe(true)
 
-    expect(registry.resolve(settingsUiUri('permissions', { scope: 'PRJ-1' }))).toMatchObject({
+    expect(registry.resolve(settingsUiUri('editor', { scope: 'PRJ-1' }))).toMatchObject({
       descriptor: { effect: 'read', surface: 'settings' },
       args: { scope: 'PRJ-1' },
-      target: { kind: 'settings', tab: 'permissions', scope: 'PRJ-1' },
-      presentation: { label: 'Open Permissions' },
+      target: { kind: 'settings', tab: 'editor', scope: 'PRJ-1' },
+      presentation: { label: 'Open Editor settings' },
     })
-    expect(registry.resolve(`${settingsUiUri('permissions')}?scope=`)).toMatchObject({
+    expect(registry.resolve(`${settingsUiUri('editor')}?scope=`)).toMatchObject({
       args: { scope: '' },
-      target: { kind: 'settings', tab: 'permissions', scope: '' },
+      target: { kind: 'settings', tab: 'editor', scope: '' },
     })
-    expect(registry.resolve(`${settingsUiUri('permissions')}?unknown=value`)).toBeNull()
-    expect(registry.resolve(`${settingsUiUri('permissions')}?scope=a&scope=b`)).toBeNull()
+    expect(registry.resolve(`${settingsUiUri('editor')}?unknown=value`)).toBeNull()
+    expect(registry.resolve(`${settingsUiUri('editor')}?scope=a&scope=b`)).toBeNull()
   })
 })

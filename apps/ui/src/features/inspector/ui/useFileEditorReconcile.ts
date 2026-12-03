@@ -22,7 +22,7 @@ import {
 import type { FileConflict } from './fileEditorContracts'
 
 interface FileEditorReconcileOptions {
-  sessionId: string | null
+  projectId: string | null
   path: string
   editPath: string
   workItemVisible: boolean
@@ -36,7 +36,7 @@ interface FileEditorReconcileOptions {
 }
 
 export function useFileEditorReconcile({
-  sessionId,
+  projectId,
   path,
   editPath,
   workItemVisible,
@@ -53,19 +53,19 @@ export function useFileEditorReconcile({
   // silently adopts the new bytes; a dirty buffer raises the conflict banner so the
   // user's unsaved edits are never clobbered. Stable (reads live state via refs).
   const reconcileFromDisk = useCallback(async () => {
-    if (!sessionId || !editPath) return
+    if (!projectId || !editPath) return
     if (savingRef.current || conflictRef.current) return // mid-save / already surfaced
     try {
       // Conditional read: this path fires on every coarse FS-watch frame touching
       // the file's directory and on every visibility resume, and nearly all of them
       // find the file untouched. Handing the server our base hash lets it answer
       // "unchanged" with an empty body instead of re-shipping the whole buffer.
-      const cur = await backendClient.getFileContent(sessionId, editPath, {
+      const cur = await backendClient.getFileContent(projectId, editPath, {
         full: true,
         knownHash: baseHashRef.current || undefined,
       })
       if (cur.unchanged) return
-      fileContentCache.put(sessionId, path, cur)
+      fileContentCache.put(projectId, path, cur)
       const action = classifyDiskChange(
         cur.hash,
         baseHashRef.current,
@@ -77,7 +77,7 @@ export function useFileEditorReconcile({
       /* transient read failure — the next change signal retries */
     }
   }, [
-    sessionId,
+    projectId,
     path,
     editPath,
     adoptDisk,
@@ -96,14 +96,14 @@ export function useFileEditorReconcile({
   // disk instead; this covers the split/both-visible case.)
   useEffect(() => {
     return onConflictResolved((r) => {
-      if (!conflictResolutionMatches(sessionId, editPath, r)) return
+      if (!conflictResolutionMatches(projectId, editPath, r)) return
       if (shouldAdoptConflictResolution(bufferRef.current, r)) {
         adoptDisk(r.content, r.hash)
       } else {
         setConflict({ diskContent: r.content, diskHash: r.hash })
       }
     })
-  }, [sessionId, editPath, adoptDisk, bufferRef, setConflict])
+  }, [projectId, editPath, adoptDisk, bufferRef, setConflict])
 
   // Re-fetch this file when a KNOWN agent write rewrites it (e.g. an F2 rename or a
   // format applied from another tab). Routed through the reload guard (per-path
@@ -115,11 +115,11 @@ export function useFileEditorReconcile({
     return onFilesReloaded((paths) => {
       if (editPath && paths.has(editPath))
         reloadGuard.scheduleReload(
-          fileEditorOwnerKey(sessionId ?? '', editPath),
+          fileEditorOwnerKey(projectId ?? '', editPath),
           () => void reconcileFromDisk(),
         )
     })
-  }, [workItemVisible, sessionId, editPath, reconcileFromDisk])
+  }, [workItemVisible, projectId, editPath, reconcileFromDisk])
 
   // Passive external-change coverage: the FS watcher publishes coarse dir-level
   // change frames. When the open file's directory is touched, reconcile — this
@@ -129,29 +129,29 @@ export function useFileEditorReconcile({
   // closed and no chat pane on it, nothing did, and the open file never saw a write. So the
   // editor declares it itself (refcounted in eventSocket) for as long as it listens.
   useEffect(() => {
-    if (!workItemVisible || !sessionId || !editPath) return
-    const offChange = onFsChange(({ sessionId: changed, paths }) => {
-      if (changed !== sessionId) return
+    if (!workItemVisible || !projectId || !editPath) return
+    const offChange = onFsChange(({ projectId: changed, paths }) => {
+      if (changed !== projectId) return
       if (fsChangeTouchesFile(paths, editPath))
         reloadGuard.scheduleReload(
-          fileEditorOwnerKey(sessionId, editPath),
+          fileEditorOwnerKey(projectId, editPath),
           () => void reconcileFromDisk(),
         )
     })
-    const unwatch = eventSocket.watchSession(sessionId)
+    const unwatch = eventSocket.watchProject(projectId)
     return () => {
       offChange()
       unwatch()
     }
-  }, [workItemVisible, sessionId, editPath, reconcileFromDisk])
+  }, [workItemVisible, projectId, editPath, reconcileFromDisk])
 
   // Cancel any pending debounced reload for this path when the tab unmounts or
   // re-targets (a stale closure firing against a gone editor is pointless).
   useEffect(() => {
-    if (!workItemVisible || !sessionId || !editPath) return
-    const ownerKey = fileEditorOwnerKey(sessionId, editPath)
+    if (!workItemVisible || !projectId || !editPath) return
+    const ownerKey = fileEditorOwnerKey(projectId, editPath)
     return () => reloadGuard.cancel(ownerKey)
-  }, [workItemVisible, sessionId, editPath])
+  }, [workItemVisible, projectId, editPath])
 
   // A hidden editor deliberately ignores file-system broadcasts. When it becomes
   // visible again, reconcile once so changes that happened in the gap are not lost.

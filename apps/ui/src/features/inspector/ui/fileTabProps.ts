@@ -6,8 +6,7 @@ import type {
   FormatTextSource,
 } from '@/shared/ui/code-editor/CodeEditor'
 import type { MonacoEditorExtension } from '@/shared/ui/code-editor/monaco/extensions'
-import type { MiniAppEditorRunContext, PublishMessageContext } from '@localixai/mini-app-sdk/ui'
-import type { NextEditContextSource } from './useFileLsp'
+import type { MiniAppEditorRunContext } from '@localixai/mini-app-sdk/ui'
 
 export interface FileTabProps {
   /** The grid WorkItem id backing this tab — reported to the grid store so an
@@ -19,7 +18,7 @@ export interface FileTabProps {
    *  background session's file tab is mounted (hidden), and reading the active
    *  session would fetch/save against the WRONG workspace. Required: a caller with no
    *  session has no workspace to open a file from, and renders no file tab. */
-  sessionId: string
+  projectId: string
   /** 1-indexed line to scroll to once loaded (from a `path:line` link). */
   line?: number
   /** 0-based start character within `line` — places the cursor on the exact token
@@ -39,8 +38,6 @@ export interface FileTabProps {
     text: string,
     pos: EditorPosition,
   ) => EditorCompletionItem[] | Promise<EditorCompletionItem[]>
-  /** Opaque domain-resource references resolved server-side for edit prediction. */
-  nextEditContextSource?: NextEditContextSource
   /** A panel docked below the editor (e.g. the SQL run bar + results for a .sql file). */
   bottomPanel?: ReactNode
   /** Fired on ⌘/Ctrl+Enter in the editor with the current run context (used to run the
@@ -55,7 +52,6 @@ export interface FileTabProps {
   /** Optional in-memory formatter contributed by a specialized file editor. */
   formatText?: FormatTextSource
   /** Host-owned live-context publisher scoped to this file tab. */
-  publishMessageContext?: PublishMessageContext
 }
 
 export type SessionFileTabProps = FileTabProps & {

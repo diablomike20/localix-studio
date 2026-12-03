@@ -7,7 +7,7 @@ import {
   type ActionContribution,
   type ActionTarget,
 } from '@localixai/mini-app-sdk/ui'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { useWorkItemVisible } from '@localixai/mini-app-sdk/ui/visibility'
 import { IconButton } from '@localixai/kit/icon-button'
 import { actionMatches, contributedActions, useContributedActions } from '@/shared/contrib/actions'
@@ -24,7 +24,7 @@ export function ContributedActions({
   className?: string
   size?: 'sm' | 'md'
 }) {
-  const sessionId = useWorkItemSessionId()
+  const projectId = useWorkItemProjectId()
   const inheritedSurface = useActionSurface()
   const surface = explicitSurface ?? inheritedSurface
   const actions = useContributedActions()
@@ -32,8 +32,8 @@ export function ContributedActions({
   const inFlight = useRef(false)
   const workItemVisible = useWorkItemVisible()
   const context = useMemo<ActionContext | null>(
-    () => (sessionId && surface ? { sessionId, surface, target } : null),
-    [sessionId, surface, target],
+    () => (projectId && surface ? { projectId, surface, target } : null),
+    [projectId, surface, target],
   )
   const subscribe = useCallback(
     (onChange: () => void) => {

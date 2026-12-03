@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { firstChangedLine, languageFromPath, parseUnifiedDiff } from './parseUnifiedDiff'
+import { languageFromPath, parseUnifiedDiff } from './parseUnifiedDiff'
 
 const VALID_DIFF = `--- a/file.ts
 +++ b/file.ts
@@ -11,29 +11,6 @@ const VALID_DIFF = `--- a/file.ts
 +line2extra
  line3
 `
-
-describe('firstChangedLine', () => {
-  test('returns the first added line number in the new file', () => {
-    // hunk starts at new line 1: line1(1) ctx, then the additions land on line 2.
-    expect(firstChangedLine(VALID_DIFF)).toBe(2)
-  })
-
-  test('falls back to the first context line for an all-deletion diff', () => {
-    const delOnly = `--- a/f.ts
-+++ b/f.ts
-@@ -1,3 +1,2 @@
- keep
--gone
- tail
-`
-    // No additions → first line carrying a new-file number is the leading context (line 1).
-    expect(firstChangedLine(delOnly)).toBe(1)
-  })
-
-  test('returns undefined for empty/non-diff text', () => {
-    expect(firstChangedLine('')).toBeUndefined()
-  })
-})
 
 describe('parseUnifiedDiff — valid patch', () => {
   const hunks = parseUnifiedDiff(VALID_DIFF)

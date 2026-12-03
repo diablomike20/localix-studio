@@ -7,19 +7,11 @@ import {
 } from './architecture/api-rules'
 import { loadSources, planted, ratchet, type Rule, type Source } from './architecture/kit'
 import { X1_LAYERS_APART } from './architecture/layer-rules'
-import {
-  X6_PLUGIN_SEMANTICS_IN_THE_KIT,
-  X7_KIT_THROUGH_THE_BOUNDARY,
-} from './architecture/plugin-kit-rules'
-import {
-  A1_PACKAGE_CYCLES,
-  A2_AGNOSTIC_CORE,
-  A3_PROVIDER_SDK_HOME,
-  loadManifests,
-} from './architecture/package-rules'
+import { X6_NO_PLUGIN_SEMANTICS } from './architecture/plugin-semantics-rules'
+import { A1_PACKAGE_CYCLES, A3_NO_PROVIDER_SDK, loadManifests } from './architecture/package-rules'
 
 /**
- * Architecture rules A1–A7 (`docs/internals/architecture/README.md`) and X1, X6, X7
+ * Architecture rules A1, A3–A7 (`docs/internals/architecture/README.md`) and X1, X6
  * (`docs/internals/plugins-and-mini-apps.md`), each against the repository
  * with its shrinking baseline in `scripts/architecture-baselines/`, and each with a positive
  * control proving it still fires and a negative one proving it does not fire on the allowed shape.
@@ -43,16 +35,7 @@ function enforce(rule: Rule, sources: Source[]) {
 
 describe('architecture rules against the repository', () => {
   test('A1 no cycle between workspace packages', () => enforce(A1_PACKAGE_CYCLES, loadManifests()))
-  test(
-    'A2 the core imports no framework, store, IO or provider SDK',
-    () => enforce(A2_AGNOSTIC_CORE, repo()),
-    TIMEOUT,
-  )
-  test(
-    'A3 provider SDKs only in engine-models',
-    () => enforce(A3_PROVIDER_SDK_HOME, repo()),
-    TIMEOUT,
-  )
+  test('A3 no provider SDK in the host', () => enforce(A3_NO_PROVIDER_SDK, repo()), TIMEOUT)
   test(
     'A4 only bootstrap constructs another feature',
     () => enforce(A4_COMPOSITION_ROOT, repo()),
@@ -71,17 +54,8 @@ describe('architecture rules against the repository', () => {
     TIMEOUT,
   )
   test(
-    'X6 no Claude Code plugin semantics outside the kit boundary',
-    () => enforce(X6_PLUGIN_SEMANTICS_IN_THE_KIT, repo()),
-    TIMEOUT,
-  )
-  test(
-    'X7 kit values only through the boundary; kit types imported directly',
-    () =>
-      enforce(
-        X7_KIT_THROUGH_THE_BOUNDARY,
-        loadSources(['apps/', 'packages/', 'scripts/'], { tests: true }),
-      ),
+    'X6 no Claude Code plugin semantics in the host',
+    () => enforce(X6_NO_PLUGIN_SEMANTICS, repo()),
     TIMEOUT,
   )
 })
@@ -99,48 +73,47 @@ describe('positive and negative controls', () => {
   test('X1 fires when one layer imports the other, types included, and not for a consumer', () => {
     const hits = X1_LAYERS_APART.detect([
       planted(
-        'apps/api/src/features/plugins/x.ts',
+        'apps/api/src/features/claude-plugins/x.ts',
         "import type { MiniAppManifest } from '@localixai/mini-app-sdk/app-manifest'",
       ),
       planted(
         'apps/api/src/features/mini-apps/y.ts',
-        "import { loadManifest } from '../plugins/discovery'",
+        "import { listPlugins } from '../claude-plugins/listing'",
       ),
       planted(
-        'packages/mini-app-sdk/src/z.ts',
-        "import type { PluginManifest } from '@localix-ai/agent-plugins/format'",
+        'apps/api/src/features/mini-apps/z.ts',
+        "import type { PluginRow } from '../claude-plugins/listing'",
       ),
       planted(
-        'apps/api/src/features/chat/both.ts',
-        "import { a } from '../plugins/loader'\nimport { b } from '../mini-apps/discovery'",
+        'apps/api/src/bootstrap/both.ts',
+        "import { a } from '../features/claude-plugins/listing'\nimport { b } from '../features/mini-apps/discovery'",
       ),
     ])
     expect(hits).toHaveLength(3)
-    expect(hits.join('\n')).not.toContain('features/chat')
+    expect(hits.join('\n')).not.toContain('bootstrap')
   })
 
-  test('X6 fires on a format marker outside the boundary, not in it, a test or a comment', () => {
-    const hits = X6_PLUGIN_SEMANTICS_IN_THE_KIT.detect([
+  test('X6 fires on a format marker in the host, not in a test, a test helper or a comment', () => {
+    const hits = X6_NO_PLUGIN_SEMANTICS.detect([
       planted(
-        'apps/api/src/features/chat/expand.ts',
+        'apps/api/src/features/files/expand.ts',
         "const out = body.replaceAll('$ARGUMENTS', args)",
       ),
       planted('packages/x/src/read.ts', "const off = frontmatter['disable-model-invocation']"),
       planted('apps/ui/src/view.ts', "const dir = env['CLAUDE_PLUGIN_DATA']"),
-      planted('apps/api/src/features/plugins/kit/skills.ts', "body.replaceAll('$ARGUMENTS', a)"),
-      planted('apps/api/src/features/chat/expand.test.ts', "expect(t).toContain('$ARGUMENTS')"),
+      planted('apps/api/src/features/files/expand.test.ts', "expect(t).toContain('$ARGUMENTS')"),
       planted('packages/x/src/testing/plugin.ts', "const file = 'plugin.json'"),
-      planted('apps/api/src/features/chat/doc.ts', '// the kit expands $ARGUMENTS\nexport {}'),
+      planted('apps/api/src/features/files/doc.ts', '// the CLI expands $ARGUMENTS\nexport {}'),
     ])
     expect(hits).toEqual([
-      'apps/api/src/features/chat/expand.ts spells $ARGUMENTS (skill arguments)',
+      'apps/api/src/features/files/expand.ts spells $ARGUMENTS (skill arguments)',
       'packages/x/src/read.ts spells disable-model-invocation (frontmatter)',
       'apps/ui/src/view.ts spells CLAUDE_PLUGIN_DATA (plugin variables)',
     ])
   })
 
   test('X6 reads a marker through regex escapes and knows the config, hook and skill markers', () => {
-    const hits = X6_PLUGIN_SEMANTICS_IN_THE_KIT.detect([
+    const hits = X6_NO_PLUGIN_SEMANTICS.detect([
       planted('apps/api/src/a.ts', 'const ref = /\\$\\{user_config\\.([\\w.-]+)\\}/g'),
       planted('apps/api/src/b.ts', 'const v = /\\$\\{([A-Za-z_]\\w*)(?::-([^}]*))?\\}/g'),
       planted('apps/api/src/c.ts', "const f = join(dir, '.mcp.json')"),
@@ -166,93 +139,6 @@ describe('positive and negative controls', () => {
     ])
   })
 
-  // Which links a plugin copy keeps is the kit's (an archive's links, `planTreeCopy`'s relinks):
-  // a link is written only where the kit's verdict is applied.
-  test('X6 fires on a symlink or hard link written outside the places that apply the kit', () => {
-    const hits = X6_PLUGIN_SEMANTICS_IN_THE_KIT.detect([
-      planted('apps/api/src/a.ts', 'await fs.symlink(target, to)'),
-      planted('apps/api/src/b.ts', "import { link } from 'node:fs/promises'\nawait link(a, b)"),
-      planted('apps/api/src/c.ts', "import { symlinkSync, readFileSync } from 'node:fs'"),
-      planted('apps/api/src/d.ts', 'fsp.link(a, b); fs.linkSync(a, b)'),
-      planted('apps/api/src/features/plugins/marketplace-zip-extract.ts', 'fs.symlink(t, p)'),
-      planted('apps/api/src/features/plugins/kit/ports/staged-directory.ts', 'fs.symlink(t, p)'),
-      planted('apps/api/src/e.test.ts', 'await fs.symlink(target, to)'),
-      // Not a link: reading one, removing a file, a method of Localix's own.
-      planted('apps/api/src/f.ts', 'fs.readlink(p); fs.unlink(p); host.link(u, s, p)'),
-      planted('apps/api/src/g.ts', '// fs.symlink is the kit port\nexport {}'),
-    ])
-    expect(hits).toEqual([
-      'apps/api/src/a.ts writes a link (plugin copy links)',
-      'apps/api/src/b.ts writes a link (plugin copy links)',
-      'apps/api/src/c.ts writes a link (plugin copy links)',
-      'apps/api/src/d.ts writes a link (plugin copy links)',
-    ])
-  })
-
-  test('X7 fires on a kit value or re-export outside the boundary, never on a type import', () => {
-    const hits = X7_KIT_THROUGH_THE_BOUNDARY.detect([
-      planted(
-        'apps/api/src/features/chat/x.ts',
-        "import { HOOK_EVENTS } from '@localix-ai/agent-plugins'",
-      ),
-      planted(
-        'apps/api/src/features/chat/x.test.ts',
-        "import { createMemoryPorts } from '@localix-ai/agent-plugins/testing'",
-      ),
-      planted('apps/ui/src/a.ts', "export { readPlugin } from '@localix-ai/agent-plugins/loading'"),
-      planted('packages/x/src/b.ts', "const m = await import('@localix-ai/agent-plugins/hooks')"),
-      planted(
-        'apps/api/src/features/plugins/kit/index.ts',
-        "export * from '@localix-ai/agent-plugins'",
-      ),
-      planted(
-        'apps/api/src/features/plugins/kit/a.test.ts',
-        "import '@localix-ai/agent-plugins/sdk'",
-      ),
-      planted(
-        'apps/ui/src/c.ts',
-        "import { STANDARD_LAYOUT } from '@localix-ai/agent-plugins/layout'",
-      ),
-      planted('apps/ui/src/d.ts', "import type { E } from '@localix-ai/agent-plugins/elicitation'"),
-      planted('apps/ui/src/e.ts', "import { x } from '@localix-ai/agent-plugins-other'"),
-      planted('apps/ui/src/f.ts', "import { Box } from '@localix-ai/agent-plugins/mods/elements'"),
-      planted('apps/api/src/g.ts', "import { Box } from '@localix-ai/agent-plugins/mods/elements'"),
-      planted('apps/ui/src/h.ts', "import { createModHost } from '@localix-ai/agent-plugins/mods'"),
-      // A type is named straight from the kit, in any file, tests included.
-      planted(
-        'apps/api/src/features/chat/t.ts',
-        "import type { Plugin } from '@localix-ai/agent-plugins/loading'",
-      ),
-      planted(
-        'apps/api/src/features/mcp/u.ts',
-        "import { type Resolved } from '@localix-ai/agent-plugins'",
-      ),
-      planted(
-        'packages/x/src/v.test.ts',
-        "import type { Ports } from '@localix-ai/agent-plugins/testing'",
-      ),
-      // A type import that also brings a value is a value import; a type re-export is a second home.
-      planted(
-        'apps/api/src/features/chat/w.ts',
-        "import { type Plugin, loadPlugin } from '@localix-ai/agent-plugins/loading'",
-      ),
-      planted(
-        'apps/api/src/features/chat/types.ts',
-        "export type { Plugin } from '@localix-ai/agent-plugins/loading'",
-      ),
-    ])
-    expect(hits).toEqual([
-      'apps/api/src/features/chat/x.ts imports @localix-ai/agent-plugins',
-      'apps/api/src/features/chat/x.test.ts imports @localix-ai/agent-plugins/testing',
-      'apps/ui/src/a.ts re-exports @localix-ai/agent-plugins/loading',
-      'packages/x/src/b.ts imports @localix-ai/agent-plugins/hooks',
-      'apps/api/src/g.ts imports @localix-ai/agent-plugins/mods/elements',
-      'apps/ui/src/h.ts imports @localix-ai/agent-plugins/mods',
-      'apps/api/src/features/chat/w.ts imports @localix-ai/agent-plugins/loading',
-      'apps/api/src/features/chat/types.ts re-exports @localix-ai/agent-plugins/loading',
-    ])
-  })
-
   test('A1 fires on a package cycle, not on a chain', () => {
     expect(A1_PACKAGE_CYCLES.detect([manifest('a', ['b']), manifest('b', ['a'])])).toEqual([
       'package cycle a -> b',
@@ -261,37 +147,28 @@ describe('positive and negative controls', () => {
     expect(A1_PACKAGE_CYCLES.detect([manifest('a', ['b']), manifest('b', [])])).toEqual([])
   })
 
-  test('A2 fires on React, node:*, a bare built-in and an SDK in the core', () => {
-    const hits = A2_AGNOSTIC_CORE.detect([
-      planted('packages/agent/src/x.ts', "import React from 'react'\nimport 'node:fs'"),
-      planted(
-        'packages/engine-loop/src/y.ts',
-        "import { readFile } from 'fs'\nimport { streamText } from 'ai'",
-      ),
-      planted('packages/kit/src/z.ts', "import React from 'react'"),
-    ])
-    expect(hits).toHaveLength(4)
-    expect(hits.join('\n')).not.toContain('packages/kit')
-  })
-
-  test('A3 fires outside engine-models only', () => {
+  test('A3 fires on a provider SDK anywhere in the host', () => {
     expect(
-      A3_PROVIDER_SDK_HOME.detect([
+      A3_NO_PROVIDER_SDK.detect([
         planted(
           'apps/api/src/x.ts',
           "import { createOpenRouter } from '@openrouter/ai-sdk-provider'",
         ),
-        planted('packages/engine-models/src/y.ts', "import { anthropic } from '@ai-sdk/anthropic'"),
+        planted('packages/x/src/y.ts', "import { anthropic } from '@ai-sdk/anthropic'"),
+        planted('apps/api/src/z.ts', "import { join } from 'node:path'"),
       ]),
-    ).toEqual(['apps/api/src/x.ts imports @openrouter/ai-sdk-provider'])
+    ).toEqual([
+      'apps/api/src/x.ts imports @openrouter/ai-sdk-provider',
+      'packages/x/src/y.ts imports @ai-sdk/anthropic',
+    ])
   })
 
   test('A4 fires when a feature constructs another feature', () => {
     const code =
       "import { createUsageRepository } from '../usage/repository'\nconst r = createUsageRepository(db)"
-    expect(A4_COMPOSITION_ROOT.detect([planted('apps/api/src/features/chat/x.ts', code)])).toEqual([
-      'apps/api/src/features/chat/x.ts calls createUsageRepository (usage)',
-    ])
+    expect(A4_COMPOSITION_ROOT.detect([planted('apps/api/src/features/files/x.ts', code)])).toEqual(
+      ['apps/api/src/features/files/x.ts calls createUsageRepository (usage)'],
+    )
     expect(
       A4_COMPOSITION_ROOT.detect([
         planted('apps/api/src/features/usage/x.ts', code.replace('../usage/', './')),
@@ -303,12 +180,12 @@ describe('positive and negative controls', () => {
   test('A5 fires on a value import of kysely outside a repository', () => {
     const value = "import { sql } from 'kysely'"
     expect(
-      A5_KYSELY_IN_REPOSITORIES.detect([planted('apps/api/src/features/chat/service.ts', value)]),
+      A5_KYSELY_IN_REPOSITORIES.detect([planted('apps/api/src/features/files/service.ts', value)]),
     ).toHaveLength(1)
     expect(
       A5_KYSELY_IN_REPOSITORIES.detect([
-        planted('apps/api/src/features/chat/repository-x.ts', value),
-        planted('apps/api/src/features/chat/service.ts', "import type { Kysely } from 'kysely'"),
+        planted('apps/api/src/features/files/repository-x.ts', value),
+        planted('apps/api/src/features/files/service.ts', "import type { Kysely } from 'kysely'"),
       ]),
     ).toEqual([])
   })

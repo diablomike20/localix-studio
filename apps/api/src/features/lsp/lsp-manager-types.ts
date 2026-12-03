@@ -18,8 +18,6 @@ import type {
   LspFormattingOptions,
 } from './lsp-client'
 import type { CodeActionTrigger } from './lsp-protocol'
-import type { DiagnosticsReport } from './diagnostics-report'
-import type { LspServerDef } from './lsp-servers'
 import type { LspWatchedFileChange } from './lsp-watched-files'
 
 /**
@@ -48,18 +46,6 @@ export interface LspServerState {
 }
 
 export interface LspManager {
-  /**
-   * Notify the LSP about one or more freshly-written files, WAIT for diagnostics,
-   * and return a formatted error block to append to the mutating tool's result.
-   * This is the primary path now that the standalone `lsp_diagnostics` tool is
-   * gone — diagnostics ride along with write/edit instead of forcing
-   * a separate model round-trip. Non-LSP file types resolve to an empty report
-   * almost instantly (no server is started).
-   */
-  reportFileDiagnostics(
-    filePaths: readonly string[],
-    projectRoot: string,
-  ): Promise<DiagnosticsReport>
   /** All current diagnostics for one file (every severity), '' when none. */
   getFileDiagnostics(projectRoot: string, filePath: string): LspDiagnostic[]
   /**
@@ -175,13 +161,5 @@ export interface LspManager {
   notifyWatchedFiles(projectRoot: string, changes: readonly LspWatchedFileChange[]): Promise<void>
   getServerStates(projectRoot: string): LspServerState[]
   onUpdate(handler: (projectRoot: string, states: LspServerState[]) => void): () => void
-  /**
-   * Register the extra LSP servers contributed by enabled plugins for a project
-   * root (from CC `lspServers` configs). REPLACES the previous set for that root;
-   * pass `[]` to clear. Consulted after the built-in servers when picking a server
-   * for a file, so a plugin can add language support (e.g. rust-analyzer) without a
-   * core change. Already-running clients are left untouched (idempotent per turn).
-   */
-  setPluginServers(projectRoot: string, defs: LspServerDef[]): void
   dispose(): void
 }

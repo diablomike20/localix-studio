@@ -22,7 +22,6 @@ import { createOwnedRegistrations, type SettleOutcome } from '../../lib/owned-re
 import { changeRetryDelayMs } from './retry'
 import type { CoreChangeFeed } from './core-entities'
 import { createCoreDeletionFollower } from './core-deletions'
-import { agentLivesOn } from './change-events-repository'
 
 const NAME = /^[a-z0-9][a-z0-9._-]{0,63}$/
 const ANY_REF = z.record(z.string(), z.unknown())
@@ -43,10 +42,7 @@ export function createMiniAppChangeHosts(deps: {
   core: CoreChangeFeed
   log?: Log
 }) {
-  const followCore = createCoreDeletionFollower({
-    agentLivesOn: (agentId) => agentLivesOn(deps.db, agentId),
-    core: deps.core,
-  })
+  const followCore = createCoreDeletionFollower({ core: deps.core })
   // `record` is fire-and-forget for the mini app; `settle` waits for these writes to land.
   const recording = new Set<Promise<unknown>>()
   const feeds = new Map<string, ChangeFeed<RefSchemas, Record<string, never>>>()

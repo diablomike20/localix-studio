@@ -19,7 +19,6 @@ import type * as EventSocketModule from './eventSocket'
  * on `window`, the real module already reports exactly that. All 16 tests here pass
  * without it.
  */
-import type { AgentStreamEvent } from './contracts'
 
 const NativeWebSocket = globalThis.WebSocket
 
@@ -86,22 +85,13 @@ describe('eventSocket', () => {
     globalThis.WebSocket = NativeWebSocket
   })
 
-  it('identifies the realtime connection as a workbench surface', () => {
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent(() => {})
-
-    expect(new URL(FakeWebSocket.instances[0].url).searchParams.get('surface')).toBe('workbench')
-
-    unsubscribe()
-  })
-
   it('does not flush queued RPC frames after their requests were rejected on close', async () => {
     globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
 
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent(() => {})
+    const unsubscribe = eventSocketModule.eventSocket.onWorkspaceEvent(() => {})
     const request = eventSocketModule.eventSocket.request({
       t: 'send',
-      sessionId: 's1',
+      projectId: 'p1',
       prompt: 'hello',
     })
     expect(eventSocketModule.getEventSocketDebugStateForTests()).toEqual({
@@ -132,7 +122,7 @@ describe('eventSocket', () => {
     const off = eventSocketModule.eventSocket.onRequestEvent((event) => seen.push(event))
     const request = eventSocketModule.eventSocket.request({
       t: 'send',
-      sessionId: 's1',
+      projectId: 'p1',
       prompt: 'must never enter event history',
     })
     const ws = FakeWebSocket.instances[0]
@@ -144,181 +134,80 @@ describe('eventSocket', () => {
     expect(seen[0]).toMatchObject({
       traceId: 'q1',
       operation: 'send',
-      attributes: { sessionId: 's1' },
+      attributes: { projectId: 'p1' },
     })
     expect(seen[0]?.attributes).not.toHaveProperty('prompt')
     off()
   })
 
-  it('time-slices a large session burst without dropping or reordering frames', async () => {
+  it('hands a workspace frame to its handlers with the project it is addressed to', () => {
     globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const total = eventSocketModule.SESSION_FRAMES_PER_SLICE + 3
-    const seen: number[] = []
-    let resolveBurst!: () => void
-    const burst = new Promise<void>((resolve) => {
-      resolveBurst = resolve
-    })
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) => {
-      seen.push((event as unknown as { index: number }).index)
-      if (seen.length === total) resolveBurst()
-    })
+    const seen: Array<{ projectId: string | null; type: string }> = []
+    const unsubscribe = eventSocketModule.eventSocket.onWorkspaceEvent((projectId, event) =>
+      seen.push({ projectId, type: event.type }),
+    )
     const ws = FakeWebSocket.instances[0]
     ws.open()
-    for (let index = 0; index < total; index++) {
-      ws.onmessage?.({
-        data: `s\napi-boot-a:${index + 1}\nsess-a\n${JSON.stringify({ type: 'run.started', index })}`,
-      })
-    }
 
-    expect(seen.length).toBeLessThan(total)
-    await burst
-    expect(seen).toEqual(Array.from({ length: total }, (_, index) => index))
+    ws.onmessage?.({
+      data: `w\nproject-1\n${JSON.stringify({ type: 'lsp.status', projectId: 'project-1', servers: [] })}`,
+    })
+    // A user-wide event carries no project address.
+    ws.onmessage?.({ data: `w\n\n${JSON.stringify({ type: 'resources.changed', resources: [] })}` })
+
+    expect(seen).toEqual([
+      { projectId: 'project-1', type: 'lsp.status' },
+      { projectId: null, type: 'resources.changed' },
+    ])
     unsubscribe()
   })
 
-  it('applies and resumes from the namespaced cursor emitted by the real API', async () => {
+  it('reports a malformed workspace frame instead of dropping it silently', () => {
     globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
     const seen: string[] = []
     const diagnostics: EventSocketModule.RealtimeDiagnosticEvent[] = []
     const offDiagnostic = eventSocketModule.eventSocket.onDiagnosticEvent((event) =>
       diagnostics.push(event),
     )
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) =>
+    const unsubscribe = eventSocketModule.eventSocket.onWorkspaceEvent((_projectId, event) =>
       seen.push(event.type),
     )
     const ws = FakeWebSocket.instances[0]
     ws.open()
 
-    ws.onmessage?.({ data: 's\napi-boot-a:1\nsess-a\n{"type":"run.started"}' })
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-    ws.onmessage?.({ data: 's\napi-boot-a:2\nsess-a\n{"missing":"type"}' })
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-    await flushMicrotasks()
+    ws.onmessage?.({ data: 'w\nproject-1\n{not json' })
 
-    expect(seen).toEqual(['run.started'])
-    expect(ws.readyState).toBe(FakeWebSocket.CLOSED)
-    expect(diagnostics).toMatchObject([
-      {
-        kind: 'frame.session.invalid',
-        severity: 'error',
-        sessionId: 'sess-a',
-      },
-    ])
-    expect(eventSocketModule.runScheduledReconnectForTests()).toBeTrue()
-    expect(new URL(FakeWebSocket.instances[1].url).searchParams.get('since')).toBe('api-boot-a:1')
-
+    expect(seen).toEqual([])
+    expect(diagnostics).toMatchObject([{ kind: 'frame.envelope.invalid', severity: 'error' }])
     unsubscribe()
     offDiagnostic()
   })
 
-  it('fails fast instead of silently dropping an unsupported numeric cursor', async () => {
+  it('isolates a throwing workspace handler so the others still get the event', () => {
     globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
     const seen: string[] = []
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) =>
+    const error = mock(() => {})
+    const previousError = console.error
+    console.error = error
+    const offBad = eventSocketModule.eventSocket.onWorkspaceEvent(() => {
+      throw new Error('broken feature handler')
+    })
+    const offGood = eventSocketModule.eventSocket.onWorkspaceEvent((_projectId, event) =>
       seen.push(event.type),
     )
-    const ws = FakeWebSocket.instances[0]
-    ws.open()
-
-    ws.onmessage?.({ data: 's\n1\nsess-a\n{"type":"run.started"}' })
-    await flushMicrotasks()
-
-    expect(seen).toEqual([])
-    expect(ws.readyState).toBe(FakeWebSocket.CLOSED)
-    unsubscribe()
-  })
-
-  it('merges adjacent message deltas before notifying the store', async () => {
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const seen: AgentStreamEvent[] = []
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) =>
-      seen.push(event),
-    )
-    const ws = FakeWebSocket.instances[0]
-    ws.open()
-
-    ws.onmessage?.({
-      data: `s\napi-boot-a:1\nsess-a\n${JSON.stringify({ type: 'message.delta', sessionId: 'sess-a', messageId: 'm1', textItemId: 'text-0', textAppend: 'hello ' })}`,
-    })
-    ws.onmessage?.({
-      data: `s\napi-boot-a:2\nsess-a\n${JSON.stringify({ type: 'message.delta', sessionId: 'sess-a', messageId: 'm1', textItemId: 'text-0', textAppend: 'world' })}`,
-    })
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-
-    expect(seen).toEqual([
-      {
-        type: 'message.delta',
-        sessionId: 'sess-a',
-        messageId: 'm1',
-        textItemId: 'text-0',
-        textAppend: 'hello world',
-        reasoningAppend: undefined,
-        contentAppend: undefined,
-        itemAppends: undefined,
-      },
-    ])
-    unsubscribe()
-  })
-
-  it('keeps coalesced item appends in wire order', async () => {
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const seen: AgentStreamEvent[] = []
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) =>
-      seen.push(event),
-    )
-    const ws = FakeWebSocket.instances[0]
-    ws.open()
-    const delta = (sequence: number, append: string) =>
-      `s\napi-boot-a:${sequence}\nsess-a\n${JSON.stringify({
-        type: 'message.delta',
-        sessionId: 'sess-a',
-        messageId: 'm1',
-        itemAppends: [{ itemId: 'tool-1', slot: 'output', append }],
-      })}`
-
-    ws.onmessage?.({ data: delta(1, 'A') })
-    ws.onmessage?.({ data: delta(2, 'B') })
-    ws.onmessage?.({ data: delta(3, 'C') })
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-
-    expect(seen).toHaveLength(1)
-    expect(seen[0]).toMatchObject({
-      type: 'message.delta',
-      itemAppends: [
-        { itemId: 'tool-1', slot: 'output', append: 'A' },
-        { itemId: 'tool-1', slot: 'output', append: 'B' },
-        { itemId: 'tool-1', slot: 'output', append: 'C' },
-      ],
-    })
-    unsubscribe()
-  })
-
-  it('drops duplicate and out-of-order session frames before delta coalescing', async () => {
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const seen: AgentStreamEvent[] = []
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) =>
-      seen.push(event),
-    )
-    const ws = FakeWebSocket.instances[0]
-    ws.open()
-    const delta = (seq: string, textAppend: string) =>
-      `s\napi-boot-a:${seq}\nsess-a\n${JSON.stringify({
-        type: 'message.delta',
-        sessionId: 'sess-a',
-        messageId: 'm1',
-        textItemId: 'text-0',
-        textAppend,
-      })}`
-
-    ws.onmessage?.({ data: delta('10', 'A') })
-    ws.onmessage?.({ data: delta('10', 'A') }) // duplicate replay boundary
-    ws.onmessage?.({ data: delta('9', 'stale') })
-    ws.onmessage?.({ data: delta('11', 'B') })
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-
-    expect(seen).toHaveLength(1)
-    expect(seen[0]).toMatchObject({ type: 'message.delta', textAppend: 'AB' })
-    unsubscribe()
+    try {
+      const ws = FakeWebSocket.instances[0]
+      ws.open()
+      ws.onmessage?.({
+        data: `w\n\n${JSON.stringify({ type: 'resources.changed', resources: [] })}`,
+      })
+      expect(seen).toEqual(['resources.changed'])
+      expect(error).toHaveBeenCalledTimes(1)
+    } finally {
+      console.error = previousError
+      offBad()
+      offGood()
+    }
   })
 
   // React StrictMode probes every effect with setup → cleanup → setup in one
@@ -328,11 +217,11 @@ describe('eventSocket', () => {
     globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
 
     // mount → unmount → mount within one tick (StrictMode / HMR).
-    const unsub1 = eventSocketModule.eventSocket.onSessionEvent(() => {})
+    const unsub1 = eventSocketModule.eventSocket.onWorkspaceEvent(() => {})
     expect(FakeWebSocket.instances).toHaveLength(1)
 
     unsub1() // release(): arms an end-of-turn disconnect
-    const unsub2 = eventSocketModule.eventSocket.onSessionEvent(() => {}) // retain(): cancels it
+    const unsub2 = eventSocketModule.eventSocket.onWorkspaceEvent(() => {}) // retain(): cancels it
     await flushMicrotasks()
     expect(FakeWebSocket.instances).toHaveLength(1)
     const reused = FakeWebSocket.instances[0]
@@ -370,7 +259,7 @@ describe('eventSocket', () => {
     const seen: string[] = []
     const offDown = eventSocketModule.eventSocket.onDisconnect(() => seen.push('down'))
     const offUp = eventSocketModule.eventSocket.onReconnect(() => seen.push('up'))
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent(() => {})
+    const unsubscribe = eventSocketModule.eventSocket.onWorkspaceEvent(() => {})
 
     FakeWebSocket.instances[0].open()
     await flushMicrotasks()
@@ -397,7 +286,7 @@ describe('eventSocket', () => {
       throw new Error('broken feature disconnect')
     })
     const offGood = eventSocketModule.eventSocket.onDisconnect(() => seen.push('down'))
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent(() => {})
+    const unsubscribe = eventSocketModule.eventSocket.onWorkspaceEvent(() => {})
     try {
       FakeWebSocket.instances[0].open()
       FakeWebSocket.instances[0].close()
@@ -415,126 +304,6 @@ describe('eventSocket', () => {
     }
   })
 
-  it('coalesces session frames into one synchronous drain (one React render pass per burst)', async () => {
-    // Each ws message is its own macrotask; applying frames straight from
-    // onmessage gave React one render pass PER FRAME. The batch drain delivers
-    // a whole burst inside one task so React 18 auto-batching collapses it.
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const seen: Array<{ sessionId: string; type: string }> = []
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((sid, event) =>
-      seen.push({ sessionId: sid, type: event.type }),
-    )
-    const ws = FakeWebSocket.instances[0]
-    ws.open()
-
-    ws.onmessage?.({
-      data: `s\napi-boot-a:1\nsess-a\n${JSON.stringify({ type: 'run.started' })}`,
-    })
-    ws.onmessage?.({
-      data: `s\napi-boot-a:2\nsess-b\n${JSON.stringify({ type: 'run.started' })}`,
-    })
-    // Not delivered synchronously — buffered for the batch drain.
-    expect(seen).toEqual([])
-
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-    // Both frames arrived, in receipt order, from one drain.
-    expect(seen).toEqual([
-      { sessionId: 'sess-a', type: 'run.started' },
-      { sessionId: 'sess-b', type: 'run.started' },
-    ])
-
-    unsubscribe()
-  })
-
-  it('reconciles instead of presenting a silently truncated session after a lag marker', async () => {
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const seen: string[] = []
-    const reconnects: string[] = []
-    const diagnostics: EventSocketModule.RealtimeDiagnosticEvent[] = []
-    const offDiagnostic = eventSocketModule.eventSocket.onDiagnosticEvent((event) =>
-      diagnostics.push(event),
-    )
-    const offReconnect = eventSocketModule.eventSocket.onReconnect(() =>
-      reconnects.push('reconcile'),
-    )
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) =>
-      seen.push(event.type),
-    )
-    const ws = FakeWebSocket.instances[0]
-    ws.open()
-
-    ws.onmessage?.({
-      data:
-        's\napi-boot-a:7\nsess-a\n' +
-        JSON.stringify({
-          type: 'transport.lagged',
-          skipped: 3,
-          eventType: 'message.delta',
-        }),
-    })
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-
-    expect(seen).toEqual([])
-    expect(reconnects).toEqual(['reconcile'])
-    expect(diagnostics).toMatchObject([
-      {
-        kind: 'stream.lagged',
-        severity: 'warning',
-        sessionId: 'sess-a',
-        attributes: { skipped: 3, eventType: 'message.delta' },
-      },
-    ])
-
-    unsubscribe()
-    offReconnect()
-    offDiagnostic()
-  })
-
-  it('does not acknowledge a buffered frame after the final subscriber leaves', async () => {
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const seen: string[] = []
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent((_sid, event) =>
-      seen.push(event.type),
-    )
-    const first = FakeWebSocket.instances[0]
-    first.open()
-    first.onmessage?.({ data: 's\napi-boot-a:41\nsess-a\n{"type":"message.delta"}' })
-
-    unsubscribe()
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-    expect(seen).toEqual([])
-
-    const unsubscribeAgain = eventSocketModule.eventSocket.onSessionEvent(() => {})
-    expect(new URL(FakeWebSocket.instances[1].url).searchParams.get('since')).toBeNull()
-    unsubscribeAgain()
-  })
-
-  it('reconciles after an idle teardown and later remount', async () => {
-    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
-    const reconnects: string[] = []
-    const offReconnect = eventSocketModule.eventSocket.onReconnect(() =>
-      reconnects.push('reconcile'),
-    )
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent(() => {})
-    const first = FakeWebSocket.instances[0]
-    first.open()
-    first.onmessage?.({ data: 's\napi-boot-a:41\nsess-a\n{"type":"run.started"}' })
-    await new Promise((resolve) => setTimeout(resolve, eventSocketModule.SESSION_FLUSH_MS + 20))
-
-    unsubscribe()
-    await flushMicrotasks()
-    expect(first.readyState).toBe(FakeWebSocket.CLOSED)
-
-    const unsubscribeAgain = eventSocketModule.eventSocket.onSessionEvent(() => {})
-    const resumed = FakeWebSocket.instances[1]
-    expect(new URL(resumed.url).searchParams.get('since')).toBe('api-boot-a:41')
-    resumed.open()
-    expect(reconnects).toEqual(['reconcile'])
-
-    unsubscribeAgain()
-    offReconnect()
-  })
-
   it('still fires reconnect on the way back up, and only then', async () => {
     // The reverse direction: the new hook must not displace or pre-empt `onReconnect`.
     // If this goes red, every subscriber that reconciles on reconnect stopped doing so.
@@ -542,7 +311,7 @@ describe('eventSocket', () => {
     const seen: string[] = []
     const offDown = eventSocketModule.eventSocket.onDisconnect(() => seen.push('down'))
     const offUp = eventSocketModule.eventSocket.onReconnect(() => seen.push('up'))
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent(() => {})
+    const unsubscribe = eventSocketModule.eventSocket.onWorkspaceEvent(() => {})
 
     FakeWebSocket.instances[0].open()
     await flushMicrotasks()
@@ -571,7 +340,7 @@ describe('eventSocket', () => {
       throw new Error('broken feature reconcile')
     })
     const offGood = eventSocketModule.eventSocket.onReconnect(() => seen.push('good'))
-    const unsubscribe = eventSocketModule.eventSocket.onSessionEvent(() => {})
+    const unsubscribe = eventSocketModule.eventSocket.onWorkspaceEvent(() => {})
     try {
       FakeWebSocket.instances[0].open()
       FakeWebSocket.instances[0].close()

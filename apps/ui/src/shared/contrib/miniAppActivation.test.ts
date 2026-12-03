@@ -4,7 +4,7 @@ import { miniAppUiHostFor } from './host'
 import { fileEditorById } from './fileEditors'
 import { contributedVscFileIcon, resourceRefIcon } from './iconContributions'
 import { searchDomains } from './searchDomains'
-import { sessionEventHandlersFor } from './sessionEvents'
+import { projectSurfacesFor } from './projectSurfaces'
 import { resolveUiAnchor } from './uiAnchors'
 import { resolveUiLocation } from './uiLocations'
 import { railSectionRegistry, railViewletRegistry, workItemKindRegistry } from './uiContrib'
@@ -36,7 +36,7 @@ describe('bundled mini app UI activation', () => {
 
   it('gates every contribution kind by the host-stamped mini app owner', () => {
     const host = miniAppUiHostFor('activation-fixture')
-    const handler = () => undefined
+    const Surface = () => null
     host.workItems.register({ kind: 'activation-fixture:item', Component, Icon })
     host.railSections.register({
       id: 'activation-fixture:section',
@@ -70,7 +70,7 @@ describe('bundled mini app UI activation', () => {
       Component,
     })
     host.fileIcons.register('activation-fixture.file', { body: '<path/>' })
-    host.sessionEvents.register('activation-fixture:updated', handler)
+    host.projectSurfaces.register({ surface: 'workspace.background', Component: Surface })
 
     setEnabledMiniAppNames(null)
     expect(miniAppContributionActivation('activation-fixture')).toBe('pending')
@@ -85,7 +85,7 @@ describe('bundled mini app UI activation', () => {
     expect(fileEditorById('activation-fixture:editor')).toBeUndefined()
     expect(contributedVscFileIcon('activation-fixture.file')).toBeUndefined()
     expect(resourceRefIcon('fixture')).toBeUndefined()
-    expect(sessionEventHandlersFor('activation-fixture:updated')).toEqual([])
+    expect(projectSurfacesFor('workspace.background')).toEqual([])
 
     setEnabledMiniAppNames(new Set(['activation-fixture']))
     expect(miniAppContributionActivation('activation-fixture')).toBe('enabled')
@@ -117,7 +117,9 @@ describe('bundled mini app UI activation', () => {
     expect(fileEditorById('activation-fixture:editor')?.miniAppName).toBe('activation-fixture')
     expect(contributedVscFileIcon('activation-fixture.file')?.body).toBe('<path/>')
     expect(resourceRefIcon('fixture')).toBe(Icon)
-    expect(sessionEventHandlersFor('activation-fixture:updated')).toEqual([handler])
+    expect(projectSurfacesFor('workspace.background').map((fill) => fill.Component)).toEqual([
+      Surface,
+    ])
 
     setEnabledMiniAppNames(new Set(['someone-else']))
     expect(miniAppContributionActivation('activation-fixture')).toBe('disabled')
@@ -130,6 +132,6 @@ describe('bundled mini app UI activation', () => {
     expect(
       resolveUiLocation('localix://ui/work-item/viewlet/activation-fixture%3Aviewlet'),
     ).toBeNull()
-    expect(sessionEventHandlersFor('activation-fixture:updated')).toEqual([])
+    expect(projectSurfacesFor('workspace.background')).toEqual([])
   })
 })

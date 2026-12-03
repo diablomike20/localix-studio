@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { act, type ReactNode } from 'react'
-import { WorkItemSessionProvider } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { WorkItemProjectProvider } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { codeSnippet, type CodeSnippet } from '@/shared/lib/codeSnippetBus'
 import { terminal } from '@/shared/lib/terminalBus'
 import { registerDom } from '@localixai/kit/testing/dom'
@@ -15,13 +15,13 @@ afterAll(async () => {
   await teardown()
 })
 
-/** Render into a fresh root, as a transcript of `sessionId` would (or outside any chat). */
-async function renderIn(sessionId: string | null, node: ReactNode) {
+/** Render into a fresh root, as a transcript of `projectId` would (or outside any chat). */
+async function renderIn(projectId: string | null, node: ReactNode) {
   const { createRoot } = await import('react-dom/client')
   const container = document.createElement('div')
   const root = createRoot(container)
   await act(async () => {
-    root.render(<WorkItemSessionProvider sessionId={sessionId}>{node}</WorkItemSessionProvider>)
+    root.render(<WorkItemProjectProvider projectId={projectId}>{node}</WorkItemProjectProvider>)
   })
   return { container, unmount: () => act(async () => root.unmount()) }
 }
@@ -69,7 +69,7 @@ describe('CodeBlock actions', () => {
       await act(async () => open?.click())
 
       expect(open).not.toBeNull()
-      expect(opened).toEqual([{ sessionId: 'S-A', ext: 'sql', code: 'select 1;' }])
+      expect(opened).toEqual([{ projectId: 'S-A', ext: 'sql', code: 'select 1;' }])
     } finally {
       await view.unmount()
       releaseHandler()

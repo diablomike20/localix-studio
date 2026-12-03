@@ -158,7 +158,7 @@ export function assertNotVoid(subject: string, matches: number, hint = ''): void
 // ─────────────────────────────────────────────────────────────────────────────
 
 export { exemptionKey, auditExemptions, staleReport } from './source-exemptions'
-export type { Exemption, Exemptions, ExemptionAudit } from './source-exemptions'
+export type { Exemptions } from './source-exemptions'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 5. Positive control — plant the bug, prove the REAL detector bites

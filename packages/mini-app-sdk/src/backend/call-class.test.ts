@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { CallClass } from '@localixai/agent/agents'
+import type { CallClass } from './agent-tool'
 import { classifyByAction, UNKNOWN_CALL_CLASS, widestCallClass } from './call-class'
 
 const classify = classifyByAction({

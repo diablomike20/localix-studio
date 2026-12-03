@@ -5,9 +5,10 @@ import { editorOwnsDefaultBinding } from './editorKeyOwnership'
 const command = (id: string) => SHORTCUT_CATALOG.find((entry) => entry.id === id)!
 
 describe('Monaco and workspace shortcut ownership', () => {
-  test('Monaco keeps Cmd/Ctrl+K for multi-stroke editor commands', () => {
+  test('the project switcher keeps its default chord inside code input: it takes no Monaco chord', () => {
     for (const os of ['mac', 'windows', 'linux'] as const) {
-      expect(editorOwnsDefaultBinding(command(CMD.switchSession), 'mod+k', true, os)).toBe(true)
+      const entry = command(CMD.switchProject)
+      expect(editorOwnsDefaultBinding(entry, entry.defaultChord, true, os)).toBe(false)
     }
   })
 
@@ -23,16 +24,16 @@ describe('Monaco and workspace shortcut ownership', () => {
   })
 
   test('the defaults remain workspace commands outside code input', () => {
-    for (const id of [CMD.switchSession, CMD.focusNextGroup, CMD.focusPrevGroup]) {
+    for (const id of [CMD.switchProject, CMD.focusNextGroup, CMD.focusPrevGroup]) {
       const entry = command(id)
       expect(editorOwnsDefaultBinding(entry, entry.defaultChord, false, 'mac')).toBe(false)
     }
   })
 
   test('explicit rebindings and unbound commands are respected', () => {
-    expect(editorOwnsDefaultBinding(command(CMD.switchSession), 'mod+e', true, 'mac')).toBe(false)
+    expect(editorOwnsDefaultBinding(command(CMD.switchProject), 'mod+e', true, 'mac')).toBe(false)
     expect(editorOwnsDefaultBinding(command(CMD.focusNextGroup), 'mod+9', true, 'mac')).toBe(false)
-    expect(editorOwnsDefaultBinding(command(CMD.switchSession), null, true, 'mac')).toBe(false)
+    expect(editorOwnsDefaultBinding(command(CMD.switchProject), null, true, 'mac')).toBe(false)
   })
 
   test('unrelated workspace commands still run while typing code', () => {

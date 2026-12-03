@@ -9,10 +9,8 @@ import { miniAppUiHostFor, removeMiniAppUiContributions } from './host'
 import { contributedVscFileIcon, resourceRefIcon } from './iconContributions'
 import { setEnabledMiniAppNames } from './miniAppActivation'
 import { searchDomains } from './searchDomains'
-import { sessionEventHandlersFor } from './sessionEvents'
-import { sessionSurfacesFor } from './sessionSurfaces'
 import { statusItemsFor } from './statusItems'
-import { toolCardFor } from './toolCards'
+import { projectSurfacesFor } from './projectSurfaces'
 import { commentActions } from './commentActions'
 import { contributedActions } from './actions'
 import { resolveUiAnchor } from './uiAnchors'
@@ -78,7 +76,6 @@ const SEAMS: Record<Seam, { register: (host: MiniAppUiHost) => void; present: ()
         uri: LOCATION_URI,
         title: 'L',
         description: 'Open L',
-        agent: { description: 'Open L' },
         keywords: [],
         group: 'View',
         effect: 'read',
@@ -113,18 +110,9 @@ const SEAMS: Record<Seam, { register: (host: MiniAppUiHost) => void; present: ()
       }),
     present: () => contentTypeForPath('a.removalfixture') === 'x/removal',
   },
-  sessionEvents: {
-    register: (host) => host.sessionEvents.register(`${OWNER}:event`, () => {}),
-    present: () => sessionEventHandlersFor(`${OWNER}:event`).length > 0,
-  },
   workItemSlots: {
     register: (host) => host.workItemSlots.register({ slot: `${OWNER}.slot`, Component: None }),
     present: () => workItemSlot(`${OWNER}.slot`) !== undefined,
-  },
-  sessionSurfaces: {
-    register: (host) =>
-      host.sessionSurfaces.register({ surface: `${OWNER}.surface`, Component: None }),
-    present: () => sessionSurfacesFor(`${OWNER}.surface`).length > 0,
   },
   fileEditorEnhancers: {
     register: (host) =>
@@ -153,13 +141,11 @@ const SEAMS: Record<Seam, { register: (host: MiniAppUiHost) => void; present: ()
       } as never),
     present: () => statusItemsFor('statusbar').some((item) => item.id === `${OWNER}:status`),
   },
-  toolCards: {
+  projectSurfaces: {
     register: (host) =>
-      host.toolCards.register({
-        tool: `${OWNER}_tool`,
-        presentation: { label: 'T', noun: 'calls', verb: 'Running', Icon: None, stackable: false },
-      }),
-    present: () => toolCardFor(`${OWNER}_tool`) !== undefined,
+      host.projectSurfaces.register({ surface: 'breadcrumb.trailing', Component: None }),
+    present: () =>
+      projectSurfacesFor('breadcrumb.trailing').some((fill) => fill.miniAppName === OWNER),
   },
   commentActions: {
     register: (host) =>

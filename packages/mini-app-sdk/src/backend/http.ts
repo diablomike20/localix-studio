@@ -16,15 +16,12 @@ export type JsonErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503
  * project onwards.
  *
  * So the scope rides the REQUEST. The host resolves it the same way the rest of the app does —
- * the session's cwd, else the project's, else the process's — and hands it to the mini app's Hono
+ * the project's cwd, else the process's — and hands it to the mini app's Hono
  * app as its Hono environment.
  */
 export interface MiniAppRouteScope {
   /** The resolved host user. */
   userId: string
-  /** The chat session the caller named, once the host checked the user owns it. Mini app data may
-   *  be session-owned. */
-  sessionId?: string
   /** The project this call belongs to, or `''` for the projectless default scope. */
   projectId: string
   /** Absolute working directory for that project — ALWAYS the current one. */

@@ -92,21 +92,6 @@ export function createMiniAppBackendHost(deps: MiniAppBackendHostDeps): MiniAppB
         })
       }
     }
-    if (backend.resourceProvider) deps.resourceRefsRegistry.register(backend.resourceProvider)
-    for (const provider of backend.contextProviders ?? []) {
-      const diagnostic = deps.contextProviderRegistry.tryRegister(provider, backend.id)
-      if (diagnostic.status === 'rejected') {
-        deps.logger?.warn(`context provider rejected for "${backend.id}"`, {
-          providerId: diagnostic.providerId,
-          reason: diagnostic.reason,
-        })
-      }
-    }
-    deps.textInputSurfaceRegistry?.registerAll(
-      backend.textInputCompletionSurfaces,
-      { miniApp: app, source: backend.id },
-      deps.logger?.warn,
-    )
     if (backend.searchProvider) searchRegistry?.register(backend.searchProvider)
 
     // Mount LAST — the route never serves before its providers exist. The wrapper
@@ -114,7 +99,7 @@ export function createMiniAppBackendHost(deps: MiniAppBackendHostDeps): MiniAppB
     let wrapper: Hono | undefined
     if (backend.routeMount) {
       // FIRST-WINS on a duplicate path, out loud — the rule every other contribution in
-      // this function already follows (wsFrames + context providers return `rejected`,
+      // this function already follows (wsFrames return `rejected`,
       // capabilities warn, `capabilitiesWired` guards). `routeMount.path` is a free
       // string from the mini app ('/rpc/<id>' is a convention, not a constraint), so two
       // mini apps CAN claim one path — and authors copy another mini app's structure.
@@ -153,10 +138,6 @@ export function createMiniAppBackendHost(deps: MiniAppBackendHostDeps): MiniAppB
       // still-enabled winner's stream with it.
       deps.wsFrameRegistry.unregister(frame)
     }
-    if (backend.resourceProvider) {
-      // Pass the provider, not its scheme — a scheme-only disable evicts whoever holds it.
-      deps.resourceRefsRegistry.unregister(backend.resourceProvider)
-    }
     // Pass the provider, not its id — an id-only disable evicts whoever holds that id.
     if (backend.searchProvider) searchRegistry?.unregister(backend.searchProvider)
     // Capabilities too: leaving them registered meant a DISABLED mini app's implementation kept
@@ -165,8 +146,6 @@ export function createMiniAppBackendHost(deps: MiniAppBackendHostDeps): MiniAppB
     // skipped as already-wired.
     deps.capabilityRegistry.unregister(backend.id)
     capabilitiesWired.delete(backend.id)
-    deps.contextProviderRegistry.unregisterBySource(backend.id)
-    deps.textInputSurfaceRegistry?.unregisterBySource(backend.id)
     deps.subsystemRegistry.unregister(backend.id)
     // Identity-checked, like `activeRuns.get(id) === abort` in run-teardown: a disable
     // must only ever drop the mount it OWNS. Deleting by path alone tore the route out

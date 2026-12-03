@@ -20,34 +20,20 @@ describe('parseDeepLink — a tab the app opens', () => {
 })
 
 describe('parseDeepLink — route intent (as a hash)', () => {
-  it('maps session links to the chat route', () => {
-    expect(deepLinkToHash('localix://session/abc123')).toBe('#/chat/abc123')
-    expect(deepLinkToHash('localix://session/AZ_0-9')).toBe('#/chat/AZ_0-9')
-  })
-
   it('maps project links to the scoped project route', () => {
-    // `#/chat?project=` was a legacy route without a session: its redirect ignored the
-    // query and landed on `/`, which opened the default project instead of this one.
     expect(deepLinkToHash('localix://project/proj-1')).toBe('#/project/proj-1')
   })
 
-  it('maps new?prompt to the home route with an encoded prompt', () => {
-    expect(deepLinkToHash('localix://new?prompt=hello%20world')).toBe('#/?prompt=hello%20world')
-    expect(deepLinkToHash('localix://new')).toBe('#/')
-  })
-
   it('rejects anything outside the grammar', () => {
-    expect(deepLinkToHash('https://session/abc')).toBeNull() // wrong scheme
-    expect(deepLinkToHash('localix://session/')).toBeNull() // missing id
-    expect(deepLinkToHash('localix://session/has spaces')).toBeNull() // bad charset
+    expect(deepLinkToHash('https://project/abc')).toBeNull() // wrong scheme
+    expect(deepLinkToHash('localix://project/')).toBeNull() // missing id
+    expect(deepLinkToHash('localix://project/has spaces')).toBeNull() // bad charset
     expect(deepLinkToHash('localix://unknown/x')).toBeNull() // unknown host
-    expect(deepLinkToHash('localix://session/a/b')).toBeNull() // extra segment
+    expect(deepLinkToHash('localix://project/a/b')).toBeNull() // extra segment
+    // A conversation and a prefilled prompt are the chat's, not a Studio route.
+    expect(parseDeepLink('localix://session/abc')).toBeNull()
+    expect(parseDeepLink('localix://new?prompt=hello')).toBeNull()
     expect(deepLinkToHash('not a url')).toBeNull()
-  })
-
-  it('rejects an over-long prompt', () => {
-    const long = 'x'.repeat(4001)
-    expect(deepLinkToHash(`localix://new?prompt=${long}`)).toBeNull()
   })
 })
 
@@ -56,7 +42,6 @@ describe('parseDeepLink — open intent', () => {
     expect(parseDeepLink('localix://open?path=/Users/me/proj')).toEqual({
       kind: 'open',
       path: '/Users/me/proj',
-      fresh: false,
     })
   })
 
@@ -64,20 +49,10 @@ describe('parseDeepLink — open intent', () => {
     expect(parseDeepLink('localix://open?path=%2FUsers%2Fme%2Fmy%20app')).toEqual({
       kind: 'open',
       path: '/Users/me/my app',
-      fresh: false,
     })
     expect(parseDeepLink('localix://open?path=C%3A%5Cdev%5Capp')).toEqual({
       kind: 'open',
       path: 'C:\\dev\\app',
-      fresh: false,
-    })
-  })
-
-  it('honors &new=1 as a fresh flag', () => {
-    expect(parseDeepLink('localix://open?path=/x&new=1')).toEqual({
-      kind: 'open',
-      path: '/x',
-      fresh: true,
     })
   })
 
@@ -117,6 +92,9 @@ describe('parseDeepLink — open intent', () => {
   })
 
   it('still classifies route links as route intents', () => {
-    expect(parseDeepLink('localix://session/abc')).toEqual({ kind: 'route', hash: '#/chat/abc' })
+    expect(parseDeepLink('localix://project/abc')).toEqual({
+      kind: 'route',
+      hash: '#/project/abc',
+    })
   })
 })

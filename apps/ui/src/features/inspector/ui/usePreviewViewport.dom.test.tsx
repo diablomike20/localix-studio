@@ -21,18 +21,18 @@ test('manual presets keep their selection while agent dimensions share the same 
   const { createRoot } = await import('react-dom/client')
   const root = createRoot(document.createElement('div'))
   const previous = usePreviewStore.getState()
-  const sessionId = 'viewport-regression'
+  const projectId = 'viewport-regression'
   const previewId = 'http://fixture.test'
   const entry = { previewId, url: previewId, version: 1, userOpened: true }
   usePreviewStore.setState({
-    previewBySession: { [sessionId]: entry },
-    previewTabsBySession: { [sessionId]: [entry] },
+    previewByProject: { [projectId]: entry },
+    previewTabsByProject: { [projectId]: [entry] },
   })
   let current: ReturnType<typeof usePreviewViewport> | undefined
   function Host() {
-    const viewport = usePreviewStore((s) => s.previewBySession[sessionId]?.viewport)
+    const viewport = usePreviewStore((s) => s.previewByProject[projectId]?.viewport)
     const value = usePreviewViewport({
-      sessionId,
+      projectId,
       previewId,
       initialViewport: viewport,
       active: true,
@@ -47,17 +47,17 @@ test('manual presets keep their selection while agent dimensions share the same 
     await act(async () => root.render(<Host />))
     await act(async () => current!.changeViewport({ label: 'iPhone SE', width: 375, height: 667 }))
     expect(current!.viewport).toEqual({ label: 'iPhone SE', width: 375, height: 667 })
-    expect(usePreviewStore.getState().previewBySession[sessionId]?.viewport).toEqual({
+    expect(usePreviewStore.getState().previewByProject[projectId]?.viewport).toEqual({
       width: 375,
       height: 667,
     })
     await act(async () =>
       usePreviewStore
         .getState()
-        .setPreviewViewport(sessionId, previewId, { width: 768, height: 1024 }),
+        .setPreviewViewport(projectId, previewId, { width: 768, height: 1024 }),
     )
     expect(current!.viewport).toEqual({ label: 'Custom', width: 768, height: 1024 })
-    await act(async () => usePreviewStore.getState().setPreviewViewport(sessionId, previewId, null))
+    await act(async () => usePreviewStore.getState().setPreviewViewport(projectId, previewId, null))
     expect(current!.fixedViewport).toBe(false)
   } finally {
     await act(async () => root.unmount())

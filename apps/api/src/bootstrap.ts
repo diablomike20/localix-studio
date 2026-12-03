@@ -1,381 +1,224 @@
-import { createModsPhase } from './bootstrap/mods'
-import { realtimeWebSocket } from './bootstrap/realtime-websocket'
-import { bindChatHostRefs } from './bootstrap/chat-host-refs'
-import { createChatServicePhase } from './bootstrap/chat-service-deps'
-import { createStorageService } from './features/storage/service'
-import { createStorageMaintenance } from './bootstrap/storage-maintenance'
+/**
+ * THE COMPOSITION ROOT: every service the API runs, built once in dependency order.
+ *
+ * Studio runs no agent of its own. Chats are localixd's: the `localixd` phase starts or finds the
+ * daemon and carries the shared Localix Code chat over the realtime socket. Around them Studio
+ * keeps the workspace (projects, files, terminals, language servers, previews), the store, the mini
+ * apps (whose agent tools reach every chat's harness through Studio's MCP endpoint), secrets and
+ * notifications.
+ */
+import { randomBytes } from 'node:crypto'
+
+import { createApp } from './app'
+import { buildSearchService } from './boot/search'
+import { createBootShellCommandService } from './boot/shell-command'
 import { createInfraPhase, type BootstrapRuntimeInfo } from './bootstrap/infra'
-import { createRegistriesPhase } from './bootstrap/registries'
-import { createExternalAgentsPhase } from './bootstrap/external-agents'
+import { createLocalixdPhase } from './bootstrap/localixd'
 import { createMiniAppHostsPhase } from './bootstrap/mini-app-hosts'
-import { createDomainServicesPhase } from './bootstrap/domain-services'
-import { createProcessPluginHost } from './bootstrap/plugin-host'
-import { createEnginesPhase } from './bootstrap/engines'
-import { createAgentFacadePhase } from './bootstrap/agent-facade'
-import { createAppServicesPhase } from './bootstrap/app-services'
-import { createAppPhase } from './bootstrap/create-app'
-import { createStorePhase } from './bootstrap/store'
-import { createStoreWorkingContext } from './bootstrap/store-context'
-import { createOpsTimersPhase } from './bootstrap/ops-timers'
-import { createStartPostListen } from './bootstrap/start-post-listen'
-import { agentModelChoicesPort } from './features/agents/model-choices-port'
-import { buildSemanticService } from './bootstrap/semantic'
-import { buildDecisionService } from './bootstrap/decisions'
+import { realtimeWebSocket } from './bootstrap/realtime-websocket'
+import { createRegistriesPhase } from './bootstrap/registries'
+import { createStorePhase, invalidateStoreOn } from './bootstrap/store'
+import { miniAppHostsConsumer } from './features/mini-apps/host-changes'
+import { startBackgroundJobs } from './bootstrap/background-jobs'
+import { envFlag } from './lib/env'
+import { startChangeFeedRetention } from './bootstrap/change-feed'
+import { createWorkspacePhase } from './bootstrap/workspace'
+import { createRelay, projectChangesConsumer } from './features/realtime/relay'
+import { startStorePokes } from './features/realtime/store-pokes'
+import { createSystemService } from './features/system/service'
+import { discardProjectData, sweepOrphanProjectData } from './features/mini-apps/project-storage'
+import { localixVersion } from './lib/app-version'
+import { createLocalOriginPolicy, parseUiOrigins } from './lib/local-origin-guard'
+
+/** How often the notification journal is cut back to its cap. */
+const NOTIFICATIONS_PRUNE_MS = 24 * 60 * 60_000
 
 export async function bootstrap(
   envSource: Record<string, string | undefined> = process.env,
   runtimeInfo?: BootstrapRuntimeInfo,
 ) {
   const infra = await createInfraPhase(envSource, runtimeInfo)
-  const {
-    env,
-    logger,
-    db,
-    agentRuntime,
-    languageModelFactory,
-    serviceRefs,
-    bootRepo,
-    work,
-    interruptedRuns,
-    digests,
-    finalAssistantText,
-    loadSessionDigest,
-    loadTerminalDigest,
-    loadCallDigest,
-    loadProjectDigest,
-    loadMessageDigest,
-    secretsStore,
-    secretsService,
-    secretExposureShield,
-    notifications,
-    agentNotifications,
-    catalogService,
-    uiLocationCatalogService,
-    providerConnectionsService,
-    mediaStore,
-    localModels,
-  } = infra
-  // Semantic search, built from infra alone; every later phase that consumes it gets this one.
-  const semanticService = buildSemanticService(infra)
-  // Decisions, built from infra alone too: chat and every mini app host ask through it.
-  const decisionService = buildDecisionService(infra)
-  const {
-    subsystemRegistry,
-    contextProviderRegistry,
-    contextManager,
-    textInputSurfaceRegistry,
-    wsFrameRegistry,
-    capabilityRegistry,
-    resourceRefsRegistry,
-  } = createRegistriesPhase({ logger, secretsService })
-  const externalAgents = createExternalAgentsPhase({
-    env,
-    logger,
-    serviceRefs,
-    resourceRefsRegistry,
-    contextProviderRegistry,
-    wsFrameRegistry,
-    subsystemRegistry,
-  })
-  const { backendHost, hostRefs, startBackendHost, miniAppConditions, firstReconcile } =
-    createMiniAppHostsPhase({
-      db,
-      env,
-      logger,
-      semanticService,
-      decisionService,
-      changes: infra.changes,
-      notifications,
-      serviceRefs,
-      secretsStore,
-      secretExposureShield,
-      mediaStore,
-      subsystemRegistry,
-      contextProviderRegistry,
-      textInputSurfaceRegistry,
-      wsFrameRegistry,
-      capabilityRegistry,
-      resourceRefsRegistry,
-    })
-  // The process's one plugin host, then the mods chat runs every turn through (`bootstrap/mods.ts`).
-  const kit = createProcessPluginHost()
-  const { modsHost, refreshMods } = createModsPhase({ infra, hostRefs, pluginHost: kit.pluginHost })
-  const {
-    projectsService,
-    userService,
-    resolveProjectCwd,
-    mcpService,
-    pluginService,
-    miniAppService,
-    agentsService,
-    lspManager,
-    pluginSessions,
-    skillsCuratorService,
-    toolUsageRepo,
-    announceCapabilityChange,
-  } = createDomainServicesPhase({
-    kit,
-    db,
-    env,
-    logger,
-    notifications,
-    digests,
-    loadProjectDigest,
-    loadSessionDigest,
-    loadTerminalDigest,
-    loadCallDigest,
-    loadMessageDigest,
-    backendHost,
-    hostRefs,
-    contextProviderRegistry,
-    resourceRefsRegistry,
-  })
-  const agentModelChoices = agentModelChoicesPort(userService)
-  const { chatService } = createChatServicePhase({
-    decisionService,
-    semanticService,
-    externalAgents: externalAgents.port,
-    db,
-    work,
-    agentNotifications,
-    logger,
-    catalogService,
-    uiLocationCatalogService,
-    providerConnectionsService,
-    lspManager,
-    pluginSessions,
-    pluginHost: kit.pluginHost,
-    mediaStore,
-    capabilityRegistry,
-    secretsStore,
-    secretExposureShield,
-    secretsService,
-    projectsService,
-    userService,
-    contextManager,
-    agentRuntime,
-    languageModelFactory,
-    ...(infra.engine.scripts ? { scripts: infra.engine.scripts } : {}),
-    agentsService,
-    // ONE plugin service for the process. Without this the chat graph built a second,
-    // whose `onChanged` bumped the revision but reconciled none of the live hosts.
-    pluginService,
-    miniAppService,
-    // The `Skill` tool's save/delete announces through the same bump + poke as MCP.
-    announceCapabilityChange,
-    serviceRefs,
-  })
-  const storageService = createStorageService({
-    db,
-    deleteSession: (...args) => chatService.deleteSession(...args),
-    warn: (message) => logger.warn({ event: 'storage.prune_failed', message }),
-  })
-  // The mini app hosts' late-bound references to chat, and the ONE wake delivery `wakes`.
-  const { wakes } = bindChatHostRefs({ hostRefs, chatService, env, logger, notifications, db, kit })
+  const { env, logger, db, notifications, secretsService } = infra
+  const registries = createRegistriesPhase(infra)
+  const workspace = createWorkspacePhase(infra)
+  const localixd = await createLocalixdPhase(infra, workspace)
 
-  const { auxUsageRepo, startEngines, triggerConditions, triggerEngine } = await createEnginesPhase(
-    {
-      db,
-      logger,
-      serviceRefs,
-      // The monitor service resolves `${secret:KEY}` references from the vault and redacts
-      // resolved values out of a watch's output before it becomes a persisted wake.
-      secretsStore,
-      secretExposureShield,
-      work,
-      notifications,
-      agentNotifications,
-      chatService,
-      wakes,
-      finalAssistantText,
-      resolveProjectCwd,
-      lspManager,
-    },
-  )
-  await createAgentFacadePhase({
-    db,
-    env,
-    logger,
-    chatService,
-    wakes,
-    agentsService,
-    finalAssistantText,
-    bootRepo,
-    interruptedRuns,
+  // The bearer token of the MCP endpoint: a chat's harness gets it with the endpoint's address,
+  // nobody else can learn it, and it dies with the process.
+  const mcpToken = randomBytes(32).toString('hex')
+  const miniApps = createMiniAppHostsPhase({
+    ...infra,
+    ...registries,
+    deliverWake: localixd.wake,
+    mcpToken,
+    version: localixVersion() ?? 'dev',
+    // The mini apps finished loading: every window re-reads their screens and contributions.
+    onSettled: () =>
+      workspace.stream.publishToUser(env.LOCALIX_DEFAULT_USER_ID, {
+        type: 'resources.changed',
+        resources: ['capabilities', 'mini-apps'],
+      }),
   })
-  // The Store before global search: its `store` provider joins the search registry, and it asks
-  // that search service once it is built.
   const store = createStorePhase({
-    miniAppService,
-    agentsService,
-    agentModelChoices,
-    mcpService,
-    skills: {
-      curator: skillsCuratorService,
-      files: {
-        list: (userId, projectId) => chatService.listSkills(userId, { projectId }),
-        get: (userId, name, projectId) => chatService.getSkill(userId, name, { projectId }),
-        create: (...args) => chatService.createSkill(...args),
-        update: (...args) => chatService.updateSkill(...args),
-        remove: (...args) => chatService.deleteSkill(...args),
-      },
-    },
-    db,
-    pluginService,
-    semanticService,
-    resolveProjectCwd,
-    workingContext: createStoreWorkingContext({
-      contextManager,
-      workspace: {
-        resolveSessionWorkspaceMetadata: (...args) =>
-          chatService.resolveSessionWorkspaceMetadata(...args),
-        getProfile: (...args) => userService.getProfile(...args),
-        getProject: (...args) => projectsService.getProject(...args),
-      },
+    miniAppService: miniApps.miniAppService,
+    resolveProjectCwd: workspace.resolveProjectCwd,
+  })
+  const search = buildSearchService({
+    projectsService: workspace.projectsService,
+    files: workspace.files,
+    secretsService,
+    storeSearchProvider: store.storeSearchProvider,
+  })
+  miniApps.backendHost.setSearchRegistry(search.registry)
+
+  // Owners announce on the core change feed; the relay turns each change into a poke at the
+  // client surfaces that show it, which re-read their own data.
+  const relay = createRelay({
+    defaultUserId: env.LOCALIX_DEFAULT_USER_ID,
+    // A change that names the Store also leaves its index stale: it syncs again, and the sync's
+    // own poke (`startStorePokes`) follows once the fresh listings are written.
+    publish: invalidateStoreOn(store.storeService, (userId, resources) =>
+      workspace.stream.publishToUser(userId, { type: 'resources.changed', resources }),
+    ),
+  })
+  await infra.changes.core.subscribe('relay', relay.handlers, { kind: 'projector' })
+  // A project added, moved or removed changes the folders localixd's chats start in; a removed
+  // one takes its notification rows and its mini apps' data with it.
+  await infra.changes.core.subscribe(
+    'project-followers',
+    projectChangesConsumer(async (change) => {
+      const { id, userId } = change.ref ?? {}
+      if (change.op === 'deleted' && typeof id === 'string' && typeof userId === 'string') {
+        notifications.forgetProject(userId, id)
+        await discardProjectData([id])
+      }
+      await localixd.tellWorkspace()
     }),
-    owner: env.LOCALIX_DEFAULT_USER_ID,
-  })
-  const storeService = store.storeService
-  // Chat is built first; its `Store` tool and `/plugin` commands reach the Store through this.
-  serviceRefs.store = storeService
-  // Handed to the app phase whole: its input extends this phase's output.
-  const appServices = createAppServicesPhase({
-    storeSearchProvider: storeService.searchProvider,
-    db,
-    env,
+    { kind: 'projector' },
+  )
+
+  // A mini app installed, switched on or off, or a project's change: its backend follows at once.
+  await infra.changes.core.subscribe(
+    'mini-app-hosts',
+    miniAppHostsConsumer(() => miniApps.backendHost.refresh()),
+    { kind: 'reactor', reconcile: () => miniApps.backendHost.refresh() },
+  )
+
+  const systemService = createSystemService({ db, logger })
+  const app = createApp({
+    ...(runtimeInfo ? { runtimeInfo } : {}),
     logger,
-    catalogService,
-    providerConnectionsService,
-    languageModelFactory,
-    secretsService,
-    serviceRefs,
-    agentNotifications,
-    contextManager,
-    textInputSurfaceRegistry,
-    backendHost,
-    projectsService,
-    userService,
-    resolveProjectCwd,
-    mcpService,
-    pluginService,
-    miniAppService,
-    agentsService,
-    skillsCuratorService,
-    auxUsageRepo,
-    chatService,
-    semanticService,
-  })
-  store.connectSearch(appServices.searchService)
-  const { app } = createAppPhase({
-    storeService,
-    externalAgents: externalAgents.service,
-    storageService,
-    runtimeInfo,
-    env,
-    logger,
-    catalogService,
-    uiLocationCatalogService,
-    mediaStore,
+    defaultUserId: env.LOCALIX_DEFAULT_USER_ID,
+    projectsService: workspace.projectsService,
+    files: workspace.files,
+    userService: workspace.userService,
     notifications,
-    agentNotifications,
+    mediaStore: infra.mediaStore,
+    systemService,
+    shellCommandService: createBootShellCommandService({
+      cliEntryFromEnv: env.LOCALIX_CLI_ENTRY,
+      logger,
+    }),
     secretsService,
-    providerConnectionsService,
-    serviceRefs,
-    work,
-    wsFrameRegistry,
-    resourceRefsRegistry,
-    backendHost,
-    firstReconcile,
-    projectsService,
-    userService,
-    toolUsageRepo,
-    mcpService,
-    pluginService,
-    miniAppService,
-    ...appServices,
-    localModels,
-    chatService,
+    searchService: search.service,
+    terminalService: workspace.terminalService,
+    storeService: store.storeService,
+    miniAppService: miniApps.miniAppService,
+    miniAppBackendHost: miniApps.routeHost,
+    mcp: miniApps.mcpRoutes,
+    realtime: {
+      workspace: workspace.stream,
+      notificationsSubscribe: (...args) => notifications.subscribe(...args),
+      chat: localixd.chat,
+      lsp: workspace.lspDocumentService,
+      wsFrames: registries.wsFrameRegistry,
+    },
+    ...(env.LOCALIX_UI_DIR ? { uiDir: env.LOCALIX_UI_DIR } : {}),
+    // Built once from the boot env: the dev launcher names its Vite origin, a served UI adds the
+    // API's own origin, a concrete `HOST` adds its name. An invalid origin stops the boot.
+    originPolicy: createLocalOriginPolicy({
+      uiOrigins: parseUiOrigins(env.LOCALIX_UI_ORIGINS),
+      servesUi: Boolean(env.LOCALIX_UI_DIR),
+      bindHost: env.HOST,
+    }),
   })
-  const { channelHost, monitorHost, startOpsTimers, warmStartupCaches } = createOpsTimersPhase({
-    db,
-    env,
-    logger,
-    catalogService,
-    providerConnectionsService,
-    projectsService,
-    skillsCuratorService,
-    pluginService,
-    miniAppService,
-    agentsService,
-    resolveProjectCwd,
-    chatService,
-    maintainStorage: createStorageMaintenance({
+
+  /** Runs once the server listens: what needs its address, and the timers. */
+  const startPostListen = async (signal: AbortSignal, address: { port: number }) => {
+    localixd.localixd.mcp([
+      {
+        type: 'http',
+        name: 'localix-studio',
+        url: `http://127.0.0.1:${address.port}/mcp`,
+        headers: [{ name: 'Authorization', value: `Bearer ${mcpToken}` }],
+      },
+    ])
+    miniApps.start()
+    // The backstop behind the deletion above: a folder left by a crash between the two goes now.
+    void sweepOrphanProjectData({
+      existing: async () => {
+        const { projects } = await workspace.projectsService.listProjects(
+          env.LOCALIX_DEFAULT_USER_ID,
+        )
+        return new Set(projects.map((project) => project.id))
+      },
+    }).catch((error: unknown) =>
+      logger.warn({ event: 'mini_apps.project_data_sweep_failed', error: String(error) }),
+    )
+    startChangeFeedRetention(infra.changes, signal)
+    startBackgroundJobs({
       db,
       logger,
       userId: env.LOCALIX_DEFAULT_USER_ID,
-      userService,
-      storage: storageService,
-    }),
-    hostRefs,
-    notifications,
-    miniAppConditions,
-    storeService,
-    pluginSessions,
-  })
-  const startPostListen = createStartPostListen({
-    infra,
-    semanticService,
-    chatService,
-    storeService,
-    projectsService,
-    userService,
-    agentsService,
-    backendHost,
-    channelHost,
-    pluginMonitors: monitorHost,
-    triggerConditions,
-    triggerEngine,
-    start: (...args) => {
-      startBackendHost()
-      refreshMods()
-      startEngines()
-      startOpsTimers(...args)
-    },
-  })
+      signal,
+      nonessentialTraffic: !envFlag('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', false),
+      miniApps: {
+        updateInstalled: () => miniApps.miniAppService.store.updateInstalled(),
+        installRecommended: miniApps.miniAppService.installRecommended,
+      },
+      store: store.storeService,
+    })
+    const stopStorePokes = startStorePokes({
+      store: store.storeService,
+      userId: env.LOCALIX_DEFAULT_USER_ID,
+      publish: (userId, resources) =>
+        workspace.stream.publishToUser(userId, { type: 'resources.changed', resources }),
+    })
+    signal.addEventListener('abort', stopStorePokes, { once: true })
+    const prune = () =>
+      void notifications.prune().catch((error: unknown) => {
+        logger.warn({ event: 'notifications.prune_failed', error: String(error) })
+      })
+    const timer = setInterval(prune, NOTIFICATIONS_PRUNE_MS)
+    timer.unref?.()
+    signal.addEventListener('abort', () => clearInterval(timer), { once: true })
+    prune()
+  }
+
   return {
     env,
     logger,
     db,
     app,
     startPostListen,
-    warmStartupCaches,
-    // Bun WebSocket handler for the multiplexed realtime socket (/rpc/ws). Any
-    // host that builds its own Bun.serve (e.g. the desktop shell) MUST pass this
-    // alongside `app.fetch`, or the WS upgrade fails with a bad-response error.
-    // Carries the attachment-sized maxPayloadLength override (`bootstrap/realtime-websocket.ts`).
+    // Bun's WebSocket handler for the realtime socket (/rpc/ws): a host that builds its own
+    // Bun.serve (the desktop shell) MUST pass it beside `app.fetch`, or the upgrade fails.
     websocket: realtimeWebSocket,
-    chatService,
-    providerConnectionsService,
-    // Returned so the process shutdown handler can tear them down cleanly:
-    // channelHost stops long-poll messaging bridges via ctx.signal, and
-    // lspManager kills spawned language-server child processes.
-    channelHost,
-    monitorHost,
-    modsHost,
-    lspManager,
-    lspDocumentService: serviceRefs.lspDocumentService!,
-    systemService: appServices.systemService,
-    terminalService: serviceRefs.terminalService!,
-    // For shutdown: monitors are detached watch processes nothing else reaps.
-    monitorService: serviceRefs.monitorService!,
-    // Quiesced first at shutdown, while the database and log sink are still open.
-    notifications,
-    backendHost,
-    // For shutdown: each subsystem's `onShutdown` (a stateful one tears its children down).
-    subsystemRegistry,
-    changes: infra.changes, // For shutdown: its consumers stop before what they write to.
-    // For shutdown: stops the indexer, then the local model server process.
-    semanticService,
-    localModels,
+    /** Shutdown, in this order: what writes first, then what it writes to. */
+    async shutdown(cleanup: (label: string, run: () => unknown) => Promise<void>) {
+      await cleanup('localixd.stop', () => localixd.localixd.stop())
+      await cleanup('miniApps.stop', () => miniApps.stop())
+      await cleanup('notifications.close', () => notifications.close())
+      await cleanup('lspDocumentService.dispose', () => workspace.lspDocumentService.dispose())
+      await cleanup('lspManager.dispose', () => workspace.lspManager.dispose())
+      await cleanup('terminalService.disposeAll', () => workspace.terminalService.disposeAll())
+      await cleanup('fileWatchService.closeAll', () => workspace.fileWatchService.closeAll())
+      await cleanup('systemService.stopAll', () => systemService.stopAll())
+      for (const subsystem of registries.subsystemRegistry.list())
+        await cleanup(`subsystem.${subsystem.id}`, () => subsystem.onShutdown?.())
+      await cleanup('changes.close', () => infra.changes.close())
+    },
   }
 }
+
+export type Bootstrapped = Awaited<ReturnType<typeof bootstrap>>

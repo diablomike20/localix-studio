@@ -55,15 +55,16 @@ test('idle eviction rechecks documents and query activity before releasing a cli
         },
       } as unknown as LspClientInfo
     },
+
+    servers: [
+      {
+        id: 'idle-fixture',
+        extensions: ['.idle-fixture'],
+        resolveRoot: () => root,
+        spawn: async () => ({ process: {} as ChildProcessWithoutNullStreams, initialization: {} }),
+      },
+    ],
   })
-  manager.setPluginServers(root, [
-    {
-      id: 'idle-fixture',
-      extensions: ['.idle-fixture'],
-      resolveRoot: () => root,
-      spawn: async () => ({ process: {} as ChildProcessWithoutNullStreams, initialization: {} }),
-    },
-  ])
   try {
     await manager.openDocument(root, file, '')
     expect(clock.timers).toHaveLength(2)

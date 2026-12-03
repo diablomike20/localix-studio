@@ -1,15 +1,4 @@
-import type { AgentToolResult } from '@localixai/agent/agents'
-
-/**
- * Result of `helpers.extractReadable` — structural mirror of the host's
- * Readability extraction (`apps/api` web tools own the implementation).
- */
-export interface ReadableResult {
-  /** Extracted body — Markdown or plain text depending on `mode`. */
-  text: string
-  /** Article/document title when one was found. */
-  title?: string
-}
+import type { AgentToolResult } from './agent-tool'
 
 /**
  * Shared utilities handed to every mini app as `ctx.helpers` — the patterns every
@@ -54,17 +43,4 @@ export interface MiniAppHelpers {
   readJson<T>(filePath: string, fallback: T, isValid: (value: unknown) => value is T): Promise<T>
   /** Write a JSON file (parent dirs created). */
   writeJson(filePath: string, value: unknown): Promise<void>
-  /** Decode the common named + numeric HTML character references. */
-  decodeEntities(s: string): string
-  /** Strip HTML to readable plain text (no DOM parser — good enough for reading pages). */
-  htmlToText(html: string): string
-  /** Strip tags + decode + collapse whitespace — for one-line snippets. */
-  stripToText(s: string): string
-  /**
-   * Isolate a page's main article (drops nav/footer/cookie chrome) via Readability
-   * and return it as Markdown (`mode:'markdown'`) or plain text (`mode:'text'`),
-   * with the `<title>`. Falls back to `htmlToText` when Readability can't parse —
-   * never throws. Heavy libs load lazily on first use.
-   */
-  extractReadable(html: string, url: string, mode: 'markdown' | 'text'): Promise<ReadableResult>
 }

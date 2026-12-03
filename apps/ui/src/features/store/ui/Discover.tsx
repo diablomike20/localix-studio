@@ -1,21 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { ChevronRight, RefreshCw } from 'lucide-react'
-import type {
-  Collection,
-  DiscoverResponse,
-  Listing,
-  ListingRef,
-  RecommendReason,
-} from '@localixai/store'
+import type { Collection, DiscoverResponse, Listing, ListingRef } from '@localixai/store'
 import { Button } from '@localixai/kit/button'
 import { SectionHeading } from '@localixai/kit/section-heading'
 import { ShelfRow } from '@localixai/kit/shelf-row'
 import { Skeleton } from '@localixai/kit/skeleton'
 import { WorkbenchNoticeBar } from '@localixai/kit/workbench-notice-bar'
-import {
-  reportRecommendationOpened,
-  reportRecommendationsShown,
-} from '@/shared/lib/recommendationEvents'
 import { plural } from '../model/presentation'
 import { tileColumns, useStoreFrame } from '../model/layout'
 import { useStoreScope } from '../model/storeContext'
@@ -74,9 +64,6 @@ function CollectionCard({ collection, listings }: { collection: Collection; list
   )
 }
 
-const NONE: readonly Listing[] = []
-const NO_REASONS: Readonly<Record<string, RecommendReason>> = {}
-
 /** The first look while Discover is read: two rows in outline. */
 export function DiscoverSkeleton() {
   return (
@@ -102,36 +89,17 @@ export function DiscoverSkeleton() {
 }
 
 /**
- * DISCOVER (`docs/internals/store.md`, "Discover"): the updates waiting, Start here, For your
- * work, For this project, the editors' collections as wide cards, a row per kind, New & updated,
- * and the categories — every part from one `/rpc/store/discover` answer, each left out when
- * empty. For your work is the recommendations' answer (`recommended`), read beside it.
+ * DISCOVER (`docs/internals/store.md`, "Discover"): the updates waiting, Start here, the editors'
+ * collections as wide cards, a row per kind, New & updated, and the categories — every part from
+ * one `/rpc/store/discover` answer, each left out when empty.
  */
 /** How many rows of tiles a Discover row shows; "See all" has the rest. */
 const ROWS = 2
 
-export function Discover({
-  data,
-  recommended = NONE,
-  reasons = NO_REASONS,
-}: {
-  data: DiscoverResponse
-  recommended?: readonly Listing[]
-  /** Why each recommendation is there, by `kind:id`: what the row reports it showed. */
-  reasons?: Readonly<Record<string, RecommendReason>>
-}) {
+export function Discover({ data }: { data: DiscoverResponse }) {
   const store = useStoreScope()
   const { layout, width } = useStoreFrame()
   const columns = tileColumns(width)
-  // What the For your work row has on screen: its first rows of tiles.
-  useEffect(() => {
-    reportRecommendationsShown(
-      store.client,
-      'discover',
-      recommended.slice(0, columns * ROWS),
-      reasons,
-    )
-  }, [store.client, recommended, reasons, columns])
   const byKey = useMemo(() => {
     const map = new Map(data.listings.map((listing) => [keyOf(listing.ref), listing]))
     return (ref: ListingRef) => map.get(keyOf(ref))
@@ -141,12 +109,7 @@ export function Discover({
   const computed = (ids: (id: string) => boolean) =>
     data.rows.filter((row) => !row.source && ids(row.id))
 
-  const row = (
-    collection: Collection,
-    listings = listingsOf(collection),
-    onSeeAll?: () => void,
-    onOpened?: (listing: Listing, slot: number) => void,
-  ) => {
+  const row = (collection: Collection, listings: Listing[] = listingsOf(collection)) => {
     if (listings.length === 0) return null
     const seeAll = SEE_ALL[collection.id]
     return (
@@ -156,23 +119,17 @@ export function Discover({
         subtitle={collection.subtitle}
         columns={columns}
         rows={ROWS}
-        onSeeAll={
-          onSeeAll ??
-          (() =>
-            store.show({
-              type: 'list',
-              title: collection.title,
-              subtitle: collection.subtitle,
-              ...(seeAll ? { query: seeAll } : { refs: collection.items }),
-            }))
+        onSeeAll={() =>
+          store.show({
+            type: 'list',
+            title: collection.title,
+            subtitle: collection.subtitle,
+            ...(seeAll ? { query: seeAll } : { refs: collection.items }),
+          })
         }
       >
-        {listings.map((listing, slot) => (
-          <ListingTileCard
-            key={keyOf(listing.ref)}
-            listing={listing}
-            {...(onOpened ? { onOpened: () => onOpened(listing, slot) } : {})}
-          />
+        {listings.map((listing) => (
+          <ListingTileCard key={keyOf(listing.ref)} listing={listing} />
         ))}
       </ShelfRow>
     )
@@ -199,19 +156,6 @@ export function Discover({
         />
       )}
       {computed((id) => id === 'start').map((collection) => row(collection))}
-      {row(
-        {
-          id: 'work',
-          title: 'For your work',
-          subtitle: 'Suits what is open beside you',
-          style: 'row',
-          items: recommended.map((listing) => listing.ref),
-        },
-        [...recommended],
-        () => store.show({ type: 'recommended' }),
-        (listing, slot) => reportRecommendationOpened(store.client, listing, slot, reasons),
-      )}
-      {computed((id) => id === 'project').map((collection) => row(collection))}
       {editorial.length > 0 && (
         <section aria-label="Collections" className="flex flex-col gap-4">
           <SectionHeading level="section" as="h2" title="Collections" />

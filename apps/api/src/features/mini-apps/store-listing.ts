@@ -91,7 +91,6 @@ export function miniAppListing(
     runsCode: hasBackend(entry),
     featured: editorial && (entry.featured ?? false),
     recommended: editorial && (entry.installByDefault ?? false),
-    ...(editorial && entry.suggestFor ? { suggestFor: entry.suggestFor } : {}),
     ...(entry.opens ? { opens: entry.opens } : {}),
     installs: entry.installed
       ? [

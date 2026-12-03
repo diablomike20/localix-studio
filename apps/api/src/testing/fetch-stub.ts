@@ -21,13 +21,6 @@ export function stubFetch(call: FetchCall): typeof fetch {
   return Object.assign(impl, { preconnect: () => {} })
 }
 
-/** The URL of a stubbed call, whatever input shape (string / URL / Request) it used. */
-export function fetchUrl(input: Parameters<typeof fetch>[0]): string {
-  if (typeof input === 'string') return input
-  if (input instanceof URL) return input.href
-  return input.url
-}
-
 /** The text body of a stubbed call (`''` when absent or not a string body). */
 export function fetchBody(init?: RequestInit): string {
   return typeof init?.body === 'string' ? init.body : ''

@@ -11,7 +11,7 @@ process-level override.
 | Boot configuration | Values parsed once by `loadEnv()` before services are created. | Invalid values stop startup; they are not live-reloaded.       |
 | Runtime override   | A value read through `envFlag`, `envInt`, or `envString`.      | Most are diagnostics, compatibility inputs, or launcher seams. |
 | Machine variable   | An operating-system value such as `PATH`, `HOME`, or `SHELL`.  | Localix consumes it but does not define its vocabulary.        |
-| Child output       | A variable Localix sets for a spawned hook, plugin, or server. | It is not ambient Localix configuration.                       |
+| Child output       | A variable Localix sets for a spawned child process.           | It is not ambient Localix configuration.                       |
 
 ## What you can do
 
@@ -19,9 +19,7 @@ process-level override.
 | --------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Bind the API                      | Set `HOST` and `PORT` before startup.                             | The default is loopback on port `5051`; port `0` requests a free port. |
 | Relocate persisted state          | Set `LOCALIX_DB_FILE` before the database opens.                  | Row-owned blobs follow the database directory; machine keys do not.    |
-| Repair agent-shell discovery      | Point `LOCALIX_SHELL` at an existing Bash executable.             | Windows agent commands require Bash; PowerShell is not a fallback.     |
-| Bound MCP startup and tool calls  | Set the MCP timeout variables in milliseconds.                    | Values below `1000` are ignored.                                       |
-| Diagnose runtime policy           | Enable one of the `LOCALIX_*` developer flags below.              | These flags have no Settings surface and usually require a restart.    |
+| Repair shell discovery            | Point `LOCALIX_SHELL` at an existing Bash executable.             | Windows commands require Bash; PowerShell is not a fallback.           |
 | Move source-development listeners | Set the `LOCALIX_DEV_*` values used by `scripts/dev-servers.mjs`. | They affect `bun run dev`, not a packaged desktop launch.              |
 
 ## How it works
@@ -38,33 +36,32 @@ values used deeper in the runtime:
 
 [`apps/api/src/lib/env-contract.test.ts`](https://github.com/localixai/localix-studio/blob/main/apps/api/src/lib/env-contract.test.ts)
 scans `apps/api/src` for direct reads of named variables. It permits operating-system variables and
-three dynamic-name boundaries: login-shell repair, hook interpolation, and manifest-declared MCP
-child environment values.
+one dynamic-name boundary: login-shell repair.
 
 `localixHome()` derives `~/.localix` from `os.homedir()`. The default database is
-`~/.localix/localix.db`; media and other row-owned blobs use its directory, while vault and MCP
-OAuth key material remain under the machine-level Localix home.
+`~/.localix/localix.db`; media and other row-owned blobs use its directory, while the vault's master
+key stays under the machine-level Localix home.
 
-Session-owned mini app data uses `~/.localix/session-data` with the default database. An alternate
-`LOCALIX_DB_FILE` uses `<absolute database filename>.session-data` instead, so databases in the same
-directory still have separate session data. The startup orphan sweep reconciles only that database's
+Project-owned mini app data uses `~/.localix/project-data` with the default database. An alternate
+`LOCALIX_DB_FILE` uses `<absolute database filename>.project-data` instead, so databases in the same
+directory still have separate project data. The startup orphan sweep reconciles only that database's
 data root; a test database cannot remove the default database's mini app state.
-[`session-storage.ts`](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/mini-apps/session-storage.ts)
+[`project-storage.ts`](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/mini-apps/project-storage.ts)
 owns this path selection.
 
-Detached children the API tracks (the local model servers, background jobs, terminals) are reaped
-even when the API is killed with SIGKILL, which runs no exit handler. While the orphan guard is
-installed, each API process records the process groups it tracks in `~/.localix/run/api.<pid>.pids`
-(with each leader's start time, so a recycled pid is never killed). A one-second `sh` watchdog in
-its own process group SIGKILLs those groups and removes the file once the API pid is gone; the next
-API start does the same for any file whose API is dead, which is also how Windows (no watchdog)
-recovers. A clean exit removes the file.
+Detached children the API tracks (the localixd process, terminals) are reaped even when the API is
+killed with SIGKILL, which runs no exit handler. While the orphan guard is installed, each API
+process records the process groups it tracks in `~/.localix/run/api.<pid>.pids` (with each leader's
+start time, so a recycled pid is never killed). A one-second `sh` watchdog in its own process group
+SIGKILLs those groups and removes the file once the API pid is gone; the next API start does the
+same for any file whose API is dead, which is also how Windows (no watchdog) recovers. A clean exit
+removes the file.
 [`orphan-guard.ts`](https://github.com/localixai/localix-studio/blob/main/apps/api/src/lib/orphan-guard.ts)
 owns this.
 
 The login-shell resolver captures the user's interactive shell environment for GUI launches.
-Child-process helpers pass that repaired environment explicitly to Git, language servers, MCP
-servers, and agent commands.
+Child-process helpers pass that repaired environment explicitly to Git, language servers, the
+terminal, and the localixd process.
 
 | Step         | Behavior                                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -85,22 +82,20 @@ and the AppImage filter in `apps/api/src/lib/appimage-env.ts`.
 
 ### API boot configuration
 
-| Variable                            | Default                                  | Effect                                                                                  |
-| ----------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| `PORT`                              | `5051`                                   | API listen port; non-negative integer.                                                  |
-| `HOST`                              | `127.0.0.1`                              | API bind address.                                                                       |
-| `LOG_LEVEL`                         | `info`                                   | `debug`, `info`, `warn`, or `error`.                                                    |
-| `LOCALIX_DB_FILE`                   | `~/.localix/localix.db`                  | SQLite database and row-owned blob root.                                                |
-| `LOCALIX_DEFAULT_USER_ID`           | `local-user`                             | Identifier for the single-user runtime.                                                 |
-| `LOCALIX_UI_DIR`                    | unset                                    | Prebuilt UI directory served by the API.                                                |
-| `LOCALIX_UI_ORIGINS`                | unset                                    | Comma-separated exact page origins allowed to call the API.                             |
-| `LOCALIX_MODELS_DIR`                | `~/.localix/models`                      | Local models, their runtime and the model server's presets.                             |
-| `HF_TOKEN`                          | unset                                    | A Hugging Face token for the local-model catalog: higher API rate limits, gated models. |
-| `LOCALIX_CLI_ENTRY`                 | unset                                    | Staged `localix` launcher used by shell-command installation.                           |
-| `LOCALIX_MINI_APP_MARKETPLACE_URL`  | the Localix marketplace's latest release | Marketplace the Store vouches for, in place of the released one; `https:` or `file:`.   |
-| `LOCALIX_MINI_APP_MARKETPLACE_KEY`  | unset                                    | Public key (base64 Ed25519) that marketplace's signature is checked against.            |
-| `LOCALIX_COMMUNITY_MARKETPLACE_URL` | Localix Community's latest release       | Marketplace read in place of Localix Community's; `https:` or `file:`.                  |
-| `LOCALIX_COMMUNITY_MARKETPLACE_KEY` | unset                                    | Public key (base64 Ed25519) that marketplace's signature is checked against.            |
+| Variable                            | Default                                  | Effect                                                                                |
+| ----------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| `PORT`                              | `5051`                                   | API listen port; non-negative integer.                                                |
+| `HOST`                              | `127.0.0.1`                              | API bind address.                                                                     |
+| `LOG_LEVEL`                         | `info`                                   | `debug`, `info`, `warn`, or `error`.                                                  |
+| `LOCALIX_DB_FILE`                   | `~/.localix/localix.db`                  | SQLite database and row-owned blob root.                                              |
+| `LOCALIX_DEFAULT_USER_ID`           | `local-user`                             | Identifier for the single-user runtime.                                               |
+| `LOCALIX_UI_DIR`                    | unset                                    | Prebuilt UI directory served by the API.                                              |
+| `LOCALIX_UI_ORIGINS`                | unset                                    | Comma-separated exact page origins allowed to call the API.                           |
+| `LOCALIX_CLI_ENTRY`                 | unset                                    | Staged `localix` launcher used by shell-command installation.                         |
+| `LOCALIX_MINI_APP_MARKETPLACE_URL`  | the Localix marketplace's latest release | Marketplace the Store vouches for, in place of the released one; `https:` or `file:`. |
+| `LOCALIX_MINI_APP_MARKETPLACE_KEY`  | unset                                    | Public key (base64 Ed25519) that marketplace's signature is checked against.          |
+| `LOCALIX_COMMUNITY_MARKETPLACE_URL` | Localix Community's latest release       | Marketplace read in place of Localix Community's; `https:` or `file:`.                |
+| `LOCALIX_COMMUNITY_MARKETPLACE_KEY` | unset                                    | Public key (base64 Ed25519) that marketplace's signature is checked against.          |
 
 `LOCALIX_UI_ORIGINS` adds to the packaged app's origins; it accepts only exact `http` or `https`
 origins, and an invalid entry stops startup. `scripts/dev-servers.mjs` sets it to the Vite origin. A
@@ -117,36 +112,15 @@ are checked against the keys Localix ships with (`signingKeys` in
 matching `…_MARKETPLACE_KEY` names the key it was signed with (`mini-app sign dist/marketplace` with
 that key, after `bun run pack`).
 
-### Agent shell and MCP
+### Shell
 
-| Variable                | Default             | Effect                                                                             |
-| ----------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| `LOCALIX_SHELL`         | detected            | Existing shell file. Automatic Windows lookup skips WSL `bash`.                    |
-| `MAX_MCP_OUTPUT_TOKENS` | built-in text limit | Converts the positive token value to a character cap at four characters per token. |
-| `MCP_TIMEOUT`           | `30000`             | MCP connection and `tools/list` timeout in milliseconds.                           |
-| `MCP_TOOL_TIMEOUT`      | `30000`             | Per-call timeout after a server-specific `timeout` value.                          |
+| Variable        | Default  | Effect                                                          |
+| --------------- | -------- | --------------------------------------------------------------- |
+| `LOCALIX_SHELL` | detected | Existing shell file. Automatic Windows lookup skips WSL `bash`. |
 
 Blank shell overrides count as unset. A nonblank invalid `LOCALIX_SHELL` falls through to automatic
 shell discovery. Overrides check file existence, not executable permissions or Bash identity. The
-selected shell is cached until API restart. The
-[execution-environment guide](../features/execution-environments.md) documents platform fallbacks.
-
-A tool's `anthropic/maxResultSizeChars` annotation takes precedence over `MAX_MCP_OUTPUT_TOKENS`,
-subject to the host annotation cap. The [MCP guide](../features/mcp.md) owns server configuration
-and result-shaping details.
-
-### Runtime and diagnostic flags
-
-| Variable                            | Default | Effect                                                            |
-| ----------------------------------- | ------- | ----------------------------------------------------------------- |
-| `LOCALIX_CACHE_DIAGNOSTICS`         | off     | Computes the per-run prompt-cache diagnostic snapshot.            |
-| `LOCALIX_DISABLE_IMAGE_DOWNSCALE`   | off     | Bypasses run-time image downscaling.                              |
-| `LOCALIX_EDIT_PREDICTION_TELEMETRY` | off     | Writes metadata-only edit-prediction outcomes to the process log. |
-| `LOCALIX_FREEZE_CONTEXT`            | on      | Freezes the session context snapshot; `0` disables it.            |
-| `LOCALIX_MID_RUN_INTERJECT`         | on      | Drains queued user text at safe points in an active run.          |
-
-The wire dump is controlled by `~/.localix/wire-dump.on`, not an environment variable. A file toggle
-can change a running development process without restarting it.
+selected shell is cached until API restart.
 
 ### Launcher and source-development seams
 
@@ -177,8 +151,8 @@ can change a running development process without restarting it.
   module. The CLI, Vite, desktop build scripts, and release scripts own separate boundaries.
 - This page documents runtime and source-development inputs. CI signing, release-manifest, and
   test-only variables remain contracts of their owning scripts.
-- Environment values are process-level inputs. Provider credentials belong in provider connections,
-  plugin and mini app secrets in declared secret configuration, and user preferences in Settings.
+- Environment values are process-level inputs. Plugin and mini app secrets belong in declared secret
+  configuration, and user preferences in Settings.
 - `LOCALIX_TRASH_DIR` and desktop runtime variables are launcher or test seams, not stable end-user
   controls.
 - A blank or invalid flag silently uses its fallback. Startup schema errors are the exception:
@@ -186,8 +160,6 @@ can change a running development process without restarting it.
 
 ## Related guides
 
-- [Execution environments](../features/execution-environments.md)
-- [MCP](../features/mcp.md)
 - [Notifications](../features/notifications.md)
 - [Secrets](../features/secrets.md)
 
@@ -196,7 +168,5 @@ can change a running development process without restarting it.
 - [Environment schema and readers](https://github.com/localixai/localix-studio/blob/main/apps/api/src/lib/env.ts)
 - [Raw-read contract test](https://github.com/localixai/localix-studio/blob/main/apps/api/src/lib/env-contract.test.ts)
 - [Login-shell environment repair](https://github.com/localixai/localix-studio/blob/main/apps/api/src/lib/login-shell-env.ts)
-- [Agent shell selection](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/agent-core/tools/environments/shell.ts)
-- [MCP timeout policy](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/mcp/mcp-tools.ts)
-- [MCP result cap](https://github.com/localixai/localix-studio/blob/main/apps/api/src/features/mcp/mcp-result.ts)
+- [Shell selection](https://github.com/localixai/localix-studio/blob/main/apps/api/src/lib/shell-config.ts)
 - [Source-development launcher](https://github.com/localixai/localix-studio/blob/main/scripts/dev-servers.mjs)

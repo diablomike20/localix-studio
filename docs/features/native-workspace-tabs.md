@@ -2,9 +2,9 @@
 
 **Availability:** macOS desktop only.
 
-Each native tab contains a complete workspace, with its own project, conversation, editor layout,
-and Browser strip. The system window buttons share a row with the workspace breadcrumb; the native
-tab bar appears below it.
+Each native tab contains a complete workspace, with its own project, chat tabs, editor layout, and
+Browser strip. The system window buttons share a row with the workspace breadcrumb; the native tab
+bar appears below it.
 
 ## Create and select workspaces
 
@@ -13,10 +13,9 @@ In the macOS desktop app, **Command+T** opens a new native workspace tab in the 
 Workspace Tab to New Window**, **Merge All Workspace Windows**, and a tab-bar toggle. The native tab
 bar's **+** button opens another workspace tab.
 
-Each native tab has its own selected project, conversation, editor grid and editor view state. Use
-the project switcher inside a tab to choose its project. All tabs share one API runtime and
-server-owned projects, conversations, settings and terminals. Opening the same conversation in
-several workspaces does not duplicate its agent runtime.
+Each native tab has its own selected project, chat tabs, editor grid and editor view state. Use the
+project switcher inside a tab to choose its project. All tabs share one API runtime and server-owned
+projects, settings and terminals, and one `localixd` daemon for the chats.
 
 ## Move editor and Browser tabs
 
@@ -37,9 +36,9 @@ from a fullscreen or maximized workspace creates a normal window at approximatel
 size, subject to the workspace minimum size and available display area.
 
 Before the destination interface is ready, a native preview shows a single snapshot of the visible
-dragged pane, including the native Browser page. An inactive tab or conversation shows its own title
-while loading, rather than another pane's content. The native window replaces the small tab drag
-image and stays attached to the pointer.
+dragged pane, including the native Browser page. An inactive tab shows its own title while loading,
+rather than another pane's content. The native window replaces the small tab drag image and stays
+attached to the pointer.
 
 ## Close and restore workspaces
 
@@ -47,10 +46,8 @@ image and stays attached to the pointer.
 **Command+Shift+W** (**Window → Close Window**) request a save of pending writes, then hide the
 entire native workspace group. Reopening Localix from the Dock or **Show Localix** in the menu bar
 brings back the same tabs, order, selected workspace and routes. Each workspace reopens on the
-conversation it last showed, in that conversation's project; if the conversation has since been
-deleted, the workspace opens its project instead. The route is saved as soon as you open a
-conversation, so a crash or force quit reopens it too. **New Workspace Window** creates a separate
-fresh workspace.
+project route it last showed. The route is saved as soon as you open it, so a crash or force quit
+reopens it too. **New Workspace Window** creates a separate fresh workspace.
 
 Use a native workspace tab's close button or **Window → Close Workspace Tab** to remove that
 workspace after a bounded save request. The last workspace remains hidden and reopenable.

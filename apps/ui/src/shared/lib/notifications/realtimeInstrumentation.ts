@@ -1,6 +1,5 @@
 import { eventSocket, type RealtimeDiagnosticEvent } from '@/shared/api/eventSocket'
 import { recordClientFact } from './clientFacts'
-import { activeEventOrigin } from './context'
 import { addEventTraceStep } from './trace'
 import type { NotificationOrigin, TraceAttributeValue } from './types'
 import { createJournalIncident } from './journalIncident'
@@ -14,17 +13,9 @@ export interface RealtimeEventSource {
 }
 
 function diagnosticOrigin(event: RealtimeDiagnosticEvent): NotificationOrigin {
-  if (!event.sessionId) return { kind: 'application', label: 'Realtime' }
-  const active = activeEventOrigin()
-  return {
-    kind: 'session',
-    sessionId: event.sessionId,
-    projectId:
-      active.kind !== 'application' && active.sessionId === event.sessionId
-        ? active.projectId
-        : null,
-    label: 'Realtime',
-  }
+  return event.projectId
+    ? { kind: 'project', projectId: event.projectId, label: 'Realtime' }
+    : { kind: 'application', label: 'Realtime' }
 }
 
 function diagnosticAttributes(event: RealtimeDiagnosticEvent): Record<string, TraceAttributeValue> {

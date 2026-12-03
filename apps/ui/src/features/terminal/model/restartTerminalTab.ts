@@ -14,10 +14,10 @@ import { makeTerminalItem, placeTerminal } from './terminalTabPlacement'
 export async function restartTerminalTab(paneId: string): Promise<boolean> {
   if (workItemTransferState.pending(paneId)) return false
   const item = useGridStore.getState().items[paneId]
-  const sessionId = item?.payload?.sessionId
+  const projectId = item?.payload?.projectId
   if (
     item?.kind !== 'terminal' ||
-    typeof sessionId !== 'string' ||
+    typeof projectId !== 'string' ||
     typeof item.payload?.terminalId !== 'string'
   )
     return false
@@ -35,9 +35,9 @@ export async function restartTerminalTab(paneId: string): Promise<boolean> {
   try {
     const terminalId =
       typeof command === 'string'
-        ? (await backendClient.spawnTerminalCommand({ sessionId, command, ...directory }))
+        ? (await backendClient.spawnTerminalCommand({ projectId, command, ...directory }))
             .terminalId
-        : (await createTerminal({ sessionId, ...directory })).id
+        : (await createTerminal({ projectId, ...directory })).id
     const grid = useGridStore.getState()
     if (!grid.items[paneId]) {
       // The person closed the source tab while spawning; do not leave an orphan.
@@ -46,7 +46,7 @@ export async function restartTerminalTab(paneId: string): Promise<boolean> {
     }
     placeTerminal(
       makeTerminalItem({
-        sessionId,
+        projectId,
         terminalId,
         owned: true,
         title: item.title,

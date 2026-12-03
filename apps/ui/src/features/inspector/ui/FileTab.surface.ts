@@ -19,11 +19,6 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/file',
   title: 'File',
   description: 'Open a workspace file',
-  agent: {
-    description:
-      'Open a workspace file for the person, optionally at a line — or selecting an exact span ' +
-      '(line+column to end_line+end_column, all 1-based) to show them precisely what you mean.',
-  },
   keywords: ['editor', 'source', 'code'],
   group: 'Navigation',
   Icon: FileText,

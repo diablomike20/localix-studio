@@ -11,11 +11,6 @@
  * (chat session lookup, message send) are injected, so the table is
  * unit-testable without the backend client or the chat store.
  */
-import {
-  normalizePublishedMessageContext,
-  type PublishMessageContext,
-} from '@localixai/mini-app-sdk/ui'
-
 export interface PanelActionContext {
   miniAppName: string
   projectId: string
@@ -29,26 +24,19 @@ export type PanelActionTable = ReadonlyMap<string, PanelActionHandler>
 
 /** Host capabilities the built-in actions need — injected for testability. */
 export interface PanelActionDeps {
-  /** The chat the view's tab belongs to — where a prompt lands and what `getContext` reports;
-   *  null for a view that belongs to none. Never the chat on screen: a view kept warm in chat A
-   *  used to send its prompt into chat B once B was the one open. */
-  getSessionId(): string | null
-  /** Send a user prompt into a session (the widget-bridge `sendPrompt` path). */
-  sendMessage(sessionId: string, text: string): Promise<unknown>
+  /** Put a prompt into the open chat's composer, for the person to send. */
+  sendPrompt(text: string): void
   /** The current host theme — surfaced through `getContext` (no secret). */
   getTheme?(): 'light' | 'dark'
   /** Read this view's persisted scratch state (scope = `${miniApp}\x00${view}`). */
   readViewState?(scope: string): unknown
   /** Persist this view's scratch state. May throw (e.g. oversized) → error reply. */
   writeViewState?(scope: string, value: unknown): void
-  /** Publish context for this sandboxed view's owning editor tab. */
-  publishMessageContext?: PublishMessageContext
   /** Broker a call to this view's owning native backend contribution. */
   invokeMiniAppBackend?(input: {
     app: string
     projectId: string
     viewId: string
-    sessionId: string | null
     action: string
     payload: unknown
   }): Promise<unknown>
@@ -99,25 +87,20 @@ export function createPanelActions(deps: PanelActionDeps, miniAppName?: string):
   // Echo — lets a panel (and our tests) verify the bridge round-trip.
   table.set('ping', (payload) => payload ?? 'pong')
 
-  // Same guards as the widget bridge's sendPrompt: a non-empty trimmed text and
-  // a live session. With a correlated reply available we surface the "no
-  // session" case as an error instead of the widget's silent drop.
-  table.set('sendPrompt', async (payload) => {
+  // A non-empty trimmed text goes into the open chat's composer; the person sends it. A view
+  // never sends on its own.
+  table.set('sendPrompt', (payload) => {
     // Accept `{ text }` (canonical) or a bare string; anything else is empty.
     const candidate =
       typeof payload === 'string' ? payload : (payload as { text?: unknown } | null)?.text
     const trimmed = typeof candidate === 'string' ? candidate.trim() : ''
     if (!trimmed) throw new Error('sendPrompt needs a non-empty "text"')
-    const sessionId = deps.getSessionId()
-    if (!sessionId) throw new Error('This view belongs to no chat session to send the prompt to')
-    await deps.sendMessage(sessionId, trimmed)
+    deps.sendPrompt(trimmed)
     return { sent: true }
   })
 
-  // Read-only context — the current session id + theme, plus this view's identity.
-  // No secrets, no tool I/O; a view uses it to render "which session am I in".
+  // Read-only context — the theme, plus this view's identity and project. No secrets.
   table.set('getContext', (_payload, ctx) => ({
-    sessionId: deps.getSessionId(),
     theme: deps.getTheme?.() ?? 'dark',
     miniApp: ctx.miniAppName,
     projectId: ctx.projectId,
@@ -137,7 +120,6 @@ export function createPanelActions(deps: PanelActionDeps, miniAppName?: string):
       app: ctx.miniAppName,
       projectId: ctx.projectId,
       viewId: ctx.panelName,
-      sessionId: deps.getSessionId(),
       action,
       payload: request?.payload,
     })
@@ -150,23 +132,6 @@ export function createPanelActions(deps: PanelActionDeps, miniAppName?: string):
   table.set('setViewState', (payload, ctx) => {
     deps.writeViewState?.(viewStateScope(ctx), payload)
     return { saved: true }
-  })
-
-  // Sandboxed views use the same central live-context contract as native React
-  // contributions. The SDK validator clamps content, bounds facet count and
-  // forces `source: mini-app`; the iframe cannot spoof active-tab provenance.
-  table.set('publishMessageContext', (payload) => {
-    if (!deps.publishMessageContext) {
-      throw new Error('Live message context is not available on this mini app surface')
-    }
-    if (payload === null) {
-      deps.publishMessageContext(null)
-      return { published: false }
-    }
-    const context = normalizePublishedMessageContext(payload)
-    if (!context) throw new Error('Invalid live message context publication')
-    deps.publishMessageContext(context)
-    return { published: true, bindings: context.bindings.length }
   })
 
   return table

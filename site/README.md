@@ -30,7 +30,7 @@ bun --bun run check    # the layers, the types, the build, the docs' standard
 - **Its docs are the repository's**, in `../docs`, where the app and the contributors read them
   too. `content/docs/nav.ts` names that folder (`dir`) and turns `docs/public-nav.json` into the
   template's groups. A page in a folder is reached at its path with `--` for the slash
-  (`docs/features/delegation.md` at `/docs/features--delegation`), the addresses the site has
+  (`docs/features/workspace.md` at `/docs/features--workspace`), the addresses the site has
   always had; a picture of the docs is served at its path under `/docs/`.
 - **It runs on Bun**, as the whole repository does: `bun.lock`, no `package-lock.json`.
 - **Its workflow is the repository's**, `.github/workflows/landing.yml` (Website Deploy): a

@@ -15,28 +15,27 @@ describe('createUserService', () => {
     const profile = await service.getProfile('user_1')
     expect(profile.userId).toBe('user_1')
     expect(profile.uiSettings).toBeNull()
-    expect(profile.agentSettings).toBeNull()
+    expect(profile.editorSettings).toBeNull()
   })
 
-  test('serves a stored profile without a retired model-routing task key', async () => {
+  test('a stored profile keeps its editor settings and drops the keys the agent era wrote', async () => {
     const { db, service } = await createTestService()
     await db
       .insertInto('user_profiles')
       .values({
-        user_id: 'retired-route',
+        user_id: 'agent-era',
         ui_settings: null,
-        agent_settings: JSON.stringify({
-          modelRouting: {
-            removedRoute: { modelId: 'retired-model' },
-            inlineCompletion: { enabled: true },
-          },
+        editor_settings: JSON.stringify({
+          modelRouting: { inlineCompletion: { enabled: true } },
+          contextExclusions: ['**/.env'],
+          gitBlame: { enabled: true },
         }),
         updated_at: '2025-01-01T00:00:00.000Z',
       })
       .execute()
 
-    const profile = await service.getProfile('retired-route')
-    expect(profile.agentSettings).toEqual({ modelRouting: { inlineCompletion: { enabled: true } } })
+    const profile = await service.getProfile('agent-era')
+    expect(profile.editorSettings).toEqual({ gitBlame: { enabled: true } })
   })
 
   test('normalizes stored settings', async () => {
@@ -46,83 +45,77 @@ describe('createUserService', () => {
       .values({
         user_id: 'legacy',
         ui_settings: JSON.stringify({ fontSize: 'lg', retiredTheme: true }),
-        agent_settings: JSON.stringify({ contextExclusions: ['**/.env'], retiredFlag: true }),
+        editor_settings: JSON.stringify({ gitBlame: { enabled: false }, retiredFlag: true }),
         updated_at: '2025-01-01T00:00:00.000Z',
       })
       .execute()
 
     const profile = await service.getProfile('legacy')
     expect(profile.uiSettings).toEqual({ fontSize: 'lg' })
-    expect(profile.agentSettings).toEqual({ contextExclusions: ['**/.env'] })
+    expect(profile.editorSettings).toEqual({ gitBlame: { enabled: false } })
 
     await db
       .updateTable('user_profiles')
       .set({
         ui_settings: JSON.stringify({ fontSize: 'enormous' }),
-        agent_settings: JSON.stringify({ maxTurns: -1 }),
+        editor_settings: JSON.stringify({ gitBlame: { enabled: 'yes' } }),
       })
       .where('user_id', '=', 'legacy')
       .execute()
     expect((await service.getProfile('legacy')).uiSettings).toBeNull()
-    expect((await service.getProfile('legacy')).agentSettings).toBeNull()
-  })
-
-  test('persists safe Context Fabric exclusions in agent settings', async () => {
-    const { service } = await createTestService()
-    const saved = await service.updateProfile('user_1', {
-      agentSettings: { contextExclusions: ['generated', 'private/local'] },
-    })
-    expect(saved.agentSettings?.contextExclusions).toEqual(['generated', 'private/local'])
+    expect((await service.getProfile('legacy')).editorSettings).toBeNull()
   })
 
   test('updateProfile inserts a new row then reads it back', async () => {
     const { service } = await createTestService()
     const profile = await service.updateProfile('user_1', {
       uiSettings: { fontFamily: 'inter', fontSize: 'lg' },
-      agentSettings: { contextExclusions: ['**/.env'] },
+      editorSettings: { editorSave: { formatOnSave: false } },
     })
 
     expect(profile.uiSettings).toEqual({ fontFamily: 'inter', fontSize: 'lg' })
-    expect(profile.agentSettings).toEqual({ contextExclusions: ['**/.env'] })
+    expect(profile.editorSettings).toEqual({ editorSave: { formatOnSave: false } })
   })
 
   test('settings patches preserve the other envelope', async () => {
     const { service } = await createTestService()
     await service.updateProfile('user_1', { uiSettings: { fontSize: 'lg' } })
-    const after = await service.updateProfile('user_1', { agentSettings: { maxTurns: 25 } })
+    const after = await service.updateProfile('user_1', {
+      editorSettings: { bracketPairColorization: { enabled: false } },
+    })
     expect(after.uiSettings).toEqual({ fontSize: 'lg' })
-    expect(after.agentSettings).toEqual({ maxTurns: 25 })
+    expect(after.editorSettings).toEqual({ bracketPairColorization: { enabled: false } })
   })
 
-  test('concurrent agent-settings patches preserve unrelated fields and support deletion', async () => {
+  test('concurrent editor-settings patches preserve unrelated fields and support deletion', async () => {
     const { service } = await createTestService()
     await service.updateProfile('user_1', {
-      agentSettings: {
-        contextExclusions: ['**/.env'],
+      editorSettings: {
+        editorSave: { trimTrailingWhitespace: true },
         gitBlame: { enabled: true },
       },
     })
 
     await Promise.all([
       service.updateProfile('user_1', {
-        agentSettingsPatch: { contextExclusions: ['**/.env', '**/secrets/**'] },
+        editorSettingsPatch: { editorSave: { trimTrailingWhitespace: true, formatOnSave: false } },
       }),
       service.updateProfile('user_1', {
-        agentSettingsPatch: { research: { allowPrivate: true } },
+        editorSettingsPatch: { editorScrollbarMarkers: { enabled: false } },
       }),
     ])
-    expect((await service.getProfile('user_1')).agentSettings).toEqual({
-      contextExclusions: ['**/.env', '**/secrets/**'],
+    expect((await service.getProfile('user_1')).editorSettings).toEqual({
+      editorSave: { trimTrailingWhitespace: true, formatOnSave: false },
       gitBlame: { enabled: true },
-      research: { allowPrivate: true },
+      editorScrollbarMarkers: { enabled: false },
     })
 
     const cleared = await service.updateProfile('user_1', {
-      agentSettingsPatch: { gitBlame: null },
+      editorSettingsPatch: { gitBlame: null },
     })
-    expect(cleared.agentSettings).toEqual({
-      contextExclusions: ['**/.env', '**/secrets/**'],
-      research: { allowPrivate: true },
+    expect(cleared.editorSettings).toEqual({
+      editorSave: { trimTrailingWhitespace: true, formatOnSave: false },
+      editorScrollbarMarkers: { enabled: false },
     })
   })
 
@@ -158,74 +151,6 @@ describe('createUserService', () => {
       fontFamily: 'inter',
       fontSize: 'lg',
       codeFont: 'fragment-mono',
-    })
-  })
-
-  test('round-trips one canonical optional model route', async () => {
-    const { service } = await createTestService()
-    const saved = await service.updateProfile('user_1', {
-      agentSettings: {
-        modelRouting: {
-          inlineCompletion: {
-            enabled: true,
-            providerConnectionId: 'conn_1',
-            modelId: 'flash-1',
-          },
-        },
-      },
-    })
-    expect(saved.agentSettings).toEqual({
-      modelRouting: {
-        inlineCompletion: {
-          enabled: true,
-          providerConnectionId: 'conn_1',
-          modelId: 'flash-1',
-        },
-      },
-    })
-
-    // Read it back on a fresh get — proves it persisted, not just echoed.
-    const reloaded = await service.getProfile('user_1')
-    expect(reloaded.agentSettings?.modelRouting?.inlineCompletion?.enabled).toBe(true)
-    expect(reloaded.agentSettings?.modelRouting?.inlineCompletion).toEqual({
-      enabled: true,
-      providerConnectionId: 'conn_1',
-      modelId: 'flash-1',
-    })
-  })
-
-  test('persists reasoning memory by workload, provider, and model in the database', async () => {
-    const { service } = await createTestService()
-    await service.updateProfile('user_1', {
-      agentSettings: {
-        modelRouting: {
-          session: {
-            reasoningPreferences: [
-              { providerId: 'openai', modelId: 'openai/gpt-5.6', effort: 'low' },
-              { providerId: 'openrouter', modelId: 'openrouter/gpt-5.6', effort: 'max' },
-            ],
-          },
-          titleGeneration: {
-            enabled: false,
-            reasoningPreferences: [
-              { providerId: 'openai', modelId: 'openai/gpt-5.6', effort: 'off' },
-            ],
-          },
-        },
-      },
-    })
-
-    expect((await service.getProfile('user_1')).agentSettings?.modelRouting).toEqual({
-      session: {
-        reasoningPreferences: [
-          { providerId: 'openai', modelId: 'openai/gpt-5.6', effort: 'low' },
-          { providerId: 'openrouter', modelId: 'openrouter/gpt-5.6', effort: 'max' },
-        ],
-      },
-      titleGeneration: {
-        enabled: false,
-        reasoningPreferences: [{ providerId: 'openai', modelId: 'openai/gpt-5.6', effort: 'off' }],
-      },
     })
   })
 

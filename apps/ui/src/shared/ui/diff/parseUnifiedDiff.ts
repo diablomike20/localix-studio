@@ -64,22 +64,6 @@ export function parseUnifiedDiff(diffText: string): DiffHunk[] {
   }
 }
 
-/**
- * New-file line where a diff's changes begin — so an "Open file" action can land
- * on the change instead of the top of the file. First added line, else the first
- * line carrying a new-file number. Returns `undefined` for an all-deletion or
- * empty diff (nothing to land on in the new file).
- */
-export function firstChangedLine(diffText: string): number | undefined {
-  for (const hunk of parseUnifiedDiff(diffText)) {
-    const added = hunk.lines.find((l) => l.type === 'add' && l.newNo)
-    if (added) return added.newNo
-    const anyNew = hunk.lines.find((l) => l.newNo)
-    if (anyNew) return anyNew.newNo
-  }
-  return undefined
-}
-
 // Kept as a re-export for the established `@/shared/ui/diff` public API. The
 // implementation lives with the editor language registry so path detection and
 // the selectable editor language modes stay aligned.

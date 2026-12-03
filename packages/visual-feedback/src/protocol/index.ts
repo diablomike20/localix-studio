@@ -82,7 +82,7 @@ export interface VfSnapshotStats {
 
 /**
  * One INTERACTIVE node of a snapshot, structured: what a caller choosing among the page's
- * controls (a decision model, a test) reads instead of parsing the tree's lines.
+ * controls (an agent, a test) reads instead of parsing the tree's lines.
  */
 export interface VfElement {
   /** The node's `eN` ref, as in the tree. */

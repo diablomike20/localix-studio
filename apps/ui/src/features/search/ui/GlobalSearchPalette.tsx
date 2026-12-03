@@ -1,5 +1,4 @@
 import { SearchProjectScope } from './SearchProjectScope'
-import { semanticApi } from '@/shared/api/semanticApi'
 import { useEffect, useMemo } from 'react'
 import { CornerDownLeft } from 'lucide-react'
 import {
@@ -14,7 +13,6 @@ import {
 } from '@localixai/kit/command'
 import { CommandHints } from '@/shared/ui/command-hints'
 import { inspector } from '@/shared/lib/inspectorBus'
-import { useChatStore } from '@/entities/chat/model/store'
 import { useSearchProject } from '../model/useSearchProject'
 import { useGlobalSearch } from '../model/useGlobalSearch'
 import { useUiNavigation } from '@/shared/hooks/useUiNavigation'
@@ -32,7 +30,7 @@ import { ProblemLine } from '@/shared/ui/problem-report'
 interface GlobalSearchPaletteProps {
   /** The chat the palette searches and opens hits in — the page passes the open chat. `null`
    *  when none is open: file hits then have no workspace, and "Open in Search" opens nothing. */
-  sessionId: string | null
+  projectId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
   /** The palette command registry (structurally a `PaletteCommand[]`) → the Commands scope. */
@@ -48,20 +46,16 @@ interface GlobalSearchPaletteProps {
  * shell + the shared activation seam, so a hit behaves the same here as in the tab.
  */
 export function GlobalSearchPalette({
-  sessionId,
+  projectId: scope,
   open,
   onOpenChange,
   commands,
 }: GlobalSearchPaletteProps) {
-  const { projectId, projects } = useSearchProject(sessionId)
-  const search = useGlobalSearch({ groupLimit: 5, sessionId, projectId })
+  const { projectId, projects } = useSearchProject(scope)
+  const search = useGlobalSearch({ groupLimit: 5, projectId })
   const { setQuery, clearScope } = search
 
-  const activate = useUiNavigation({
-    sessionId,
-    sessionProjectId: (id) =>
-      useChatStore.getState().allSessions.find((session) => session.id === id)?.projectId ?? null,
-  })
+  const activate = useUiNavigation({ projectId })
 
   const trimmed = search.query.trim()
   // Same composition as the tab: the request failing, then whichever domains could not answer.
@@ -83,8 +77,6 @@ export function GlobalSearchPalette({
     if (open) {
       setQuery('')
       clearScope()
-      // Start the embedding engine while the person types, so the first query does not wait.
-      void semanticApi.prewarm().catch(() => {})
     }
   }, [open, setQuery, clearScope])
 
@@ -96,7 +88,7 @@ export function GlobalSearchPalette({
   }
   const openInSearch = () => {
     onOpenChange(false)
-    if (sessionId) inspector.openGlobalSearch(sessionId, search.query)
+    if (projectId) inspector.openGlobalSearch(projectId, search.query)
   }
 
   return (
@@ -166,7 +158,7 @@ export function GlobalSearchPalette({
             </CommandGroup>
           ))}
 
-          {trimmed.length > 0 && sessionId && (
+          {trimmed.length > 0 && projectId && (
             <>
               <CommandSeparator />
               <CommandItem value="__open_in_search__" onSelect={openInSearch} className="gap-2">

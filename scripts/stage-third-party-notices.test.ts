@@ -78,7 +78,6 @@ function fixture(): string {
     join(root, 'vendor/monaco-editor-runtime/THIRD_PARTY_NOTICES.localix.txt'),
     'monaco bundled-dependency notices\n',
   )
-  write(join(root, 'packages/engine-scripts/licenses/quickjs-ng-LICENSE.txt'), 'quickjs license\n')
   return root
 }
 
@@ -121,7 +120,6 @@ describe('third-party runtime notices', () => {
       'monaco-editor-ThirdPartyNotices.txt',
       'monaco-editor-bundled-dependencies-NOTICES.txt',
       'npm-runtime-THIRD_PARTY_NOTICES.txt',
-      'quickjs-ng-LICENSE.txt',
     ])
     expect(readdirSync(site)).toEqual(['npm-runtime-THIRD_PARTY_NOTICES.txt'])
     expect(readFileSync(join(site, 'npm-runtime-THIRD_PARTY_NOTICES.txt'), 'utf8')).toContain(

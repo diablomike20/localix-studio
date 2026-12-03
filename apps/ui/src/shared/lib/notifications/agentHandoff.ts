@@ -1,7 +1,5 @@
-import { createMessageBindingDraft } from '@localixai/mini-app-sdk/ui'
-
-import { composerBus } from '@/shared/lib/composerBus'
-import { pageOpenChatOrNotify } from '@/shared/lib/pageOpenChat'
+import { composerBus, textPart } from '@/shared/lib/composerBus'
+import { toast } from '@/shared/lib/notify'
 import type { NotificationEntry } from './types'
 
 /**
@@ -30,21 +28,9 @@ export function problemHandoffText(entry: NotificationEntry): string {
     .join('\n')
 }
 
-/**
- * Attach one Event Center problem to the composer as context — of the chat the problem came from
- * (its origin), else of the chat that is open. Handing it to whichever composer had focus put a
- * problem raised by chat A into chat B's draft. With neither, it says so and attaches nothing.
- */
+/** Put one Event Center problem in the chat's composer as context; says so when no chat is open. */
 export function sendProblemToAgent(entry: NotificationEntry): void {
-  const sessionId =
-    entry.origin.kind === 'application' ? pageOpenChatOrNotify() : entry.origin.sessionId
-  if (!sessionId) return
-  composerBus.insert({
-    sessionId,
-    bindings: [
-      createMessageBindingDraft('snippet', entry.title, entry.title, {
-        content: problemHandoffText(entry),
-      }),
-    ],
+  void composerBus.insert({ parts: [textPart(problemHandoffText(entry))] }).then((taken) => {
+    if (!taken) toast.info('Open a conversation to send the problem to')
   })
 }

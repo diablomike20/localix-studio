@@ -14,7 +14,7 @@ afterAll(async () => {
 test('mini app actions receive the picture and owning chat, and are also offered in the viewer', async () => {
   const { act } = await import('react')
   const { createRoot } = await import('react-dom/client')
-  const { WorkItemSessionProvider } = await import('@localixai/mini-app-sdk/ui/work-item-session')
+  const { WorkItemProjectProvider } = await import('@localixai/mini-app-sdk/ui/work-item-project')
   const { bindMiniAppUiTestDoubles } = await import('@localixai/mini-app-sdk/ui/testing')
   const { registerAction, removeActionsOf } = await import('@/shared/contrib/actions')
   const { setEnabledMiniAppNames } = await import('@/shared/contrib/miniAppActivation')
@@ -45,9 +45,9 @@ test('mini app actions receive the picture and owning chat, and are also offered
   try {
     await act(async () =>
       root.render(
-        <WorkItemSessionProvider sessionId="origin-chat">
+        <WorkItemProjectProvider projectId="origin-chat">
           <MermaidDiagram source={source} renderer={{ peek: () => svg, render: async () => svg }} />
-        </WorkItemSessionProvider>,
+        </WorkItemProjectProvider>,
       ),
     )
     const save = host.querySelector<HTMLButtonElement>('button[aria-label="Save picture"]')!
@@ -57,7 +57,7 @@ test('mini app actions receive the picture and owning chat, and are also offered
     })
     expect(received).toEqual([
       {
-        sessionId: 'origin-chat',
+        projectId: 'origin-chat',
         surface: 'content',
         target: {
           kind: 'visualization',

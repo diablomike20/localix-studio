@@ -36,8 +36,8 @@ export interface NotificationInboxTable {
   title: string
   body: Nullable<string>
   origin_json: string
-  /** Denormalized from the origin so a session's rows are one index lookup. */
-  session_id: Nullable<string>
+  /** Denormalized from the origin so a project's rows are one index lookup. */
+  project_id: Nullable<string>
   actions_json: Nullable<string>
   trace_json: Nullable<string>
   is_condition: number

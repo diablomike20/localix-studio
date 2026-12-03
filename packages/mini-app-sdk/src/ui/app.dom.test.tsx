@@ -2,11 +2,10 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { useEffect } from 'react'
 import { z } from 'zod'
 import { registerDom } from '@localixai/kit/testing/dom'
-import { useAgentContext, useCollection, type CollectionView } from './app'
-import type { PublishedMessageContext } from './message-bindings'
+import { useCollection, type CollectionView } from './app'
 import { bindMiniAppUiRuntime, type MiniAppUiRuntime } from './runtime'
 import { bindMiniAppUiTransport } from './transport'
-import { WorkItemSessionProvider } from './work-item-session'
+import { WorkItemProjectProvider } from './work-item-project'
 
 let teardown: () => Promise<void>
 beforeAll(() => {
@@ -38,16 +37,14 @@ function fakeCollectionBackend() {
   return { requests, unbind }
 }
 
-async function mount(render: () => React.ReactNode, sessionId: string | null = null) {
+async function mount(render: () => React.ReactNode, projectId: string | null = null) {
   const { act } = await import('react')
   const { createRoot } = await import('react-dom/client')
-  const unbindRuntime = bindMiniAppUiRuntime({
-    sessions: { list: () => [], subscribe: () => () => {} },
-  } as unknown as MiniAppUiRuntime)
+  const unbindRuntime = bindMiniAppUiRuntime({} as unknown as MiniAppUiRuntime)
   const root = createRoot(document.createElement('div'))
   await act(async () =>
     root.render(
-      <WorkItemSessionProvider sessionId={sessionId}>{render()}</WorkItemSessionProvider>,
+      <WorkItemProjectProvider projectId={projectId}>{render()}</WorkItemProjectProvider>,
     ),
   )
   return {
@@ -92,54 +89,26 @@ test('a screen reads its collection, and adds, changes and removes items through
   }
 })
 
-test("a chat's collection is read and changed for the chat the screen belongs to", async () => {
+test("a project's collection is read and changed for the project the screen belongs to", async () => {
   const backend = fakeCollectionBackend()
   let meals!: CollectionView<Meal, Omit<Meal, 'id'>>
   function Screen() {
-    const view = useCollection({ app: 'meals', name: 'meals', item: meal, scope: 'chat' })
+    const view = useCollection({ app: 'meals', name: 'meals', item: meal, scope: 'project' })
     useEffect(() => {
       meals = view
     })
     return null
   }
-  const screen = await mount(() => <Screen />, 'chat 1')
+  const screen = await mount(() => <Screen />, 'project 1')
   try {
     await screen.act(async () => void (await meals.add({ title: 'Apple', kcal: 95 })))
 
     expect(backend.requests.map(({ method, path }) => `${method} ${path}`)).toEqual([
-      'GET /rpc/meals/meals?sessionId=chat%201',
-      'POST /rpc/meals/meals?sessionId=chat%201',
+      'GET /rpc/meals/meals?projectId=project%201',
+      'POST /rpc/meals/meals?projectId=project%201',
     ])
   } finally {
     await screen.unmount()
     backend.unbind()
-  }
-})
-
-test('the agent is given what the screen shows while it is open, and nothing once it is not', async () => {
-  const published: (PublishedMessageContext | null)[] = []
-  const publish = (context: PublishedMessageContext | null) => published.push(context)
-  function Screen({ active, total }: { active: boolean; total: number }) {
-    useAgentContext(publish, active, { label: 'Meals today', content: `Total: ${total} kcal` })
-    return null
-  }
-  const { act } = await import('react')
-  const { createRoot } = await import('react-dom/client')
-  const root = createRoot(document.createElement('div'))
-  try {
-    await act(async () => root.render(<Screen active total={320} />))
-    await act(async () => root.render(<Screen active total={415} />))
-    await act(async () => root.render(<Screen active={false} total={415} />))
-
-    const contents = published.map((context) =>
-      context ? context.bindings[0]?.target.attributes?.content : null,
-    )
-    expect(contents.filter((content) => content !== null)).toEqual([
-      'Total: 320 kcal',
-      'Total: 415 kcal',
-    ])
-    expect(published.at(-1)).toBeNull()
-  } finally {
-    await act(async () => root.unmount())
   }
 })

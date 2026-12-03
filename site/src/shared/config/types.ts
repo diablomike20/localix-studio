@@ -66,8 +66,8 @@ export type Build = { os: 'macos' | 'linux' | 'windows'; label: string; href: st
 /** The docs' one table of contents: content/docs/nav.ts. A page is its file's name under the
  *  docs' folder without `.md`, reached at /docs/<name>; its title is its first heading and its
  *  description its first paragraph. A page in a folder there is named with it
- *  (`features/delegation`) and reached at the names joined by two hyphens
- *  (`/docs/features--delegation`). */
+ *  (`features/workspace`) and reached at the names joined by two hyphens
+ *  (`/docs/features--workspace`). */
 export type DocsConfig = {
   /** Where the markdown is, from the site's root, when it is not `content/docs`: for a site that
    *  is a folder of its product's repository, the repository's own docs (`../docs`). */

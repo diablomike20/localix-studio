@@ -1,27 +1,19 @@
 //! The native menus — app menu, tray menu, and the id grammar that binds them.
 //!
 //! Both menus are built here on purpose. They share one piece of knowledge: the
-//! menu-item ID GRAMMAR (`recent:<sessionId>`, `project:<projectId>`), which the
+//! menu-item ID GRAMMAR (`project:<projectId>`), which the
 //! menu-event dispatchers parse back out to a deep link. Splitting the app menu
 //! from the tray menu would split that grammar across two files and invite the two
 //! halves to drift. What they do NOT share — the tray's icon and click behavior —
 //! lives in `tray.rs`.
 //!
-//! Recents and projects arrive on independent commands (`set_recent_sessions` /
-//! `set_projects`), so the last snapshot of both is held in `MenuState` and the
-//! whole menu is rebuilt from the merged picture whenever either changes: a menu
-//! rebuild needs the complete picture, and AppKit requires it on the main thread.
+//! Projects arrive on the `set_projects` command, so the last snapshot is held in `MenuState` and
+//! the whole menu is rebuilt from it whenever it changes: a menu rebuild needs the complete
+//! picture, and AppKit requires it on the main thread.
 
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
-
-/// One entry the UI feeds into File ▸ Open Recent (a recent session).
-#[derive(Clone, serde::Deserialize)]
-pub struct RecentItem {
-    id: String,
-    title: String,
-}
 
 /// One entry the UI feeds into the Project menu (an opened project/folder). The
 /// UI pushes these via `set_projects`; clicking one switches to it by id.
@@ -31,13 +23,10 @@ pub struct ProjectItem {
     name: String,
 }
 
-/// The UI-supplied data the native application menu is built from. Recents and
-/// projects arrive on independent commands (`set_recent_sessions`/`set_projects`),
-/// so we hold both here and rebuild the whole menu from the merged snapshot each
-/// time either changes — a menu rebuild needs the complete picture.
+/// The UI-supplied data the native application menu is built from. Projects arrive on the
+/// `set_projects` command; the whole menu is rebuilt from this snapshot each time it changes.
 #[derive(Clone, Default)]
 pub(crate) struct MenuData {
-    recents: Vec<RecentItem>,
     projects: Vec<ProjectItem>,
     active_project: Option<String>,
 }
@@ -51,10 +40,8 @@ pub(crate) struct MenuState {
     by_window: Mutex<std::collections::HashMap<String, MenuData>>,
 }
 
-/// Longest title in the app menu (Open Recent, Project items) before it is cut with an ellipsis.
+/// Longest title in the app menu (Project items) before it is cut with an ellipsis.
 const MENU_TITLE_MAX: usize = 48;
-/// Longest recent-session title in the tray menu, a little narrower than the app menu.
-const TRAY_TITLE_MAX: usize = 44;
 
 /// Trim a session title to a sane menu width (menus shouldn't be a mile wide).
 fn ellipsize(s: &str, max: usize) -> String {
@@ -64,40 +51,6 @@ fn ellipsize(s: &str, max: usize) -> String {
     }
     let head: String = t.chars().take(max.saturating_sub(1)).collect();
     format!("{head}…")
-}
-
-/// Build the File ▸ Open Recent submenu from the UI-supplied recents. Each item's
-/// id is `recent:<sessionId>` so on_menu_event can dispatch localix://session/<id>
-/// (the same tested deep-link path used everywhere else). Empty → a disabled
-/// placeholder so the submenu is never blank.
-fn build_open_recent<R: tauri::Runtime>(
-    handle: &tauri::AppHandle<R>,
-    recents: &[RecentItem],
-) -> tauri::Result<tauri::menu::Submenu<R>> {
-    use tauri::menu::{MenuItem, Submenu};
-    let sub = Submenu::new(handle, "Open Recent", true)?;
-    if recents.is_empty() {
-        let placeholder = MenuItem::with_id(
-            handle,
-            "recent_none",
-            "No Recent Sessions",
-            false,
-            None::<&str>,
-        )?;
-        sub.append(&placeholder)?;
-    } else {
-        for it in recents {
-            let item = MenuItem::with_id(
-                handle,
-                format!("recent:{}", it.id),
-                ellipsize(&it.title, MENU_TITLE_MAX),
-                true,
-                None::<&str>,
-            )?;
-            sub.append(&item)?;
-        }
-    }
-    Ok(sub)
 }
 
 /// Build the Project submenu: "Open Folder…" (native picker → find-or-create a
@@ -209,7 +162,6 @@ pub(crate) fn build_app_menu<R: tauri::Runtime>(
     data: &MenuData,
 ) -> tauri::Result<tauri::menu::Menu<R>> {
     use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
-    let recents = &data.recents;
 
     let cfg = handle.config();
     let about = AboutMetadata {
@@ -241,8 +193,8 @@ pub(crate) fn build_app_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+Comma"),
     )?;
-    // File ▸ New Chat (Cmd+N native convention) — reuses the localix://new deep
-    // link. The app's own in-webview binding (Cmd+Alt+N) still works alongside it.
+    // File ▸ New Chat (Cmd+N native convention) — forwarded to the webview's menu
+    // bridge, which opens a chat tab in the current project as the button does.
     let new_chat_item =
         MenuItem::with_id(handle, "new_chat", "New Chat", true, Some("CmdOrCtrl+N"))?;
     // File ▸ New File — start an inline new-file entry at the project root (routed
@@ -262,8 +214,6 @@ pub(crate) fn build_app_menu<R: tauri::Runtime>(
     // bridge instead. Native window close remains available as Cmd+Shift+W.
     let close_tab_item =
         MenuItem::with_id(handle, "close_tab", "Close Tab", true, Some("CmdOrCtrl+W"))?;
-    // File ▸ Open Recent — populated from the UI via the set_recent_sessions command.
-    let open_recent = build_open_recent(handle, recents)?;
 
     // macOS app menu (bold, first) — About / Settings / Services / Hide / Quit.
     #[cfg(target_os = "macos")]
@@ -295,7 +245,6 @@ pub(crate) fn build_app_menu<R: tauri::Runtime>(
             &new_chat_item,
             &new_file_item,
             &open_file_item,
-            &open_recent,
             &PredefinedMenuItem::separator(handle)?,
             &save_item,
             &close_tab_item,
@@ -373,7 +322,6 @@ fn build_view_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+B"),
     )?;
-    let view_stats = MenuItem::with_id(handle, "view_stats", "Usage & Spend", true, None::<&str>)?;
     // View ▸ zoom items dispatch to the app-level on_menu_event handler, which
     // drives the webview zoom factor.
     let zoom_in = MenuItem::with_id(handle, "zoom_in", "Zoom In", true, Some("CmdOrCtrl+Equal"))?;
@@ -409,8 +357,6 @@ fn build_view_menu<R: tauri::Runtime>(
             &cmd_palette,
             &PredefinedMenuItem::separator(handle)?,
             &toggle_sidebar,
-            &PredefinedMenuItem::separator(handle)?,
-            &view_stats,
             &PredefinedMenuItem::separator(handle)?,
             &zoom_in,
             &zoom_out,
@@ -485,12 +431,9 @@ fn build_window_menu<R: tauri::Runtime>(
 }
 
 /// The tray (macOS menu-bar extra) menu, ordered by the Human Interface Guidelines: the quick
-/// actions first, then recent conversations, then the app and Quit. Shortcuts are shown so the
-/// menu also teaches them. Recent items carry id `recent:<sessionId>`, dispatched like
-/// File ▸ Open Recent; `set_recent_sessions` rebuilds the menu when the recent list changes.
+/// action first, then the app and Quit. Shortcuts are shown so the menu also teaches them.
 pub(crate) fn build_tray_menu<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
-    recents: &[RecentItem],
 ) -> tauri::Result<tauri::menu::Menu<R>> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
     let menu = Menu::new(app)?;
@@ -502,26 +445,6 @@ pub(crate) fn build_tray_menu<R: tauri::Runtime>(
         Some("CmdOrCtrl+N"),
     )?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
-    if !recents.is_empty() {
-        // A disabled caption stands in for a section header, which the tray menu cannot draw.
-        menu.append(&MenuItem::with_id(
-            app,
-            "tray_recent_header",
-            "Recent",
-            false,
-            None::<&str>,
-        )?)?;
-        for it in recents {
-            menu.append(&MenuItem::with_id(
-                app,
-                format!("recent:{}", it.id),
-                ellipsize(&it.title, TRAY_TITLE_MAX),
-                true,
-                None::<&str>,
-            )?)?;
-        }
-        menu.append(&PredefinedMenuItem::separator(app)?)?;
-    }
     menu.append(&MenuItem::with_id(
         app,
         "tray_show",
@@ -545,29 +468,6 @@ pub(crate) fn build_tray_menu<R: tauri::Runtime>(
         QUIT_ACCELERATOR,
     )?)?;
     Ok(menu)
-}
-
-/// File ▸ Open Recent — the UI pushes its most-recent sessions here whenever the
-/// list changes. We rebuild the app menu (cheap, and it happens rarely) on the
-/// main thread — required for AppKit menu mutation — and swap it in. Clicking an
-/// entry dispatches localix://session/<id> via on_menu_event.
-#[tauri::command]
-pub(crate) fn set_recent_sessions(app: AppHandle, caller: tauri::Webview, items: Vec<RecentItem>) {
-    if crate::workspace_windows::require_workspace(&caller).is_err() {
-        return;
-    }
-    app.state::<MenuState>()
-        .by_window
-        .lock()
-        .unwrap()
-        .entry(caller.label().into())
-        .or_default()
-        .recents = items;
-    if crate::workspace_windows::active_view(&app)
-        .is_some_and(|view| view.label() == caller.label())
-    {
-        activate_workspace(&app, caller.label());
-    }
 }
 
 /// Project menu — the UI pushes its opened projects (most-recent first) plus the
@@ -620,9 +520,9 @@ pub(crate) fn remove_workspace(app: &AppHandle, label: &str) {
         .remove(label);
 }
 
-/// Rebuild the native app menu (and the tray's recents) from the current
-/// {@link MenuData}. AppKit menu mutation must happen on the main thread, so this
-/// hops there; it's cheap and happens rarely (only when recents/projects change).
+/// Rebuild the native app menu from the current {@link MenuData}. AppKit menu mutation must
+/// happen on the main thread, so this hops there; it's cheap and happens rarely (only when the
+/// projects change).
 pub(crate) fn rebuild_menus(app: &AppHandle) {
     let app2 = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -630,12 +530,6 @@ pub(crate) fn rebuild_menus(app: &AppHandle) {
         let data = state.active.lock().unwrap();
         if let Ok(menu) = build_app_menu(&app2, &data) {
             let _ = app2.set_menu(menu);
-        }
-        // Mirror the recents into the tray (menu-bar) menu too.
-        if let Some(tray) = app2.tray_by_id("main-tray") {
-            if let Ok(menu) = build_tray_menu(&app2, &data.recents) {
-                let _ = tray.set_menu(Some(menu));
-            }
         }
     });
 }

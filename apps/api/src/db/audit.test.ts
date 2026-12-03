@@ -14,7 +14,7 @@ test('audit validates a file without modifying its bytes, permissions, or data',
     const db = createDatabase({ filename: file })
     try {
       await migrateToLatest(db)
-      await sql`INSERT INTO user_profiles (user_id,agent_settings) VALUES ('u','Private content')`.execute(
+      await sql`INSERT INTO user_profiles (user_id,editor_settings) VALUES ('u','Private content')`.execute(
         db,
       )
     } finally {
@@ -43,21 +43,21 @@ test('audit validates a file without modifying its bytes, permissions, or data',
   }
 })
 
-test('audit detects the missing receipt table even when the migration ledger says applied', async () => {
+test('audit detects a missing table even when the migration ledger says applied', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'localix-audit-drift-'))
   try {
     const file = join(dir, 'fixture.sqlite')
     const db = createDatabase({ filename: file })
     try {
       await migrateToLatest(db)
-      await sql`DROP TABLE agent_delivery_receipts`.execute(db)
+      await sql`DROP TABLE notification_op_receipts`.execute(db)
     } finally {
       await db.destroy()
     }
     const result = await auditDatabase(file)
     expect(result.ok).toBe(false)
     expect(result.integrity).toEqual(['ok'])
-    expect(result.schemaErrors.join('\n')).toContain('missing table agent_delivery_receipts')
+    expect(result.schemaErrors.join('\n')).toContain('missing table notification_op_receipts')
     const missing = join(dir, 'absent', 'never-created.sqlite')
     await expect(auditDatabase(missing)).rejects.toThrow()
     expect(await Bun.file(missing).exists()).toBe(false)

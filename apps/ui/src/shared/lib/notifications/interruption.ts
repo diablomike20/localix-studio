@@ -7,11 +7,9 @@ import {
 import { isDesktop } from '@localixai/kit/environment'
 import { notifyDesktop } from '@/shared/lib/desktopNotify'
 import { eventSignalKey } from './signal'
-import { isOriginOnScreen } from './context'
 import { onLiveRaise } from './journal'
 import { takeDeliveryHint } from './overlay'
 import { notificationPreferences } from './prefs'
-import { useNotificationsStore } from './store'
 import type { NotificationEntry } from './types'
 
 /**
@@ -50,11 +48,8 @@ function envelopeOf(entry: NotificationEntry): NotificationEnvelope {
       severity: entry.severity,
       title: entry.title,
       body: entry.message,
-      source: { kind: 'application' },
       persistence: 'durable',
-      actions: [],
       dedupeKey: entry.id,
-      dedupeWindowMs: 0,
       ttlMs: waitsOnPerson(entry)
         ? TTL_MS.waiting
         : entry.condition
@@ -63,8 +58,6 @@ function envelopeOf(entry: NotificationEntry): NotificationEnvelope {
     },
   }
 }
-
-const isOnScreen = (entry: NotificationEntry) => isOriginOnScreen(entry.origin)
 
 export interface InterruptionDeps {
   notify?: typeof notifyDesktop
@@ -76,9 +69,6 @@ function interruptFor(entry: NotificationEntry, deps: InterruptionDeps = {}): vo
   const hint = takeDeliveryHint(entry.id)
   const focused =
     deps.focused?.() ?? (typeof document === 'undefined' ? 'unknown' : document.hasFocus())
-  const sourceVisible = focused === true && isOnScreen(entry)
-  // The chat it came from is on screen and already shows it: kept, but not an unread badge.
-  if (sourceVisible) useNotificationsStore.getState().markRead(entry.id)
   const native = hint ? hint.native : true
   if (!native || !(deps.desktop ?? isDesktop)) return
   const preferences = notificationPreferences()

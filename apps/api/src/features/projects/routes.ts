@@ -5,14 +5,10 @@ import { defaultErrorHandler } from '../../lib/http'
 import type { AppContext } from '../../app'
 import {
   type CreateProjectRequest,
-  type ExpandRefsRequest,
-  type ExpandRefsResponse,
   type Project,
   type ResolveProjectByPathResponse,
   type UpdateProjectRequest,
   createProjectRequestSchema,
-  expandRefsRequestSchema,
-  expandRefsResponseSchema,
   listProjectsResponseSchema,
   projectParamsSchema,
   projectSchema,
@@ -36,7 +32,6 @@ export interface ProjectsRoutesService {
   deleteProject(userId: string, id: string): Promise<void>
   pickDirectory(): Promise<{ path: string | null }>
   pickFiles(): Promise<{ paths: string[] }>
-  expandRefs(userId: string, input: ExpandRefsRequest): Promise<ExpandRefsResponse>
   openProjectDirectory(userId: string, id: string): Promise<{ opened: true }>
 }
 
@@ -62,10 +57,6 @@ export function createProjectsRoutes(service: ProjectsRoutesService) {
       const { path } = c.req.valid('json')
       const response = await service.inspectPath(c.get('userId'), path)
       return c.json(inspectPathResponseSchema.parse(response), 200)
-    })
-    .post('/expand-refs', zValidator('json', expandRefsRequestSchema), async (c) => {
-      const response = await service.expandRefs(c.get('userId'), c.req.valid('json'))
-      return c.json(expandRefsResponseSchema.parse(response), 200)
     })
     .post('/pick-dir', async (c) => {
       const response = await service.pickDirectory()

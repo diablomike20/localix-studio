@@ -20,7 +20,7 @@ import { runtimeImports } from './runtime-imports'
  * is never in the UI: it is one VALUE edge into server code, and every module that
  * server module imports comes along. The last one was a single line —
  * `export { TIP_SIGNALS } from './features/capabilities/contracts'` in the api's
- * type-only client barrel — which pulled the chat contracts and the mini-app-sdk BACKEND
+ * type-only client barrel — which pulled a feature's contracts and the mini-app-sdk BACKEND
  * (`node:dns`, `node:net`, `node:fs/promises`) into the browser graph.
  *
  * So the rule is not "don't import node builtins in the UI" — nobody does that. It is
@@ -48,9 +48,9 @@ describe('the web graph reaches no node builtin', () => {
   })
 
   // Positive control: the walker only earns the test above if it would fire. The api's
-  // chat contracts legitimately use `node:path` — server code, never the browser's.
+  // path watcher legitimately uses `node:path` — server code, never the browser's.
   test('the walker finds a builtin that IS reachable', () => {
-    const hits = reachesNodeBuiltins('apps/api/src/features/chat/contracts.ts')
+    const hits = reachesNodeBuiltins('apps/api/src/features/fs-watch/path-watch.ts')
     expect(hits.map((hit) => hit.builtin)).toContain('node:path')
   })
 

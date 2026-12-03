@@ -11,10 +11,7 @@ const RAW_TEXTAREA = /<textarea\b/g
  * if another raw textarea is added beside the intentional owner.
  *
  */
-const SPECIALIZED_OWNERS = new Map<string, number>([
-  ['apps/ui/src/entities/chat/ui/prompt-input/TextArea.tsx', 1],
-  ['packages/kit/src/controls/textarea.tsx', 1],
-])
+const SPECIALIZED_OWNERS = new Map<string, number>([['packages/kit/src/controls/textarea.tsx', 1]])
 
 describe('textarea ownership boundary', () => {
   test('routes ordinary multiline fields through Textarea and keeps specialized editors explicit', async () => {

@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { inspector } from '@/shared/lib/inspectorBus'
 import { DiffCode } from './DiffCode'
 import { HunkHeaderLabel } from './HunkHeaderLabel'
@@ -47,13 +47,13 @@ export function rowRun(doc: DiffDocument, row: DiffRow): number {
 function LineNo({ no, width, link }: { no?: number; width: string; link?: string }) {
   // The file opens in the chat this diff belongs to (its tab's or transcript's session). A diff
   // shown outside any chat has no workspace to open it in, so its numbers stay plain.
-  const sessionId = useWorkItemSessionId()
-  if (link && no && sessionId) {
+  const projectId = useWorkItemProjectId()
+  if (link && no && projectId) {
     // One native button per row — a Tooltip tree per line number is what a large diff cannot afford.
     return (
       <button
         type="button"
-        onClick={() => inspector.openFile({ sessionId, path: link, line: no })}
+        onClick={() => inspector.openFile({ projectId, path: link, line: no })}
         aria-label={`Open file at line ${no}`}
         style={{ width }}
         className={`${DIFF_LINE_NO_CLASS} cursor-pointer outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-ring`}

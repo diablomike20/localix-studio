@@ -17,9 +17,6 @@ export interface PreviewEntry {
   background?: boolean
   userOpened?: boolean
   viewport?: { width: number; height: number } | null
-  /** The fixed size came from an agent's width check, not from the person: it is returned to
-   *  responsive when the run ends, so the pane is never left pinned after a run. */
-  agentViewport?: boolean
   /** Stable opaque tab identity, independent of URL and origin. */
   previewId: string
   url: string
@@ -38,29 +35,29 @@ export interface PreviewEntry {
   nativePage?: boolean
 }
 /** The CURRENT page per chat session (the tab its Browser shows). */
-export type PreviewBySession = Record<string, PreviewEntry>
+export type PreviewByProject = Record<string, PreviewEntry>
 /** Open tabs per session (lists, deduped by previewId). */
-export type PreviewsBySession = Record<string, PreviewEntry[]>
+export type PreviewsByProject = Record<string, PreviewEntry[]>
 
 export interface PreviewMaps {
-  previewBySession: PreviewBySession
-  previewTabsBySession: PreviewsBySession
+  previewByProject: PreviewByProject
+  previewTabsByProject: PreviewsByProject
 }
 
 /** Permanently forget all preview state owned by a deleted chat session. Unlike
  * an agent close, session deletion must also remove the persisted map keys. */
-export function discardSessionPreviews(m: PreviewMaps, sessionId: string): PreviewMaps | null {
+export function discardSessionPreviews(m: PreviewMaps, projectId: string): PreviewMaps | null {
   if (
-    !Object.hasOwn(m.previewBySession, sessionId) &&
-    !Object.hasOwn(m.previewTabsBySession, sessionId)
+    !Object.hasOwn(m.previewByProject, projectId) &&
+    !Object.hasOwn(m.previewTabsByProject, projectId)
   ) {
     return null
   }
-  const previewBySession = { ...m.previewBySession }
-  const previewTabsBySession = { ...m.previewTabsBySession }
-  delete previewBySession[sessionId]
-  delete previewTabsBySession[sessionId]
-  return { previewBySession, previewTabsBySession }
+  const previewByProject = { ...m.previewByProject }
+  const previewTabsByProject = { ...m.previewTabsByProject }
+  delete previewByProject[projectId]
+  delete previewTabsByProject[projectId]
+  return { previewByProject, previewTabsByProject }
 }
 
 /** A refresh of the same tab keeps what only the earlier open said: who opened it, its size. */
@@ -73,7 +70,6 @@ function retainTabFacts(previous: PreviewEntry | undefined, entry: PreviewEntry)
     pinned: entry.pinned ?? previous.pinned,
     nativePage: entry.nativePage ?? previous.nativePage,
     viewport: entry.viewport === undefined ? previous.viewport : entry.viewport,
-    agentViewport: entry.viewport === undefined ? previous.agentViewport : entry.agentViewport,
   }
 }
 
@@ -91,18 +87,18 @@ function upsertByOrigin(list: PreviewEntry[], entry: PreviewEntry): PreviewEntry
  * Record a freshly-opened preview: upsert its open tab and make it active — unless it was opened
  * in the background while another tab is showing, which it must not replace.
  */
-export function recordPreview(m: PreviewMaps, sessionId: string, entry: PreviewEntry): PreviewMaps {
-  const active = m.previewBySession[sessionId]
+export function recordPreview(m: PreviewMaps, projectId: string, entry: PreviewEntry): PreviewMaps {
+  const active = m.previewByProject[projectId]
   const remembered = retainTabFacts(
-    m.previewTabsBySession[sessionId]?.find((tab) => tab.previewId === entry.previewId) ?? active,
+    m.previewTabsByProject[projectId]?.find((tab) => tab.previewId === entry.previewId) ?? active,
     entry,
   )
   const keepActive = entry.background && active && active.previewId !== entry.previewId
   return {
-    previewBySession: { ...m.previewBySession, [sessionId]: keepActive ? active : remembered },
-    previewTabsBySession: {
-      ...m.previewTabsBySession,
-      [sessionId]: upsertByOrigin(m.previewTabsBySession[sessionId] ?? [], remembered),
+    previewByProject: { ...m.previewByProject, [projectId]: keepActive ? active : remembered },
+    previewTabsByProject: {
+      ...m.previewTabsByProject,
+      [projectId]: upsertByOrigin(m.previewTabsByProject[projectId] ?? [], remembered),
     },
   }
 }
@@ -115,10 +111,10 @@ export function recordPreview(m: PreviewMaps, sessionId: string, entry: PreviewE
  */
 export function repointPreview(
   m: PreviewMaps,
-  sessionId: string,
+  projectId: string,
   next: PreviewEntry,
 ): PreviewMaps | null {
-  const old = m.previewBySession[sessionId]
+  const old = m.previewByProject[projectId]
   if (!old) return null
   const swap = (list?: PreviewEntry[]) => {
     const mapped = (list ?? []).map((e) => (e.previewId === old.previewId ? next : e))
@@ -126,10 +122,10 @@ export function repointPreview(
     return mapped.filter((e) => !seen.has(e.previewId) && !!seen.add(e.previewId))
   }
   return {
-    previewBySession: { ...m.previewBySession, [sessionId]: next },
-    previewTabsBySession: {
-      ...m.previewTabsBySession,
-      [sessionId]: swap(m.previewTabsBySession[sessionId]),
+    previewByProject: { ...m.previewByProject, [projectId]: next },
+    previewTabsByProject: {
+      ...m.previewTabsByProject,
+      [projectId]: swap(m.previewTabsByProject[projectId]),
     },
   }
 }
@@ -137,32 +133,32 @@ export function repointPreview(
 /** Switch the active tab. Null if the previewId isn't an open tab. */
 export function activatePreview(
   m: PreviewMaps,
-  sessionId: string,
+  projectId: string,
   previewId: string,
-): PreviewBySession | null {
-  const entry = (m.previewTabsBySession[sessionId] ?? []).find((e) => e.previewId === previewId)
-  return entry ? { ...m.previewBySession, [sessionId]: entry } : null
+): PreviewByProject | null {
+  const entry = (m.previewTabsByProject[projectId] ?? []).find((e) => e.previewId === previewId)
+  return entry ? { ...m.previewByProject, [projectId]: entry } : null
 }
 
 /** Close one open tab; the active tab falls back to a neighbour (or clears). Null if not open. */
 export function closeTab(
   m: PreviewMaps,
-  sessionId: string,
+  projectId: string,
   previewId: string,
-): Pick<PreviewMaps, 'previewBySession' | 'previewTabsBySession'> | null {
-  const open = m.previewTabsBySession[sessionId] ?? []
+): Pick<PreviewMaps, 'previewByProject' | 'previewTabsByProject'> | null {
+  const open = m.previewTabsByProject[projectId] ?? []
   const idx = open.findIndex((e) => e.previewId === previewId)
   if (idx === -1) return null
   const remaining = open.filter((e) => e.previewId !== previewId)
-  const wasActive = m.previewBySession[sessionId]?.previewId === previewId
+  const wasActive = m.previewByProject[projectId]?.previewId === previewId
   const nextActive = wasActive
     ? (remaining[idx] ?? remaining[idx - 1] ?? remaining[0])
-    : m.previewBySession[sessionId]
-  const previewBySession = { ...m.previewBySession }
-  if (nextActive) previewBySession[sessionId] = nextActive
-  else delete previewBySession[sessionId]
+    : m.previewByProject[projectId]
+  const previewByProject = { ...m.previewByProject }
+  if (nextActive) previewByProject[projectId] = nextActive
+  else delete previewByProject[projectId]
   return {
-    previewBySession,
-    previewTabsBySession: { ...m.previewTabsBySession, [sessionId]: remaining },
+    previewByProject,
+    previewTabsByProject: { ...m.previewTabsByProject, [projectId]: remaining },
   }
 }

@@ -3,8 +3,6 @@ import * as hono from 'hono'
 import * as zod from 'zod'
 import * as sdkBackend from '@localixai/mini-app-sdk/backend'
 import * as sdkNavigation from '@localixai/mini-app-sdk/navigation'
-import * as sdkResourceRefs from '@localixai/mini-app-sdk/resource-refs'
-import * as sdkSessionResource from '@localixai/mini-app-sdk/session-resource'
 import * as sdkTypedError from '@localixai/mini-app-sdk/typed-error'
 import * as sdkPrerequisite from '@localixai/mini-app-sdk/prerequisite'
 import * as sdkRichText from '@localixai/mini-app-sdk/rich-text'
@@ -28,8 +26,6 @@ const HOST_MODULES: Record<MiniAppBackendHostModule, Record<string, unknown>> = 
   zod,
   '@localixai/mini-app-sdk/backend': sdkBackend,
   '@localixai/mini-app-sdk/navigation': sdkNavigation,
-  '@localixai/mini-app-sdk/resource-refs': sdkResourceRefs,
-  '@localixai/mini-app-sdk/session-resource': sdkSessionResource,
   '@localixai/mini-app-sdk/typed-error': sdkTypedError,
   '@localixai/mini-app-sdk/prerequisite': sdkPrerequisite,
   '@localixai/mini-app-sdk/rich-text': sdkRichText,

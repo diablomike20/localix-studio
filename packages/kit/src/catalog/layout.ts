@@ -70,14 +70,6 @@ export const LAYOUT: readonly KitCatalogEntry[] = [
     use: 'Groups inside a narrow panel (change groups, connection groups).',
   },
   {
-    specifier: k('collapsible-strip'),
-    category: 'layout',
-    provider: 'kit',
-    exports: ['CollapsibleStrip'],
-    summary: 'A collapsible header over a capped, scrollable list of rows.',
-    use: 'Strips above the composer and other stacked lists with a toggle bar.',
-  },
-  {
     specifier: k('section-label'),
     category: 'layout',
     provider: 'kit',

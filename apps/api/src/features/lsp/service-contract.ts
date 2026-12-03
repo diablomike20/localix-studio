@@ -29,13 +29,13 @@ export interface LspDocumentService {
    *  on the server until every holder has closed it. */
   open(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     content: string,
     consumerId?: string,
   ): Promise<void>
   /** Editor buffer changed — re-sync and push fresh diagnostics. */
-  change(userId: string, sessionId: string, file: string, content: string): Promise<void>
+  change(userId: string, projectId: string, file: string, content: string): Promise<void>
   /**
    * The text of `file` as an editor this user holds it open — possibly UNSAVED — or undefined
    * when no editor has it open. Read by the agent's file tools so a write the person's unsaved
@@ -43,48 +43,48 @@ export interface LspDocumentService {
    */
   openBufferText(this: void, userId: string, file: string): string | undefined
   /** Editor wrote the open buffer to disk — `didSave`, which check-on-save servers act on. */
-  save(userId: string, sessionId: string, file: string): Promise<void>
+  save(userId: string, projectId: string, file: string): Promise<void>
   /** Editor closed the file for ONE holder — server state is released only once no
-   *  other holder (and no other session) still has it open. */
-  close(userId: string, sessionId: string, file: string, consumerId?: string): Promise<void>
+   *  other holder (and no other connection) still has it open. */
+  close(userId: string, projectId: string, file: string, consumerId?: string): Promise<void>
   /** Hover type info at a position (request/response). */
   hover(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspHoverInfo | null>
   /** Completion items at a position (request/response). */
   completion(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspCompletionItem[]>
   /** Signature help (parameter hints) at a position (request/response). */
   signatureHelp(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspSignatureHelp | null>
   /** Inline inlay hints (type/parameter annotations) for a range (request/response). */
   inlayHint(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     range: LspRange,
   ): Promise<LspInlayHint[]>
   /** Color literals in the document for swatch decorations (request/response). */
-  documentColor(userId: string, sessionId: string, file: string): Promise<LspColorInfo[]>
+  documentColor(userId: string, projectId: string, file: string): Promise<LspColorInfo[]>
   /** Document symbols (outline) for a file (request/response). */
-  documentSymbols(userId: string, sessionId: string, file: string): Promise<LspDocumentSymbol[]>
+  documentSymbols(userId: string, projectId: string, file: string): Promise<LspDocumentSymbol[]>
   /** Project-wide symbol search (workspace/symbol) backing the ⌘T palette. */
-  workspaceSymbols(userId: string, sessionId: string, query: string): Promise<WorkspaceSymbol[]>
+  workspaceSymbols(userId: string, projectId: string, query: string): Promise<WorkspaceSymbol[]>
   /** Definition locations at a position. Multiple targets stay intact so the editor can peek. */
   definition(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeLocation[]>
@@ -92,7 +92,7 @@ export interface LspDocumentService {
    *  editor jumps to the single result or opens the references-style peek when there are several. */
   implementation(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeReference[]>
@@ -100,28 +100,28 @@ export interface LspDocumentService {
    *  editor jumps to the single result or opens the references-style peek when there are several. */
   typeDefinition(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeReference[]>
   /** Reference locations at a position (with previews, for the references list). */
   references(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<CodeReference[]>
   /** Occurrences of the symbol under the cursor in this document (for occurrence highlighting). */
   documentHighlight(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<LspDocumentHighlight[]>
   /** Validate renameability at a position (textDocument/prepareRename), null when not allowed. */
   prepareRename(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
   ): Promise<RenamePrepare | null>
@@ -132,7 +132,7 @@ export interface LspDocumentService {
    */
   rename(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     position: LspPosition,
     newName: string,
@@ -144,7 +144,7 @@ export interface LspDocumentService {
    */
   formatDocument(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     options: LspFormattingOptions,
   ): Promise<FormatResult | null>
@@ -154,7 +154,7 @@ export interface LspDocumentService {
    */
   codeAction(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     range: LspRange,
     kinds?: string[],
@@ -168,7 +168,7 @@ export interface LspDocumentService {
    */
   applyCodeAction(
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     action: LspCodeAction,
   ): Promise<RenameResult>
@@ -178,23 +178,23 @@ export interface LspDocumentService {
 export interface LspServiceDeps {
   lspManager: LspManager
   /**
-   * Resolve a session's project root WITH an ownership check (throws/ rejects for
-   * a session the user doesn't own). Injected so this stays decoupled from chat.
+   * Resolve a project's root WITH an ownership check (rejects for a project the user does
+   * not own).
    */
-  resolveProjectRoot: (userId: string, sessionId: string) => Promise<string>
-  /** Emit a diagnostics push onto the given session's event stream. */
-  publish: (userId: string, sessionId: string, push: LspDiagnosticsPush) => void
-  /** Emit the project's server states (installing, ready, …) onto a session with open files. */
-  publishStatus?: (userId: string, sessionId: string, servers: LspServerState[]) => void
+  resolveProjectRoot: (userId: string, projectId: string) => Promise<string>
+  /** Emit a diagnostics push onto the project's workspace stream. */
+  publish: (userId: string, projectId: string, push: LspDiagnosticsPush) => void
+  /** Emit the project's server states (installing, ready, …) onto its workspace stream. */
+  publishStatus?: (userId: string, projectId: string, servers: LspServerState[]) => void
   /**
    * Persist full file content through the editor's locked, optimistic-concurrency
-   * write path (injected so this stays decoupled from `features/chat`). Used to
+   * write path. Used to
    * commit a rename's WorkspaceEdit to disk via the SAME primitive an editor save
    * uses, so its file-change tracking stays coherent. Returns the new content hash.
    */
   writeFile: (
     userId: string,
-    sessionId: string,
+    projectId: string,
     file: string,
     content: string,
     baseHash: string,
@@ -203,11 +203,11 @@ export interface LspServiceDeps {
 
 export interface OpenDoc {
   userId: string
-  sessionId: string
+  projectId: string
   projectRoot: string
   file: string
   /**
-   * Who currently holds this buffer open. A (session, file) pair is NOT one consumer:
+   * Who currently holds this buffer open. A (project, file) pair is NOT one consumer:
    * there is one WebSocket per browser tab, so two tabs on the same file each open it,
    * and a split editor group does the same over one socket. They collapsed into a
    * single entry here, so whichever one closed FIRST told the language server to close

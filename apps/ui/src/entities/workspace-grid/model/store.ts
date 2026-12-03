@@ -155,16 +155,16 @@ export const useGridStore = create<GridStore>((set) => ({
     }),
   closeTab: (group, id) =>
     set((s) => (workItemTransferState.pending(id) ? s : closeScopedTabState(s, group, id))),
-  reopenChat: (sessionId) => {
+  openChat: (projectId, opts) => {
     const s = useGridStore.getState()
-    const id = `chat:${sessionId}`
+    const id = opts?.fresh ? `chat:${projectId}:${Date.now().toString(36)}` : `chat:${projectId}`
     s.openItem(
       {
         kind: 'chat' as const,
         id,
         title: s.items[id]?.title ?? 'Chat',
-        scope: sessionId,
-        payload: { sessionId },
+        scope: projectId,
+        payload: { projectId },
       },
       { group: s.resolveRoleGroup('chat') },
     )

@@ -26,11 +26,11 @@ test('the workspace retains hidden terminal tabs on exit and releases its subscr
     kind: 'terminal',
     title: 'Hidden agent',
     scope: 'hidden-conversation',
-    payload: { terminalId: 'dead', sessionId: 'hidden-conversation', owned: false },
+    payload: { terminalId: 'dead', projectId: 'hidden-conversation', owned: false },
   })
-  let event!: Parameters<typeof eventSocket.onSessionEvent>[0]
+  let event!: Parameters<typeof eventSocket.onWorkspaceEvent>[0]
   const dispose = spyOn({ dispose() {} }, 'dispose')
-  const subscribe = spyOn(eventSocket, 'onSessionEvent').mockImplementation((handler) => {
+  const subscribe = spyOn(eventSocket, 'onWorkspaceEvent').mockImplementation((handler) => {
     event = handler
     return dispose
   })
@@ -46,7 +46,7 @@ test('the workspace retains hidden terminal tabs on exit and releases its subscr
     await act(async () => {
       event('hidden-conversation', {
         type: 'terminal.finished',
-        sessionId: 'hidden-conversation',
+        projectId: 'hidden-conversation',
         terminalId: 'dead',
         exitCode: 1,
       })

@@ -15,8 +15,8 @@ function harness(live: boolean | Error = true) {
     's1',
     { onChange: (paths) => changes.push(paths), onLive: (value) => lives.push(value) },
     {
-      listDirectory: async (sessionId) => {
-        listed.push(sessionId)
+      listDirectory: async (projectId) => {
+        listed.push(projectId)
         if (live instanceof Error) throw live
         return { live }
       },
@@ -32,9 +32,9 @@ function harness(live: boolean | Error = true) {
         disconnects.add(handler)
         return () => disconnects.delete(handler)
       },
-      watchSession: (sessionId) => {
-        watching.set(sessionId, (watching.get(sessionId) ?? 0) + 1)
-        return () => watching.set(sessionId, (watching.get(sessionId) ?? 1) - 1)
+      watchProject: (projectId) => {
+        watching.set(projectId, (watching.get(projectId) ?? 0) + 1)
+        return () => watching.set(projectId, (watching.get(projectId) ?? 1) - 1)
       },
     },
   )
@@ -73,9 +73,9 @@ describe('the workspace-change door a native mini app holds', () => {
 
   it('passes on only its own chat’s changes; an empty list is the coarse signal', async () => {
     const h = harness(true)
-    h.publish({ sessionId: 'other', paths: ['/x/a.ts'] })
-    h.publish({ sessionId: 's1', paths: ['/w/a.ts', '/w'] })
-    h.publish({ sessionId: 's1', paths: [] })
+    h.publish({ projectId: 'other', paths: ['/x/a.ts'] })
+    h.publish({ projectId: 's1', paths: ['/w/a.ts', '/w'] })
+    h.publish({ projectId: 's1', paths: [] })
     expect(h.changes).toEqual([['/w/a.ts', '/w'], null])
     // A coarse signal is also how a failing watcher asks to be re-listed: re-arm and re-answer.
     await h.settle()
@@ -137,12 +137,12 @@ describe('workspace watcher health', () => {
     const h = harness(true)
     await h.settle()
     h.publish({
-      sessionId: 's1',
+      projectId: 's1',
       paths: ['/w'],
       changedPaths: ['/w/.localix/resumes/new/resume.json'],
     })
     expect(h.changes).toEqual([['/w/.localix/resumes/new/resume.json']])
-    h.publish({ sessionId: 's1', paths: [], live: false })
+    h.publish({ projectId: 's1', paths: [], live: false })
     expect(h.lives.at(-1)).toBe(false)
     await h.settle()
     expect(h.listed).toEqual(['s1'])

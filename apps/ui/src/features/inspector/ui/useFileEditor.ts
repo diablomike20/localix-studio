@@ -47,21 +47,21 @@ const PROBLEM_SCOPE = 'editor'
  * The buffer/editPath it returns feed the comment layer.
  */
 export function useFileEditor(
-  sessionId: string | null,
+  projectId: string | null,
   path: string,
   formatOnSaveRef?: { current: FormatOnSaveRunner | null },
 ) {
   const workItemVisible = useWorkItemVisible()
   const workItemVisibleRef = useLatestRef(workItemVisible)
   const [initialCached] = useState(() =>
-    sessionId ? (fileContentCache.get(sessionId, path) ?? null) : null,
+    projectId ? (fileContentCache.get(projectId, path) ?? null) : null,
   )
   const initialReady = initialCached ? readyStateFor(path, initialCached) : null
   const initialDraft =
-    sessionId && initialReady?.editable ? getFileDraft(sessionId, initialReady.absPath) : undefined
+    projectId && initialReady?.editable ? getFileDraft(projectId, initialReady.absPath) : undefined
   const initialSnapshot =
-    sessionId && initialReady?.editable
-      ? getFileDraftSnapshot(sessionId, initialReady.absPath)
+    projectId && initialReady?.editable
+      ? getFileDraftSnapshot(projectId, initialReady.absPath)
       : undefined
   const initialEdit = editorSnapshotFor(initialReady, initialDraft, initialSnapshot)
   const initialBuffer = initialEdit.buffer
@@ -93,13 +93,13 @@ export function useFileEditor(
   const [previewMarkdown, setPreviewMarkdown] = useState(false)
   const dirty = Boolean(editPath) && buffer !== baseContent
   useEffect(() => {
-    if (!sessionId || !workItemVisible) return
+    if (!projectId || !workItemVisible) return
     if (state.status === 'ready' && state.editable && editPath) {
-      workItemTransferReady.success(fileTransferReadyKey(sessionId, editPath))
+      workItemTransferReady.success(fileTransferReadyKey(projectId, editPath))
     } else if (state.status === 'error' || state.status === 'missing') {
-      workItemTransferReady.failure(fileTransferReadyKey(sessionId, path), state.message)
+      workItemTransferReady.failure(fileTransferReadyKey(projectId, path), state.message)
     }
-  }, [sessionId, path, workItemVisible, state, editPath])
+  }, [projectId, path, workItemVisible, state, editPath])
 
   // The content the language server last received. Compared against (NOT baseContent)
   // so that fixing an error back to the original text STILL syncs — otherwise the
@@ -149,13 +149,13 @@ export function useFileEditor(
   // the draft is what lets the unsaved edits survive that unmount (re-adopted by
   // the load effect below on remount).
   useEffect(() => {
-    if (!sessionId || !editPath) return
-    if (dirty) setFileDraft(sessionId, editPath, buffer, { baseContent, baseHash })
-    else clearFileDraft(sessionId, editPath)
-  }, [sessionId, editPath, buffer, dirty, baseContent, baseHash])
+    if (!projectId || !editPath) return
+    if (dirty) setFileDraft(projectId, editPath, buffer, { baseContent, baseHash })
+    else clearFileDraft(projectId, editPath)
+  }, [projectId, editPath, buffer, dirty, baseContent, baseHash])
 
   const flushLspSync = useFileEditorLsp({
-    sessionId,
+    projectId,
     editPath,
     workItemVisible,
     workItemVisibleRef,
@@ -181,10 +181,10 @@ export function useFileEditor(
       setConflict(null)
       setEditError(null)
       lastSyncedRef.current = content
-      if (sessionId && editPath) fileContentCache.putText(sessionId, path, editPath, content, hash)
-      if (sessionId && editPath) void backendClient.lspChange(sessionId, editPath, content)
+      if (projectId && editPath) fileContentCache.putText(projectId, path, editPath, content, hash)
+      if (projectId && editPath) void backendClient.lspChange(projectId, editPath, content)
     },
-    [sessionId, path, editPath],
+    [projectId, path, editPath],
   )
 
   const installResponse = useCallback(
@@ -198,9 +198,9 @@ export function useFileEditor(
         setEditPath('')
         return
       }
-      const draft = restoreDraft && sessionId ? getFileDraft(sessionId, response.path) : undefined
+      const draft = restoreDraft && projectId ? getFileDraft(projectId, response.path) : undefined
       const snapshot =
-        restoreDraft && sessionId ? getFileDraftSnapshot(sessionId, response.path) : undefined
+        restoreDraft && projectId ? getFileDraftSnapshot(projectId, response.path) : undefined
       const next = editorSnapshotFor(ready, draft, snapshot)
       bufferRef.current = next.buffer
       baseContentRef.current = next.baseContent
@@ -212,7 +212,7 @@ export function useFileEditor(
       setConflict(next.conflict)
       lastSyncedRef.current = next.buffer
     },
-    [sessionId, path],
+    [projectId, path],
   )
 
   const writeState: FileEditorWriteState = {
@@ -230,7 +230,7 @@ export function useFileEditor(
     setConflict,
   }
   const save = useFileEditorSave({
-    sessionId,
+    projectId,
     path,
     buffer,
     editPath,
@@ -263,7 +263,7 @@ export function useFileEditor(
   }, [autoSaveEnabled, dirty, saving, conflict, editError, buffer, save])
 
   const { overwrite, reloadFromDisk, compareWithDisk } = useFileConflictActions({
-    sessionId,
+    projectId,
     path,
     buffer,
     editPath,
@@ -278,7 +278,7 @@ export function useFileEditor(
   }, [])
 
   const reconcileFromDisk = useFileEditorReconcile({
-    sessionId,
+    projectId,
     path,
     editPath,
     workItemVisible,
@@ -291,11 +291,11 @@ export function useFileEditor(
     setConflict,
   })
 
-  const loadKey = `${sessionId ?? ''}\x00${path}\x00${reloadNonce}`
+  const loadKey = `${projectId ?? ''}\x00${path}\x00${reloadNonce}`
   const loadedKeyRef = useRef<string | null>(null)
   const failedConnectionRef = useFileConnectionRecovery(
     workItemVisible,
-    sessionId,
+    projectId,
     editPath,
     bufferRef,
     retry,
@@ -303,7 +303,7 @@ export function useFileEditor(
   )
   useFileEditorLoad({
     workItemVisible,
-    sessionId,
+    projectId,
     path,
     reloadNonce,
     loadKey,

@@ -26,7 +26,7 @@ export interface CommentAnchor {
 
 export interface Comment {
   id: string
-  /** Batch scope — comments are grouped + submitted per scope (e.g. a chat session id). */
+  /** Batch scope — comments are grouped + submitted per scope (e.g. a project id). */
   scope: string
   anchor: CommentAnchor
   body: string
@@ -58,7 +58,7 @@ export const useComments = create<CommentsState>((set) => ({
 }))
 
 /**
- * Comments in one scope (e.g. one session). Selects the STABLE `comments`
+ * Comments in one scope (e.g. one project). Selects the STABLE `comments`
  * array and filters in a memo — selecting `s.comments.filter(...)` directly returns
  * a fresh array each render and trips React's "getSnapshot should be cached" loop.
  */

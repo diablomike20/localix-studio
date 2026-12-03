@@ -1,18 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  SESSION_EVENT_NAME,
   createBridgeRequests,
   errorMessage,
-  forwardableSessionPhase,
   invokeMessage,
   isInvokePayload,
   isMessageFromWindow,
   isMiniAppBridgeMessage,
-  isSessionEventData,
   readyMessage,
   resultMessage,
-  sessionEventMessage,
   themeMessage,
 } from './bridge'
 
@@ -33,58 +29,9 @@ describe('isMiniAppBridgeMessage', () => {
     expect(isMiniAppBridgeMessage({ __iwBridge: 'ch', type: 'ready' })).toBe(false)
     expect(isMiniAppBridgeMessage({ lx: 'mini-app-ui', v: 2, type: 'ready' })).toBe(false)
     expect(isMiniAppBridgeMessage({ lx: 'mini-app-ui', v: 1, type: 'hijack' })).toBe(false)
+    // Host pushes left the protocol with Studio's own chat runs.
+    expect(isMiniAppBridgeMessage({ lx: 'mini-app-ui', v: 1, type: 'event' })).toBe(false)
     expect(isMiniAppBridgeMessage({ lx: 'mini-app-ui', v: 1, type: 'invoke', id: 7 })).toBe(false)
-  })
-})
-
-describe('forwarded session events', () => {
-  test('ALLOW-LIST: only run lifecycle types cross, each under its safe phase', () => {
-    expect(forwardableSessionPhase('run.started')).toBe('run-started')
-    expect(forwardableSessionPhase('run.completed')).toBe('run-completed')
-    expect(forwardableSessionPhase('run.failed')).toBe('run-failed')
-  })
-
-  // `fs.changed` stays off on purpose, and the reason is not volume: it carries ABSOLUTE paths of
-  // the person's files, and this bridge feeds sandboxed iframes from installed mini apps that were
-  // promised phase + session id only. Native workbench UI hears file changes through its own door,
-  // `miniAppFiles.watchWorkspace` (coalesced, scoped to one chat — `workspace-changes.ts`), which
-  // never reaches an iframe.
-  test('fs.changed is not a bridge event — file paths never cross into a sandboxed view', () => {
-    expect(forwardableSessionPhase('fs.changed')).toBeNull()
-  })
-
-  test('everything else — tool I/O, hitl, previews, junk — is NEVER forwarded', () => {
-    for (const t of [
-      'ui.data',
-      'mini-app.command',
-      'hitl.requested',
-      'preview.updated',
-      'terminal.opened',
-      'run',
-      '',
-    ]) {
-      expect(forwardableSessionPhase(t)).toBeNull()
-    }
-  })
-
-  test('sessionEventMessage builds a valid, minimal event envelope', () => {
-    const msg = sessionEventMessage('sess-1', 'run-completed')
-    expect(isMiniAppBridgeMessage(msg)).toBe(true)
-    expect(msg).toEqual({
-      lx: 'mini-app-ui',
-      v: 1,
-      type: 'event',
-      payload: { name: SESSION_EVENT_NAME, data: { phase: 'run-completed', sessionId: 'sess-1' } },
-    })
-  })
-
-  test('isSessionEventData guards the payload shape (phase + sessionId only)', () => {
-    expect(isSessionEventData({ phase: 'run-started', sessionId: 's' })).toBe(true)
-    expect(isSessionEventData({ phase: 'run-failed', sessionId: 's' })).toBe(true)
-    expect(isSessionEventData({ phase: 'bogus', sessionId: 's' })).toBe(false)
-    expect(isSessionEventData({ phase: 'run-started' })).toBe(false)
-    expect(isSessionEventData({ sessionId: 's' })).toBe(false)
-    expect(isSessionEventData(null)).toBe(false)
   })
 })
 

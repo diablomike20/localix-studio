@@ -1,8 +1,8 @@
 /**
  * Where an extension's `sensitive` option values live: the vault, not `capability_source.config`.
  * The row keeps a handle, `secret:<prefix><owner>.<scope>.<key>`, which says the option is set
- * without saying what it is. Plugins and mini apps each have their own prefix
- * (`plugin-option.`, `mini-app-option.`) and so their own items: one never reads the other's.
+ * without saying what it is. Each kind of extension has its own prefix (a mini app's is
+ * `mini-app-option.`) and so its own items: one kind never reads another's.
  *
  * Every catalog is built several times per turn, so reads are cached per item version.
  */
@@ -64,15 +64,15 @@ const digest = (text: string) => createHash('sha256').update(text).digest('hex')
 /** One kind's options in the vault, every key under `prefix`. */
 export function optionVault(prefix: string) {
   const KEY_PREFIX = prefix
-  /** Every item of one plugin starts here, so its last uninstall can find them all. */
+  /** Every item of one extension starts here, so its last uninstall can find them all. */
   const ownerPrefix = (owner: string) => {
     const name = part(owner)
     return `${KEY_PREFIX}${name.length <= 48 ? name : `_h${digest(owner)}`}.`
   }
 
   /**
-   * The vault key of one option: per plugin, per row scope ('' = the user's), per option. A key
-   * past the vault's length keeps its plugin prefix and digests the rest, rather than cutting it
+   * The vault key of one option: per extension, per row scope ('' = the user's), per option. A key
+   * past the vault's length keeps its extension prefix and digests the rest, rather than cutting it
    * short and letting two options share an item.
    */
   function optionKey(owner: string, scope: string, option: string): string {
@@ -84,7 +84,7 @@ export function optionVault(prefix: string) {
   /** Whether sensitive options go to the vault in this process (unset in tests and scripts). */
   const sealsSecrets = (): boolean => vault !== undefined
 
-  /** Whether a stored value is a plugin-option vault handle rather than the value itself. */
+  /** Whether a stored value is an option's vault handle rather than the value itself. */
   const isSecretHandle = (value: unknown): boolean => handleKey(value) !== null
 
   /** The vault key a stored value hands off to, or null for an ordinary value. */
@@ -95,10 +95,10 @@ export function optionVault(prefix: string) {
   }
 
   /**
-   * Whether `key` is the one item this row's `option` may read: the key sealing gives that plugin,
+   * Whether `key` is the one item this row's `option` may read: the key sealing gives that extension,
    * scope and option. Sealing writes it only for an option declared sensitive, so a handle pointing
-   * anywhere else (another plugin's item, or a sibling option's) is never resolved: a non-secret
-   * field holding `secret:plugin-option.<other>…` would hand that plugin's token back in plain text.
+   * anywhere else (another extension's item, or a sibling option's) is never resolved: a non-secret
+   * field holding `secret:mini-app-option.<other>…` would hand that extension's token back in plain text.
    */
   const ownsKey = (row: { name: string; projectId: string }, option: string, key: string) =>
     key === optionKey(row.name, row.projectId, option)
@@ -214,7 +214,7 @@ export function optionVault(prefix: string) {
     return row ? (await hydrateSecretOptions(userId, [row]))[0] : undefined
   }
 
-  /** Delete every vault item a plugin's options hold, in every scope (its last uninstall). */
+  /** Delete every vault item an extension's options hold, in every scope (its last uninstall). */
   async function forgetSecretOptions(userId: string, owner: string): Promise<void> {
     if (!vault) return
     for (const key of (await vault.versions(userId, ownerPrefix(owner))).keys()) {
@@ -233,5 +233,3 @@ export function optionVault(prefix: string) {
     forgetSecretOptions,
   }
 }
-
-export type OptionVault = ReturnType<typeof optionVault>

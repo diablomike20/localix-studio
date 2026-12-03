@@ -1,18 +1,14 @@
 /**
  * Backend mini app surface — everything a mini app's `register(ctx)` compiles against:
- * the context, lifecycle hooks, channel bridge contracts, and the agent-tool
- * contracts re-exported from `@localixai/agent/agents`. The host (`apps/api`)
- * implements these interfaces; mini apps only consume the types.
+ * the context, its host services and the agent-tool contracts (served to the agent through
+ * Localix's MCP server). The host (`apps/api`) implements these interfaces; mini apps only
+ * consume the types.
  */
 export type {
-  MiniAppAgentDirectory,
-  MiniAppAgentSummary,
   MiniAppConfigValues,
   MiniAppContext,
   MiniAppProblem,
   MiniAppPathWatch,
-  MiniAppScreenSnapshot,
-  TerminalRead,
   MiniAppRuntimeInfo,
   MiniAppUi,
   MiniAppUiDestination,
@@ -22,70 +18,12 @@ export type {
   MiniAppWakeOutcome,
   MiniAppWakeRequest,
   SecretConsumer,
-  TerminalReadHost,
   WorkspaceScopeHost,
   WorkspacesHost,
 } from './host-services'
-export type { MiniAppHelpers, ReadableResult } from './helpers'
-export type {
-  AutomaticContextProvider,
-  AutomaticContextRequest,
-  ContextContribution,
-  ContextDestination,
-  ContextEstimate,
-  ContextProviderContribution,
-  ContextReference,
-  ContextReferenceAttributes,
-  ContextResolver,
-  ContextScope,
-  ContextSensitivity,
-  ResolveContext,
-} from './context-fabric'
-export { CONTEXT_UNAVAILABLE_KIND } from './context-fabric'
-export type {
-  ConfirmGrantOption,
-  ConfirmToolPayload,
-  ConfirmToolRequest,
-  ConfirmToolResponse,
-  ConfirmToolResponsePayload,
-} from './hitl-confirm'
-export type {
-  ConfigChangePayload,
-  ConfigChangeRequest,
-  ConfigChangeResponse,
-  ConfigChangeResponsePayload,
-  ConfigReloadClass,
-} from './hitl-config-change'
-export {
-  createResourceProviderRegistry,
-  decodeResourceSegment,
-  encodeResourceSegment,
-  linkAction,
-  noticeNode,
-  buildResourceUri,
-  parseResourceUri,
-  flattenResourceBrowse,
-  resourceBrowseFailureNotice,
-  resourceDrillPartial,
-  resourceNav,
-  resourceParentPartial,
-  providerSegments,
-  truncationNotice,
-} from './resource-refs'
+export type { MiniAppHelpers } from './helpers'
 export { parseLocalixResourceUri, localixUriNamespace } from '../resource'
 export type { AddressableResource, ParsedLocalixResourceUri } from '../resource'
-export type {
-  ParsedResourceUri,
-  ResourceBrowseGroup,
-  ResourceBrowseResult,
-  ResourceNavTarget,
-  ResourceExpansion,
-  ResourceNode,
-  ResourceNodeAction,
-  ResourceProviderRegistry,
-  ResourceRefProvider,
-  ResourceRefScope,
-} from './resource-refs'
 export { safeFileKey } from './safe-file-key'
 export { defineTypedError } from './typed-error'
 export type {
@@ -146,9 +84,6 @@ export {
 export type * from './semantic'
 export type * from './changes'
 export { SEMANTIC_GLOBAL_SCOPE } from './semantic'
-// The decision-model seam: typed questions answered with probabilities.
-export type * from './decision'
-export { DECISION_DEFAULT_DEADLINE_MS, DECISION_MAX_DEADLINE_MS, confidentChoice } from './decision'
 // The problem shape a backend puts on the wire is the SAME one the UI renders — re-exported
 // here so a server file never has to reach into the `ui/` half to name it.
 export type { Problem, ProblemSeverity } from '../ui/problems'
@@ -161,14 +96,6 @@ export type {
   SearchProviderResult,
   SearchQuery,
 } from './search-provider'
-export { createResourceContextProvider, namespacedResourceKind } from './resource-context-provider'
-export { createStaticContextProvider } from './static-context-provider'
-export type { StaticContextProviderSpec } from './static-context-provider'
-export type {
-  ResourceContextExpander,
-  ResourceContextKind,
-  ResourceContextProviderSpec,
-} from './resource-context-provider'
 export { ApiError, errorMessage, isApiError } from './errors'
 export { defaultErrorHandler, jsonBody, jsonError, summarizeZodIssues } from './http'
 export { routeValidator } from './route-validator'
@@ -227,69 +154,25 @@ export type {
 export type { MiniAppOAuth, MiniAppOAuthLogin } from './oauth'
 export { CAP_DOCUMENT_EXTRACT } from './capabilities'
 export type { Capabilities, CapabilityKey, CapabilityShapes } from './capabilities'
-export type {
-  MiniAppTextInputCompletionPayload,
-  MiniAppTextInputCompletionRequest,
-  MiniAppTextInputCompletionSurface,
-} from './text-input-completion-port'
-export { cleanCompletionSuffix, completionDraftTail } from './completion-text'
 export type { BackendSubsystem, MiniAppUiActionContext, MiniAppUiActionHandler } from './subsystem'
 export type { MiniAppRegistration } from './registration'
 export { createManifestOAuthAdapter } from './oauth-manifest'
 export { pollDeviceCode } from './oauth-device-code'
 export type { ManifestOAuthSpec } from './oauth-manifest'
 export type { OAuthCredential } from './oauth-types'
-export {
-  ASSISTANT_BINDINGS_MAX,
-  ASSISTANT_BINDING_DATA_CAP_BYTES,
-  MEMORY_CONTEXT_CAP_CHARS,
-  MEMORY_TIMEOUT_MS,
-} from './hooks'
-export type {
-  AssistantMessageEvent,
-  AssistantMessageHookResult,
-  HitlRequestEvent,
-  HitlResolvedEvent,
-  HumanAssignedEvent,
-  MemoryLoadContextEvent,
-  MemoryProvider,
-  MemoryRunEndEvent,
-  MiniAppHooks,
-  PostToolCallEvent,
-  PostToolCallHookResult,
-  PreToolCallEvent,
-  PreToolCallHookResult,
-  SubagentStopEvent,
-  UserMessageEvent,
-  UserMessageHookResult,
-} from './hooks'
-export type {
-  ChannelContext,
-  ChannelInboundMessage,
-  ChannelInboundResult,
-  ChannelModelOption,
-  ChannelRunEvent,
-  ChannelSessionSummary,
-  ChannelWorkspaceApi,
-  MiniAppChannel,
-} from './channels'
 
-// Agent-tool contracts a mini app types its tools against — re-exported so a mini app
-// (or an external repo) depends only on the SDK.
+// Agent-tool contracts a mini app types its tools against.
 export type {
   AgentTool,
+  AgentToolBehaviorHints,
+  AgentToolContentPart,
+  AgentToolError,
   AgentToolExecutionContext,
   AgentToolResult,
-  AgentToolSealing,
   CallClass,
   CallEffect,
-  HumanInLoopController,
-  ToolAvailability,
-  ToolCommandReplyOutcome,
-  ToolSurface,
-} from '@localixai/agent/agents'
-export type { ToolBackedItem } from '@localixai/agent/agents/items'
-export { defineAgentTool } from '@localixai/agent/agents'
+} from './agent-tool'
+export { defineAgentTool } from './agent-tool'
 // The host's path containment, for a mini app that serves files from a folder of its own.
 export {
   isAtOrUnder,
@@ -308,12 +191,12 @@ export { createMiniApp } from './app'
 export type { MiniApp } from './app'
 export { collectionFileSchema, defineCollection, openCollection } from './collection'
 export type { Collection, CollectionSpec, CollectionWhere } from './collection'
-export { askAgent, decide, rankByMeaning } from './judgment'
-export type { DecisionMissReason, DecisionResult, JudgmentChat } from './judgment'
-export { askAgentForTurn, askDecisionForTurn, decisionTurns } from './agent-turn'
-export type { ChatRef, Wake } from './agent-turn'
+export { askAgent } from './judgment'
+export type { JudgmentScope } from './judgment'
+export { askAgentForTurn } from './agent-turn'
+export type { TableRef, Wake } from './agent-turn'
 export { createTurnTable } from './turn-table'
-export { chatAnswer } from './turn-routes'
+export { tableAnswer } from './turn-routes'
 export type { TurnGameState, TurnTable, TurnTableHosts, TurnTableOptions } from './turn-table'
 export { seal } from './sealed'
 export type { Sealed, SealedView } from '../sealed'

@@ -12,7 +12,7 @@ import {
 } from '@localixai/kit/dialog'
 import { Input } from '@localixai/kit/input'
 import { SelectionTile } from '@localixai/kit/selection-tile'
-import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
+import { acknowledgeInline, inlineFailure } from '@/shared/lib/notifications/inlineReport'
 import { plural, SOURCE_LABELS } from '../model/presentation'
 
 /** What the read source says, before the person adds it. */
@@ -84,11 +84,15 @@ export function AddSourceDialog({
       answer.status === 'fulfilled' ? [answer.value] : [],
     )
     setBusy(false)
+    // Asking every kind, "not this kind" is the answer the reading is made of: the dialog shows
+    // what the address is, so the refusals are told, never reported again as failures.
+    for (const answer of answers) if (answer.status === 'rejected') acknowledgeInline(answer.reason)
     if (previews.length === 0) {
       const reason = answers.find((answer) => answer.status === 'rejected')
+      // Shown on the dialog's own line, so the transport's generic row about it stays quiet.
       setProblem(
         reason?.status === 'rejected'
-          ? errorMessage(reason.reason, 'That address is not a source')
+          ? inlineFailure(reason.reason, 'That address is not a source')
           : 'That address is not a source',
       )
       return
@@ -113,7 +117,7 @@ export function AddSourceDialog({
       await add(picked.kind, picked.id)
       onClose()
     } catch (error) {
-      setProblem(errorMessage(error, 'It could not be added'))
+      setProblem(inlineFailure(error, 'It could not be added'))
       setBusy(false)
     }
   }

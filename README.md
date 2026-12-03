@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  An AI agent and its subagents work with you in one desktop app: your editor, terminals and browser. Any model, or run one on your own computer.
+  Your own coding agent, Claude Code, Codex or any ACP agent, works with you in one desktop app: a shared chat, your editor, terminals and browser, project by project.
 </p>
 
 <p align="center">
@@ -31,21 +31,20 @@
 </p>
 
 <p align="center">
-  <img src="assets/workspace-dark.png" width="860" alt="A Localix Studio window on a project: its chats on the left, the page the agent built open in the Browser, and the chat on the right">
+  <img src="assets/workspace-dark.png" width="860" alt="A Localix Studio window on a project: the project's page open in the Browser, and the chat beside it, ready for the agent">
 </p>
 
 <p align="center">
   <a href="assets/editor-dark.png"><img src="assets/editor-dark.png" width="284" alt="A TypeScript file in the editor, the language server's completion list open, with the chat beside it"></a>
-  <a href="assets/subagents-dark.png"><img src="assets/subagents-dark.png" width="284" alt="Two subagents started from a chat: one still running, one done, each with what it was asked and what it answered"></a>
-  <a href="assets/mini-apps-dark.png"><img src="assets/mini-apps-dark.png" width="284" alt="A mini app in Localix, a task board with its columns of cards"></a>
+  <a href="assets/mini-apps-dark.png"><img src="assets/mini-apps-dark.png" width="284" alt="A mini app in Localix, a task board: the add-task bar, filters, progress and the columns of task cards"></a>
 </p>
 
 <table>
   <tr>
     <td width="33%" valign="top">
-      <strong>Subagents</strong><br>
-      An agent hands side tasks to subagents that work in parallel and report back.<br>
-      <a href="docs/features/delegation.md">Subagents →</a>
+      <strong>Your own agent</strong><br>
+      Claude Code, Codex or any ACP agent, run by localixd, in one chat that knows your open file.<br>
+      <a href="docs/features/sessions-and-projects.md">Projects and chat →</a>
     </td>
     <td width="33%" valign="top">
       <strong>A fast Browser</strong><br>
@@ -53,26 +52,26 @@
       <a href="docs/features/workspace.md#the-browser">The Browser →</a>
     </td>
     <td width="33%" valign="top">
-      <strong>Decision models</strong><br>
-      Small, cheap models make the quick calls across the app.<br>
-      <a href="docs/features/decision-models.md">Decision models →</a>
+      <strong>Projects</strong><br>
+      Tabs, terminals, previews and notifications belong to the project you are in.<br>
+      <a href="docs/features/workspace.md">Workspace →</a>
     </td>
   </tr>
   <tr>
     <td valign="top">
       <strong>Mini apps, built by the agent</strong><br>
-      Describe one to the agent, with the authoring plugin from the <a href="https://github.com/localixai/localix-marketplace">Localix marketplace</a>: a meal log from photos, a dashboard, a game, wired to the agent, models and embeddings.<br>
+      Describe one to the agent, with the authoring plugin from the <a href="https://github.com/localixai/localix-marketplace">Localix marketplace</a>: a meal log from photos, a dashboard, a game, wired to your agent through MCP.<br>
       <a href="docs/extending/build-with-the-agent.md">Build a mini app →</a>
     </td>
     <td valign="top">
-      <strong>Your coding agents</strong><br>
-      Claude Code, Codex, Gemini CLI and more, linked to your chats.<br>
-      <a href="docs/features/external-agents.md">External agents →</a>
+      <strong>Claude Code plugins</strong><br>
+      Install them from the Store into your own Claude Code.<br>
+      <a href="docs/extending/claude-code-plugins.md">Plugins →</a>
     </td>
     <td valign="top">
-      <strong>Any model</strong><br>
-      Sign in or bring a key, or run models on this computer.<br>
-      <a href="docs/features/providers.md">Providers →</a> · <a href="docs/features/local-models.md">Local models →</a>
+      <strong>An editor and a Browser</strong><br>
+      Open files with language servers, and drive any page beside the chat.<br>
+      <a href="docs/features/editor.md">Editor →</a> · <a href="docs/features/workspace.md#the-browser">Browser →</a>
     </td>
   </tr>
   <tr>
@@ -86,23 +85,13 @@
 
 ## Plugins and mini apps
 
-**Plugins** are Claude Code's format and load as they are: `/plugin install owner/repo`, with
-skills, commands, agents, hooks, MCP and language servers working as in Claude Code
-([compatibility](docs/extending/claude-code-compatibility.md)). **Mini apps** are Localix's own:
-screens, a backend and agent tools. Install them from the Store, or have the agent build one
-([mini apps](docs/features/mini-apps.md),
+**Plugins** are Claude Code's format. The Store installs them into your own Claude Code with
+`claude plugin` ([Claude Code plugins](docs/extending/claude-code-plugins.md)). **Mini apps** are
+Localix's own: screens, a backend and agent tools. Install them from the Store, or have the agent
+build one ([mini apps](docs/features/mini-apps.md),
 [build with the agent](docs/extending/build-with-the-agent.md)). Localix itself ships none: its own
 mini apps and plugins are in the
 [Localix marketplace](https://github.com/localixai/localix-marketplace).
-
-## On this computer
-
-- **Local models.** Settings → Models picks Gemma 4 at the size your machine runs well, with a
-  Fastest–Smartest slider, and adds any GGUF model by its Hugging Face id. Nothing you send them
-  leaves the computer. See [local models](docs/features/local-models.md).
-- **Search by meaning.** On by default: an embedding model downloads in the background, and search
-  then finds chats, messages, skills, plugins, MCP servers and agents by what they mean, in any
-  language. See [semantic search](docs/features/semantic-search.md).
 
 ## Download
 
@@ -125,8 +114,8 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Connect a provider through the model picker — or download a model in Settings → Models to run one on
-this computer — choose a model, and start a conversation.
+Install `localixd` and the agent you use (Claude Code or Codex), open a folder as a project, and
+start a chat.
 
 To use the browser workspace instead of the desktop shell:
 

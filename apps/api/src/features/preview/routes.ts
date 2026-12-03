@@ -5,14 +5,14 @@ import path from 'node:path'
 import type { AppContext } from '../../app'
 import { defaultErrorHandler, jsonError } from '../../lib/http'
 import { confineToDir } from '../ext/fs-discovery'
-import { ensureStaticServer } from '../agent-core/tools/preview/preview-probe'
-import { buildInjectedPreviewUrl } from '../agent-core/tools/preview/preview-proxy'
-import type { OpenPreviewCoreResult } from '../agent-core/tools/preview/open-preview'
+import { ensureStaticServer } from './preview-probe'
+import { buildInjectedPreviewUrl } from './preview-proxy'
+import { openPreview } from './open-preview'
 
 const resolveSchema = z.object({
   /** The preview's url as the pane remembers it. */
   url: z.string().min(1),
-  /** Auto-served static file: the directory the agent served (the entry's `rootDir`). */
+  /** Auto-served static file: the directory served (the entry's `rootDir`). */
   rootDir: z.string().min(1).optional(),
   /** ...and the file within it (the entry's `servedFile`). */
   servedFile: z.string().min(1).optional(),
@@ -28,25 +28,6 @@ export interface ResolvedPreviewEndpoint {
    * for a static file (its server injects the probe itself).
    */
   injectUrl?: string
-}
-
-const openSchema = z.object({
-  /** The chat session whose preview panel should open (events route per-session). */
-  sessionId: z.string().min(1),
-  /** A running dev-server URL (e.g. the one a background job advertised) — or a
-   *  local file path, which the core auto-serves from a static server. */
-  url: z.string().min(1),
-  /** For a file inside a static site: the directory to serve, so links and assets resolve. */
-  root: z.string().min(1).optional(),
-})
-
-export type OpenPreviewInput = z.infer<typeof openSchema>
-
-/** Open a live preview for a URL on behalf of the UI — same path the agent's
- *  `Browser` tool uses (injecting proxy + `preview.updated` → auto-reveal), bound
- *  by the host so this route never imports the chat runtime. */
-export interface PreviewRoutesDeps {
-  openPreview: (userId: string, input: OpenPreviewInput) => Promise<OpenPreviewCoreResult>
 }
 
 /**
@@ -65,6 +46,20 @@ export interface PreviewRoutesDeps {
  * where the page is served from NOW. Same process → the cached server and the same port
  * (idempotent); a new process → a fresh one, started on demand.
  */
+const openSchema = z.object({
+  /** The project whose folder a local file has to be inside. */
+  projectId: z.string().min(1),
+  /** A running dev server's URL, or a local file the API serves from a static server. */
+  url: z.string().min(1),
+  /** For a file inside a static site: the directory to serve, so links and assets resolve. */
+  root: z.string().min(1).optional(),
+})
+
+export interface PreviewRoutesDeps {
+  /** The project's folder, or a domain error when the person has no such project. */
+  resolveProjectDir: (userId: string, projectId: string) => Promise<string>
+}
+
 export function createPreviewRoutes(deps: PreviewRoutesDeps) {
   const app = new Hono<AppContext>()
 
@@ -104,16 +99,18 @@ export function createPreviewRoutes(deps: PreviewRoutesDeps) {
       }
       return c.json(resolved, 200)
     })
-    // Open (or reload) a live preview for a URL — used by the background-jobs strip's
-    // "Open preview" action to (re)attach the preview of a dev server a job advertised,
-    // even after the user closed the tab. Publishes `preview.updated` → the UI reveals.
+    // Open (or reload) a preview from a click: the editor's "Preview" on an HTML file, or the
+    // jobs strip's "Open preview" for a dev server. The window reveals the tab from this answer.
     .post('/open', zValidator('json', openSchema), async (c) => {
-      const result = await deps.openPreview(c.get('userId'), c.req.valid('json'))
-      // The core's refusal is a sentence for the model. Sent flat as `{ok:false, content}` it was
-      // invisible to the UI: `unwrap()` reads the app envelope, so a mini app's "Preview" button
-      // got a 400 with no message and reported nothing at all. The envelope is what every other
-      // route speaks, and `content` is already the sentence a person can act on.
-      if (!result.ok) return jsonError(c, 400, 'preview_refused', result.content)
+      const { projectId, url, root } = c.req.valid('json')
+      const userId = c.get('userId')
+      const result = await openPreview({
+        projectDir: await deps.resolveProjectDir(userId, projectId),
+        url,
+        ...(root ? { root } : {}),
+        scope: `${userId}\0${projectId}`,
+      })
+      if (!result.ok) return jsonError(c, 400, 'preview_refused', result.reason)
       return c.json(result, 200)
     })
 

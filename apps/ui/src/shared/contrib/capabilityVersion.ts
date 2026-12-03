@@ -1,4 +1,4 @@
-import type { CapabilitySnapshot } from '@/shared/api/contracts'
+import type { MiniAppContributionsResponse } from '@/shared/api/contracts'
 import { sameEnabledNames } from './miniAppContribSnapshot'
 
 let capabilityVersion = 0
@@ -11,10 +11,10 @@ let lastDocument: { projectId: string; revision: number; enabledNames: Set<strin
  * scopes; only the server revision moving, or a scope's own enabled set moving, is.
  */
 export function noteCapabilityDocument(
-  document: CapabilitySnapshot,
+  document: MiniAppContributionsResponse,
   enabledNames: Set<string> | null,
 ): void {
-  const projectId = document.scope.projectId
+  const projectId = document.projectId
   if (
     lastDocument &&
     (document.revision !== lastDocument.revision ||

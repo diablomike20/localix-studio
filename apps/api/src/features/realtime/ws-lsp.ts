@@ -53,7 +53,7 @@ export type RealtimeLspService = Pick<
  * is supposed to close it again — but a dropped connection never sends the clean
  * `lsp.close`. Without {@link LspChannel.teardown}, the service and the language
  * server keep the stale buffer forever and go on re-publishing diagnostics for a
- * session nobody is watching. That is per-connection resource ownership, not a
+ * project nobody is watching. That is per-connection resource ownership, not a
  * phase of the socket's life, so it belongs with the code that acquires the
  * resource rather than scattered across `onMessage` and `onClose`.
  *
@@ -96,11 +96,11 @@ let connectionSeq = 0
 export function createLspChannel(deps: LspChannelDeps): LspChannel {
   const { lsp, userId, logger } = deps
   /** Docs this connection opened, so a drop without a clean `lsp.close` still releases them. */
-  const opened = new Map<string, { sessionId: string; file: string }>()
+  const opened = new Map<string, { projectId: string; file: string }>()
   /**
    * This connection's identity, handed to the service so it can tell holders apart.
    * There is ONE socket per browser tab, and the service keys documents by
-   * (session, file) — so without this, a second tab's `open` replaced the first's
+   * (project, file) — so without this, a second tab's `open` replaced the first's
    * claim and EITHER tab's close (or `teardown` on either socket dropping) closed the
    * document on the language server while the other still had the buffer live.
    */
@@ -126,8 +126,8 @@ export function createLspChannel(deps: LspChannelDeps): LspChannel {
   return {
     teardown() {
       if (!lsp || opened.size === 0) return
-      for (const { sessionId, file } of opened.values()) {
-        lsp.close(userId, sessionId, file, consumerId).catch(() => {})
+      for (const { projectId, file } of opened.values()) {
+        lsp.close(userId, projectId, file, consumerId).catch(() => {})
       }
       opened.clear()
     },
@@ -142,20 +142,20 @@ export function createLspChannel(deps: LspChannelDeps): LspChannel {
         case 'lsp.save':
         case 'lsp.close': {
           if (lsp) {
-            const docKey = `${command.sessionId}\n${command.file}`
+            const docKey = `${command.projectId}\n${command.file}`
             if (command.kind === 'lsp.open')
-              opened.set(docKey, { sessionId: command.sessionId, file: command.file })
+              opened.set(docKey, { projectId: command.projectId, file: command.file })
             else if (command.kind === 'lsp.close') opened.delete(docKey)
             const run =
               command.kind === 'lsp.close'
-                ? lsp.close(userId, command.sessionId, command.file, consumerId)
+                ? lsp.close(userId, command.projectId, command.file, consumerId)
                 : command.kind === 'lsp.save'
-                  ? lsp.save(userId, command.sessionId, command.file)
+                  ? lsp.save(userId, command.projectId, command.file)
                   : command.kind === 'lsp.open'
                     ? // `open` carries the holder; `change` doesn't need one — it only
                       // re-syncs a buffer this connection already claimed.
-                      lsp.open(userId, command.sessionId, command.file, command.content, consumerId)
-                    : lsp.change(userId, command.sessionId, command.file, command.content)
+                      lsp.open(userId, command.projectId, command.file, command.content, consumerId)
+                    : lsp.change(userId, command.projectId, command.file, command.content)
             Promise.resolve(run).catch((error) =>
               logger.warn({
                 event: 'ws.lsp_failed',
@@ -179,7 +179,7 @@ export function createLspChannel(deps: LspChannelDeps): LspChannel {
         case 'lsp.documentHighlight':
         case 'lsp.signatureHelp':
         case 'lsp.prepareRename': {
-          const { kind, sessionId, file, position } = command
+          const { kind, projectId, file, position } = command
           return answer(reply, fail, null, (l) => {
             const op =
               kind === 'lsp.hover'
@@ -199,45 +199,45 @@ export function createLspChannel(deps: LspChannelDeps): LspChannel {
                             : kind === 'lsp.prepareRename'
                               ? l.prepareRename
                               : l.references
-            return op(userId, sessionId, file, position)
+            return op(userId, projectId, file, position)
           })
         }
 
         case 'lsp.rename':
           return answer(reply, fail, null, (l) =>
-            l.rename(userId, command.sessionId, command.file, command.position, command.newName),
+            l.rename(userId, command.projectId, command.file, command.position, command.newName),
           )
         case 'lsp.formatDocument':
           return answer(reply, fail, null, (l) =>
-            l.formatDocument(userId, command.sessionId, command.file, command.options),
+            l.formatDocument(userId, command.projectId, command.file, command.options),
           )
         case 'lsp.applyCodeAction':
           return answer(reply, fail, null, (l) =>
-            l.applyCodeAction(userId, command.sessionId, command.file, command.action),
+            l.applyCodeAction(userId, command.projectId, command.file, command.action),
           )
         case 'lsp.documentSymbols':
           return answer(reply, fail, null, (l) =>
-            l.documentSymbols(userId, command.sessionId, command.file),
+            l.documentSymbols(userId, command.projectId, command.file),
           )
         case 'lsp.workspaceSymbols':
           return answer(reply, fail, null, (l) =>
-            l.workspaceSymbols(userId, command.sessionId, command.query),
+            l.workspaceSymbols(userId, command.projectId, command.query),
           )
 
         // List requests — neutral fallback is an empty list, not null.
         case 'lsp.inlayHint':
           return answer(reply, fail, [], (l) =>
-            l.inlayHint(userId, command.sessionId, command.file, command.range),
+            l.inlayHint(userId, command.projectId, command.file, command.range),
           )
         case 'lsp.documentColor':
           return answer(reply, fail, [], (l) =>
-            l.documentColor(userId, command.sessionId, command.file),
+            l.documentColor(userId, command.projectId, command.file),
           )
         case 'lsp.codeAction':
           return answer(reply, fail, [], (l) =>
             l.codeAction(
               userId,
-              command.sessionId,
+              command.projectId,
               command.file,
               command.range,
               command.kinds,

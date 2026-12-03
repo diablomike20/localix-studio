@@ -18,14 +18,10 @@ export type MiniAppChange<Entity extends string = string> =
 
 /**
  * A core entity that is gone, as a mini app hears it: its ref only, never its content. A mini app
- * cleans up what it kept about it (a card's assignee, a cached chat). `agent` is a deleted agent,
- * never one renamed: `id` is its last handle, `agentId` its stable id (what a mini app stores).
+ * cleans up what it kept about it (a link to the project from another board). Chats are
+ * localixd's and never reach this stream; a project is the one core entity a mini app keys by.
  */
-export type CoreDeletion =
-  | { entity: 'agent'; ref: { id: string; scope: string; agentId?: string } }
-  | { entity: 'chat'; ref: { id: string; userId: string } }
-  | { entity: 'project'; ref: { id: string; userId: string } }
-  | { entity: 'provider.connection'; ref: { id: string; userId: string; providerId: string } }
+export type CoreDeletion = { entity: 'project'; ref: { id: string; userId: string } }
 
 /** The host capability a mini app backend receives as `host.changes`. */
 export interface ChangeFeedHost {

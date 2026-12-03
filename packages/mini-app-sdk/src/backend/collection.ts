@@ -11,7 +11,7 @@ import type { SemanticSourceItem } from './semantic'
  * folder, a route per action that answers with the new list, the store feed that tells an open view
  * the agent changed something, a tool path into the same store, and, sometimes, a semantic source.
  * Each part had its own way to go wrong (a second copy of the state in the view, a route that
- * answered with the item instead of the list, a per-chat store resolved from the wrong session).
+ * answered with the item instead of the list, a per-project store resolved from the wrong project).
  *
  * A collection is the spec of that list: what an item is, what a person or the agent sends to add
  * one, and how an item is made from it. The mini app keeps only its business rules; `createMiniApp`
@@ -26,17 +26,17 @@ export interface CollectionSpec<T extends { id: string }, S extends z.ZodRawShap
   input: z.ZodObject<S>
   /** The item made from one validated input: the business rule of adding. */
   create: (input: z.infer<z.ZodObject<S>>, meta: { id: string; now: Date }) => T
-  /** `app`: one list for the mini app (`ctx.dataDir`). `chat`: one list per chat. Default `app`. */
-  scope?: 'app' | 'chat'
+  /** `app`: one list for the mini app (`ctx.dataDir`). `project`: one list per project. Default `app`. */
+  scope?: 'app' | 'project'
   /** Keep only the newest `limit` items. Default 1000. */
   limit?: number
-  /** The text the embedding model indexes, to find items by meaning (`app` scope only). */
+  /** The text the host's search index matches a query's words against (`app` scope only). */
   search?: (item: T) => string
 }
 
-/** Which chat a `chat`-scoped call is for: `context.session.id` in a tool, `c.env` in a route. */
+/** Which project a `project`-scoped call is for: `context.project.id` in a tool, `c.env` in a route. */
 export interface CollectionWhere {
-  sessionId?: string | null
+  projectId?: string | null
   userId?: string
 }
 
@@ -55,7 +55,7 @@ export interface Collection<T extends { id: string }, S extends z.ZodRawShape> {
   ): Promise<T | null>
   /** False when the id is unknown. */
   remove(id: string, where?: CollectionWhere): Promise<boolean>
-  /** Items nearest in meaning to `text`, best first; empty until the embedding model is ready. */
+  /** Items that best match the words of `text`, best first; empty until the host's index answers. */
   search(text: string, options?: { limit?: number; userId?: string }): Promise<T[]>
   /** The folder a scope's items live in: for routes and the store feed. */
   folder(where?: CollectionWhere): Promise<string>
@@ -102,14 +102,14 @@ export function openCollection<T extends { id: string }, S extends z.ZodRawShape
   const patchSchema = changeSchema(spec.input)
   const limit = spec.limit ?? DEFAULT_LIMIT
   const semantic =
-    spec.search && spec.scope !== 'chat' ? (ctx.semantic ?? ctx.host?.semantic) : undefined
+    spec.search && spec.scope !== 'project' ? (ctx.semantic ?? ctx.host?.semantic) : undefined
 
   const folder = async (where: CollectionWhere = {}): Promise<string> => {
-    if (spec.scope !== 'chat') return ctx.dataDir
-    if (!where.sessionId)
-      throw new Error(`The ${spec.name} collection needs the chat it belongs to.`)
-    if (!ctx.sessionStorage) throw new Error('This host keeps no data per chat.')
-    return ctx.sessionStorage.resolveDataDir(where.userId ?? ctx.userId, where.sessionId)
+    if (spec.scope !== 'project') return ctx.dataDir
+    if (!where.projectId)
+      throw new Error(`The ${spec.name} collection needs the project it belongs to.`)
+    if (!ctx.projectStorage) throw new Error('This host keeps no data per project.')
+    return ctx.projectStorage.resolveDataDir(where.userId ?? ctx.userId, where.projectId)
   }
   const store = async (where?: CollectionWhere): Promise<JsonStore<{ items: T[] }>> =>
     openJsonStore({

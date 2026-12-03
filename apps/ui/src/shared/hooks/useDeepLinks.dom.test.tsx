@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, spyOn, test } from 'bun:test'
 import { registerDom } from '@localixai/kit/testing/dom'
 import { backendClient } from '@/shared/api/client'
-import { publishPageOpenChat } from '@/shared/lib/pageOpenChat'
+import { publishPageProject } from '@/shared/lib/pageProject'
 import { registerInspectorHandler, type InspectorRequest } from '@/shared/lib/inspectorBus'
 import { resetDesktopInvokeEventsForTests } from '@/shared/lib/tauri'
 import { useDeepLinks } from './useDeepLinks'
@@ -30,7 +30,7 @@ test('the shell handshake opens multiple files in order in the chat on screen, w
   const previousHash = window.location.hash
   const received: InspectorRequest[] = []
   const unregister = registerInspectorHandler((request) => received.push(request))
-  let withdraw = publishPageOpenChat(null)
+  let withdraw = publishPageProject(null)
   shell.__LOCALIX_DESKTOP = true
   shell.__TAURI__ = {
     core: {
@@ -54,17 +54,17 @@ test('the shell handshake opens multiple files in order in the chat on screen, w
     expect(resolved).toEqual(['/a.json'])
     expect(received).toEqual([])
     withdraw()
-    withdraw = publishPageOpenChat('chat-a')
+    withdraw = publishPageProject('chat-a')
     await act(async () => {})
     expect(resolved).toEqual(['/a.json', '/b.json'])
     expect(received).toEqual([
-      { kind: 'file', sessionId: 'chat-a', path: '/a.json' },
-      { kind: 'file', sessionId: 'chat-a', path: '/b.json' },
+      { kind: 'file', projectId: 'chat-a', path: '/a.json' },
+      { kind: 'file', projectId: 'chat-a', path: '/b.json' },
     ])
     // Opening a file never navigates to a project, so the hash is untouched by the opens.
     expect(window.location.hash).toBe(previousHash)
-    window.__localixDeepLink?.('localix://session/chat-a')
-    expect(window.location.hash).toBe('#/chat/chat-a')
+    window.__localixDeepLink?.('localix://project/chat-a')
+    expect(window.location.hash).toBe('#/project/chat-a')
     withdraw()
   } finally {
     await act(async () => root.unmount())

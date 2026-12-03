@@ -44,11 +44,11 @@ describe('notification routes', () => {
     const { app, journal } = await harness()
     journal.record('local-user', {
       key: 'run:S1:m1',
-      topic: 'run.failed',
-      category: 'agent',
+      topic: 'terminal.finished',
+      category: 'terminal',
       severity: 'error',
-      title: 'Agent run failed',
-      origin: { kind: 'session', sessionId: 'S1', projectId: null },
+      title: 'Command failed',
+      origin: { kind: 'project', projectId: 'P1' },
     })
     await journal.flush()
     const first = await (await app.request('/rpc/notifications')).json()

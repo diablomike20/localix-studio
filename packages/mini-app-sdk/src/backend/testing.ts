@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { defineAgentTool } from '@localixai/agent/agents'
+import { defineAgentTool } from './agent-tool'
 import { z } from 'zod'
 import type { MiniAppContext } from './context'
 import type { MiniAppRouteScope } from './http'
@@ -15,14 +15,14 @@ import type { BackendSubsystem } from './subsystem'
  * backend touches, so a test reads as the behaviour: "the agent logs a meal, the screen lists it".
  */
 
-/** The user and chat a test acts as. */
+/** The user and project a test acts as. */
 export const TEST_USER = 'test-user'
-export const TEST_CHAT = 'test-chat'
+export const TEST_PROJECT = 'test-project'
 
 /**
  * A `ctx` for `register(ctx)`: temporary data folders (removed by `await using`), the real
- * `defineTool` and `z`, `config` as given, and `host` services the test fakes (`decisions`,
- * `semantic`, `wake`). Anything else a backend reads is absent, as on a lean host.
+ * `defineTool` and `z`, `config` as given, and `host` services the test fakes (`semantic`,
+ * `wake`). Anything else a backend reads is absent, as on a lean host.
  */
 export async function testMiniAppContext(options: {
   name: string
@@ -41,12 +41,10 @@ export async function testMiniAppContext(options: {
     z,
     defineTool: defineAgentTool,
     log: () => {},
-    sessionStorage: {
-      resolveDataDir: async (_userId: string, sessionId: string) => join(root, 'chats', sessionId),
+    projectStorage: {
+      resolveDataDir: async (_userId: string, projectId: string) =>
+        join(root, 'projects', projectId),
     },
-    // What every real load carries is on the context, as the host puts it there: a tool test then
-    // reaches the decision model through the same field the tool's own load gives it.
-    ...(options.host?.decisions ? { decisions: options.host.decisions } : {}),
     ...(options.host ? { host: options.host } : {}),
     [Symbol.asyncDispose]: () => rm(root, { recursive: true, force: true }),
   }
@@ -60,25 +58,25 @@ const backendOf = (registration: MiniAppRegistration): BackendSubsystem => {
 }
 
 /**
- * Call a tool as the agent does, in `sessionId`'s chat. Resolves to its text and whether it
+ * Call a tool as the agent does, from a chat in `projectId`. Resolves to its text and whether it
  * reported an error.
  */
 export async function callTool(
   registration: MiniAppRegistration,
   name: string,
   input: unknown,
-  options: { sessionId?: string } = {},
+  options: { projectId?: string } = {},
 ): Promise<{ text: string; isError: boolean }> {
   const tools = registration.tools ?? []
   const tool = tools.find((candidate) => candidate.name === name)
   if (!tool) {
     throw new Error(`No tool "${name}": the tools are ${tools.map((t) => t.name).join(', ')}.`)
   }
-  const sessionId = options.sessionId ?? TEST_CHAT
+  const projectId = options.projectId ?? TEST_PROJECT
   const parsed = tool.inputSchema ? (tool.inputSchema as z.ZodType).parse(input) : input
   const result = await tool.execute(`call-${name}`, parsed, undefined, undefined, {
-    session: { id: sessionId, scratchDir: tmpdir() },
-  } as never)
+    project: { id: projectId },
+  })
   return { text: result.content, isError: result.isError === true }
 }
 
@@ -88,13 +86,12 @@ export async function requestRoute(
   method: string,
   path: string,
   body?: unknown,
-  options: { sessionId?: string } = {},
+  options: { projectId?: string } = {},
 ): Promise<{ status: number; json: unknown }> {
   const scope: MiniAppRouteScope = {
     userId: TEST_USER,
-    projectId: '',
+    projectId: options.projectId ?? TEST_PROJECT,
     cwd: tmpdir(),
-    ...(options.sessionId ? { sessionId: options.sessionId } : {}),
   }
   const response = await backendOf(registration).routeMount!.app.request(
     path,
@@ -111,9 +108,9 @@ export async function requestRoute(
 }
 
 /**
- * A semantic index for `host: { semantic }` that matches by words instead of meaning: an item
- * matches when its text holds every word of the query. Like the real one it answers nothing until
- * `ready` — the embedding model is downloading — so a test covers both answers of a search tool.
+ * A semantic index for `host: { semantic }` that matches by words, simpler than the host's: an
+ * item matches when its text holds every word of the query. It answers nothing until `ready` is
+ * set, so a test covers both answers of a search tool: matches, and none.
  */
 export function fakeSemantic(): SemanticIndexHost & { ready: boolean } {
   const sources = new Map<string, SemanticSource>()

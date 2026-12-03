@@ -5,7 +5,7 @@ import { createStoreChangeFeed } from './store-change-feed'
 import type { z } from 'zod'
 
 /**
- * Durable JSON state for a mini app, kept under `ctx.dataDir` or a session folder.
+ * Durable JSON state for a mini app, kept under `ctx.dataDir` or a project folder.
  *
  * What a person creates must survive a restart, a rebuild and a closed pane, and the agent's
  * tools must see exactly what the view shows. Written ad hoc, that goes wrong in three known ways:

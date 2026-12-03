@@ -7,7 +7,7 @@ import { join } from 'node:path'
  *
  * WKWebView never matches `prefers-reduced-transparency`, so a page knows the setting only when
  * the shell stamps `data-reduce-transparency` on it (`display_options.rs`). Only the workspace
- * window was stamped: the agent island and a standalone mini app's window stayed translucent with
+ * window was stamped: a standalone mini app's window stayed translucent with
  * the setting on. A window built anywhere else must go through `display_options` too.
  */
 const SRC = join(import.meta.dir, '../src-tauri/src')
@@ -19,7 +19,7 @@ const source = (name: string) => sources.find((file) => file.name === name)?.tex
 describe('Reduce transparency reaches every window', () => {
   test('each Tauri window builder goes through display_options::stamped', () => {
     const builders = sources.filter((file) => file.text.includes('WebviewWindowBuilder::new('))
-    expect(builders.map((file) => file.name).sort()).toEqual(['island.rs', 'workspace_builder.rs'])
+    expect(builders.map((file) => file.name).sort()).toEqual(['workspace_builder.rs'])
     for (const file of builders)
       expect([file.name, file.text]).toEqual([
         file.name,
@@ -35,7 +35,7 @@ describe('Reduce transparency reaches every window', () => {
     expect(elsewhere).toEqual([])
   })
 
-  test('a workspace becoming key re-tells every open window, the island included', () => {
+  test('a workspace becoming key re-tells every open window', () => {
     expect(source('workspace_lifecycle.rs')).toContain('display_options::restamp(')
     expect(source('display_options.rs')).toContain('webview_windows()')
   })

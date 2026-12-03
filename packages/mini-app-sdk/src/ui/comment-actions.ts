@@ -10,8 +10,8 @@ import type { IconComponent, MiniAppOwnedContribution } from './contrib'
  * destination itself.
  */
 export interface CommentBatch {
-  /** The chat the comments were written in. */
-  sessionId: string
+  /** The project the commented files belong to. */
+  projectId: string
   /** A short title derived from what the comments are about. */
   title: string
   /** Every comment, as markdown, with its target line quoted. */

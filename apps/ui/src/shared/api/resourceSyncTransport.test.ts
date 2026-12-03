@@ -1,54 +1,50 @@
 import { describe, expect, test } from 'bun:test'
-import type { AgentStreamEvent } from './contracts'
+import type { WorkspaceEvent } from '@localixai/api/client'
+
 import { startResourceSyncTransport } from './resourceSyncTransport'
 
-function harness(resumed: boolean, connected = false) {
-  const calls: unknown[] = []
-  const handlers = { connected: () => {}, resync: () => {}, down: () => {} }
-  let onEvent: (id: string, event: AgentStreamEvent) => void = () => {}
+function harness(connected = false) {
+  const handlers: { open?: () => void; down?: () => void } = {}
+  let onEvent: (projectId: string | null, event: WorkspaceEvent) => void = () => {}
   const socket = {
-    onConnected: (handler: () => void) => ((handlers.connected = handler), () => {}),
+    onConnected: (handler: () => void) => ((handlers.open = handler), () => {}),
     onDisconnect: (handler: () => void) => ((handlers.down = handler), () => {}),
-    onResyncRequired: (handler: () => void) => ((handlers.resync = handler), () => {}),
-    onSessionEvent: (handler: typeof onEvent) => ((onEvent = handler), () => {}),
+    onWorkspaceEvent: (handler: typeof onEvent) => ((onEvent = handler), () => {}),
     isConnected: () => connected,
-    resumedWithReplay: () => resumed,
   }
+  const calls: unknown[][] = []
   const sync = {
-    connected: (options?: { replayed?: boolean }) => calls.push(['connected', options]),
+    connected: () => calls.push(['connected']),
     disconnected: () => calls.push(['disconnected']),
     invalidate: (resources: readonly string[]) => calls.push(['invalidate', resources]),
   }
   const stop = startResourceSyncTransport(socket as never, sync as never)
-  return { calls, handlers, stop, emit: (event: object) => onEvent('s', event as never) }
+  return { handlers, emit: (event: WorkspaceEvent) => onEvent(null, event), calls, stop }
 }
 
-describe('resource sync transport', () => {
-  test('a reconnect that replayed every missed frame tells the scheduler so', () => {
-    const { calls, handlers } = harness(true)
-    handlers.connected()
-    expect(calls).toEqual([['connected', { replayed: true }]])
+describe('resource sync over the socket', () => {
+  test('every open re-reads everything, since the server replays nothing', () => {
+    const { handlers, calls } = harness()
+    handlers.open?.()
+    handlers.down?.()
+    handlers.open?.()
+    expect(calls).toEqual([['connected'], ['disconnected'], ['connected']])
   })
 
-  test('an open that did not resume reads everything', () => {
-    const { calls } = harness(false, true)
-    expect(calls).toEqual([['connected', { replayed: false }]])
+  test('a socket already open when the transport starts counts as an open', () => {
+    expect(harness(true).calls).toEqual([['connected']])
   })
 
-  test('a replay found incomplete reads everything again', () => {
-    const { calls, handlers } = harness(true)
-    handlers.connected()
-    handlers.resync()
-    expect(calls).toEqual([
-      ['connected', { replayed: true }],
-      ['connected', undefined],
-    ])
+  test('a resources poke re-reads what it names; other workspace events do not', () => {
+    const { emit, calls } = harness()
+    emit({ type: 'resources.changed', resources: ['projects', 'store'] })
+    emit({ type: 'fs.changed', projectId: 'p1', paths: [] })
+    expect(calls).toEqual([['invalidate', ['projects', 'store']]])
   })
 
-  test('replayed resource pokes still invalidate what they name', () => {
-    const { calls, emit, stop } = harness(true)
-    emit({ type: 'resources.changed', resources: ['providers'] })
+  test('stopping it leaves the scheduler disconnected', () => {
+    const { calls, stop } = harness()
     stop()
-    expect(calls).toEqual([['invalidate', ['providers']], ['disconnected']])
+    expect(calls).toEqual([['disconnected']])
   })
 })

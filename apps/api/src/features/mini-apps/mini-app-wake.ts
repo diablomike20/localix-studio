@@ -1,27 +1,16 @@
 /**
- * A MINI APP STARTS A TURN IN A SESSION, AND THE AGENT ANSWERS THROUGH THE MINI APP'S TOOLS.
- *
- * The seam this replaces handed a mini app `wakeSession({ content })` and answered `void`, and
- * every gap in it broke the first mini app that leaned on it — a game waiting for the agent's move:
- *   - nothing came back, so the game could not tell a wake that landed from one that went nowhere,
- *     and waited for a move that was never coming;
- *   - the woken turn found the game's tools deferred behind `ToolSearch`, and spent its first
- *     call fetching the schema of the tool it had been woken to use;
- *   - the turn read as "via External", a webhook, and the model got the mini app's words with
- *     nothing saying the person had not typed them;
- *   - a double click woke the session twice.
+ * A MINI APP STARTS A TURN IN A PROJECT'S CHAT, AND THE AGENT ANSWERS THROUGH THE MINI APP'S TOOLS.
  *
  * One request, answered in three steps that each guard the next: CHECK the request (a message, a
  * well-formed key, and only tools THIS mini app registered — the host knows them from the load) →
- * FRAME it (where it came from and which tools answer it) → DELIVER it through the one wake
- * delivery, which activates the tools in the same admission. The shape is an idempotency key, an
- * outcome instead of a throw, and the host stamping the source, plus the tools the turn answers
- * with.
+ * FRAME it (where it came from and which tools answer it, so the model knows the person did not
+ * type it) → DELIVER it into the localixd chat open in Studio for that project, as the person's next message. The
+ * answer is an outcome, never a throw: a game waiting for the agent's move learns whether its wake
+ * landed.
  */
 import type { MiniAppWakeOutcome, MiniAppWakeRequest } from '@localixai/mini-app-sdk/backend'
 
-import type { WakeRequest } from '../chat/contracts'
-import type { WakeOutcome } from '../triggers/delivery'
+import { agentToolName } from './tool-policy'
 
 /** A wake is a notice, not a document: past this the agent is being handed a report to read. */
 export const MINI_APP_WAKE_MESSAGE_MAX = 2_000
@@ -38,8 +27,8 @@ export function checkMiniAppWake(
   request: MiniAppWakeRequest,
   ownedTools: readonly string[],
 ): Checked {
-  if (!request.userId?.trim() || !request.sessionId?.trim())
-    return { ok: false, reason: 'a wake needs the userId and sessionId of the session to wake' }
+  if (!request.userId?.trim() || !request.projectId?.trim())
+    return { ok: false, reason: 'a wake needs the userId and the projectId whose chat it wakes' }
   const message = request.message?.trim() ?? ''
   if (!message) return { ok: false, reason: 'the message is empty' }
   if (message.length > MINI_APP_WAKE_MESSAGE_MAX)
@@ -64,29 +53,28 @@ export function checkMiniAppWake(
 /**
  * The words the woken turn reads. The bracket line is the provenance a model cannot get from the
  * row's origin tag — it never sees that — so it says who sent it, that the person did not type it,
- * and what answers it. The same shape as the webhook's `wrapInboundMessage`.
+ * and what answers it.
  */
 export function frameMiniAppWake(app: string, message: string, tools: readonly string[]): string {
-  const answer = tools.length > 0 ? ` Answer with its tools: ${tools.join(', ')}.` : ''
+  // Named as the agent sees them through Localix's MCP server.
+  const names = tools.map((tool) => agentToolName(app, tool))
+  const answer = names.length > 0 ? ` Answer with its tools: ${names.join(', ')}.` : ''
   return `[From the "${app}" mini app — sent by the app, not typed by the user.${answer}]\n\n${message}`
 }
 
 export interface MiniAppWakesDeps {
-  /** The one wake delivery. Read per wake: it is bound after the mini app hosts are built. */
-  deliver: (request: WakeRequest) => Promise<WakeOutcome>
-  logger: { warn: (entry: Record<string, unknown>) => void }
+  /** Sends the text into the project's chat: false when Studio has none open for it. */
+  deliver: (projectId: string, content: string) => boolean
 }
 
-/**
- * The `wake` host service, one per mini app, checked against what each mini app registered on the
- * latest load — replaced whole on every load, so a rebuilt mini app's renamed tool is refused at
- * once.
- */
+/** How many wake keys are remembered, so a double click does not wake the chat twice. */
+const KEYS_KEPT = 256
+
 export function createMiniAppWakes(deps: MiniAppWakesDeps) {
   let ownedTools = new Map<string, readonly string[]>()
-
+  const delivered = new Set<string>()
   return {
-    /** Record what a load registered. A mini app loaded in several scopes owns the union. */
+    /** The tools each loaded mini app registers, which its wakes may name. */
     recordTools(loaded: readonly { name: string; toolNames: readonly string[] }[]): void {
       const next = new Map<string, string[]>()
       for (const miniApp of loaded)
@@ -95,28 +83,20 @@ export function createMiniAppWakes(deps: MiniAppWakesDeps) {
         ])
       ownedTools = next
     },
-
     forMiniApp(miniAppName: string) {
       return async (request: MiniAppWakeRequest): Promise<MiniAppWakeOutcome> => {
         const checked = checkMiniAppWake(request, ownedTools.get(miniAppName) ?? [])
         if (!checked.ok) return { status: 'refused', reason: checked.reason }
-        const outcome = await deps.deliver({
-          userId: request.userId,
-          sessionId: request.sessionId,
-          content: frameMiniAppWake(miniAppName, checked.message, checked.tools),
-          source: 'mini-app',
-          miniApp: miniAppName,
-          ...(checked.key ? { deliveryKey: `mini-app:${miniAppName}:${checked.key}` } : {}),
-        })
-        if (outcome.status !== 'failed') return outcome
-        // The one outcome worth an operator's attention; the mini app is told the same reason.
-        deps.logger.warn({
-          event: 'mini_app_wake.failed',
-          miniApp: miniAppName,
-          sessionId: request.sessionId,
-          err: outcome.detail,
-        })
-        return { status: 'failed', reason: outcome.detail }
+        const once = checked.key === undefined ? null : `${miniAppName}:${checked.key}`
+        if (once !== null && delivered.has(once)) return { status: 'delivered' }
+        const content = frameMiniAppWake(miniAppName, checked.message, checked.tools)
+        if (!deps.deliver(request.projectId, content))
+          return { status: 'missed', reason: 'no chat is open in Studio for this project' }
+        if (once !== null) {
+          delivered.add(once)
+          if (delivered.size > KEYS_KEPT) delivered.delete(delivered.values().next().value!)
+        }
+        return { status: 'delivered' }
       }
     },
   }

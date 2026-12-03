@@ -26,26 +26,16 @@ export type {
   EditorPosition,
   EditorCursorStatus,
   EditorCompletionItem,
-  HoverSource,
   CompletionSource,
-  DefinitionSource,
-  DefinitionTargetSource,
-  SignatureHelpSource,
   EditorSelectionRange,
   EditorCodeAction,
-  DocumentHighlightSource,
-  InlayHintSource,
-  DocumentColorSource,
   EditorHunk,
   EditorSuggestion,
   EditorTextSelection,
-  EditorContentChange,
   EditorRenameResult,
   FormatTextSource,
 } from './types'
-export type { NextEditSource, NextEditRequest } from './nextEditPrediction'
 export type { EditorHandle } from './editorHandle'
-export type { MonacoEditorExtension } from './monaco/extensions'
 export type { CodeEditorProps } from './codeEditorProps'
 
 /** Monaco-backed editor primitive. Backend and feature-layer contracts stay editor-agnostic. */
@@ -61,7 +51,6 @@ export function CodeEditor(props: CodeEditorProps) {
     scrollbarMarkersEnabled = true,
     bracketColorizationEnabled = true,
     stickyScrollEnabled = true,
-    nextEdit,
     commentRanges,
     stickySymbols,
     blameSource,
@@ -158,7 +147,6 @@ export function CodeEditor(props: CodeEditorProps) {
     // setValue may normalize (line endings), so what the model now holds is not
     // necessarily `value` — drop the mirror rather than assume.
     modelTextRef.current = null
-    runtime.prediction?.invalidate()
     if (followTail) runtime.editor.revealLine(runtime.model.getLineCount())
   }, [value, followTail])
 
@@ -208,10 +196,6 @@ export function CodeEditor(props: CodeEditorProps) {
   useEffect(() => {
     void runtimeRef.current?.decorations.setBlameSource(blameSource)
   }, [blameSource])
-
-  useEffect(() => {
-    runtimeRef.current?.prediction?.sync(nextEdit ?? null)
-  }, [nextEdit])
 
   useEffect(() => {
     const runtime = runtimeRef.current

@@ -35,13 +35,7 @@ export async function facetsOf(
           .sum<number>(
             eb
               .case()
-              .when(
-                eb.and([
-                  eb('s.installed', '=', 1),
-                  eb('l.authored', 'is', null),
-                  eb('l.bundled', '=', 0),
-                ]),
-              )
+              .when(eb.and([eb('s.installed', '=', 1), eb('l.authored', 'is', null)]))
               .then(1)
               .else(0)
               .end(),

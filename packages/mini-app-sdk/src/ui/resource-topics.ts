@@ -4,7 +4,7 @@
  *
  * Every mini app here hit the same wall. A fact is written in one place — a picker in a sidebar, a
  * dialog on a canvas, a tool call the agent made — and READ somewhere that has no idea the write
- * happened: a titlebar glyph, a composer pill, another panel. The writer has no business knowing
+ * happened: a titlebar glyph, a status bar item, another panel. The writer has no business knowing
  * its readers exist, and the reader has no event to hang off.
  *
  * Five mini apps solved it, five times, with the same twenty lines: a module holding a `Set` of
@@ -33,7 +33,7 @@
  * are the mini app doing the thing and the surface being opened, and both are announceable.
  *
  * ── KEYS ────────────────────────────────────────────────────────────────────────
- * Some data is app-global (a machine's saved connections) and some is per-session (a chat's
+ * Some data is app-global (a machine's saved connections) and some is per-project (a project's
  * boards). Invalidating with a key says only that scope moved; invalidating without one says the
  * whole topic did. A reader watching one key hears both, and ignores another key's news.
  */
@@ -42,7 +42,7 @@ export interface ResourceTopic {
   /** `<app>:<thing>` — namespaced like every other mini-app-chosen identity. */
   readonly name: string
   /**
-   * Announce a change. `key` narrows it to one session or scope; omit it when the whole topic
+   * Announce a change. `key` narrows it to one project or scope; omit it when the whole topic
    * moved, which is the right call for app-global data and for a write that could touch anything.
    */
   invalidate(key?: string): void

@@ -26,7 +26,7 @@ import { COMMAND_PALETTE_OVERLAY_ID } from './CommandPalette.surface'
 interface CommandPaletteProps {
   /** The chat the palette acts for — a picked command that opens something opens it there.
    *  `null` when no chat is open: such a command then opens nothing chat-scoped. */
-  sessionId: string | null
+  projectId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
   commands: PaletteCommand[]
@@ -40,8 +40,8 @@ interface CommandPaletteProps {
  * cmdk owns the fuzzy filtering; picking a command closes the palette first,
  * then runs the action on the next tick so it can open another dialog cleanly.
  */
-export function CommandPalette({ sessionId, open, onOpenChange, commands }: CommandPaletteProps) {
-  const navigation = useUiNavigation({ sessionId })
+export function CommandPalette({ projectId, open, onOpenChange, commands }: CommandPaletteProps) {
+  const navigation = useUiNavigation({ projectId })
   const [query, setQuery] = useState('')
   const [mru, setMru] = useState<string[]>([])
   const requestedQuery = useRef<string | null>(null)

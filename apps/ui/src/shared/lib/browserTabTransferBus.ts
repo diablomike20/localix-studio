@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 export type BrowserTabTransferDestination = 'window' | 'tab'
 export interface BrowserTabDrag {
-  sessionId: string
+  projectId: string
   pageId: string
 }
 interface BrowserTabTransferPort {

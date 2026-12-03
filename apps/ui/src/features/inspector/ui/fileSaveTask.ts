@@ -42,7 +42,7 @@ export function adoptWrittenFile(
     | 'setConflict'
   >,
   write: {
-    sessionId: string
+    projectId: string
     path: string
     editPath: string
     savedBuffer: string
@@ -50,7 +50,7 @@ export function adoptWrittenFile(
     written: { path: string; hash: string }
   },
 ): void {
-  const { sessionId, path, editPath, savedBuffer, composed, written } = write
+  const { projectId, path, editPath, savedBuffer, composed, written } = write
   state.baseHashRef.current = written.hash
   state.baseContentRef.current = composed
   state.setBaseHash(written.hash)
@@ -60,9 +60,9 @@ export function adoptWrittenFile(
     state.setBuffer(composed)
     state.lastSyncedRef.current = composed
     if (editPath && composed !== savedBuffer)
-      void backendClient.lspChange(sessionId, editPath, composed)
-    if (editPath) void backendClient.lspSave(sessionId, editPath)
+      void backendClient.lspChange(projectId, editPath, composed)
+    if (editPath) void backendClient.lspSave(projectId, editPath)
   }
   state.setConflict(null)
-  fileContentCache.putText(sessionId, path, written.path, composed, written.hash)
+  fileContentCache.putText(projectId, path, written.path, composed, written.hash)
 }

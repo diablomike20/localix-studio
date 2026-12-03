@@ -53,8 +53,6 @@ test('in a split pane the sections are horizontal tabs under the search', async 
       'Editor',
       'Shortcuts',
       'Project',
-      'Permissions',
-      'Models',
       'System',
     ])
     expect(tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true')).toHaveLength(1)
@@ -103,11 +101,11 @@ test('the tabs are one tab stop moved with the arrow, Home and End keys', async 
 })
 
 test('in a wide pane the sections are still tabs above the page, with no column beside it', async () => {
-  const { container, cleanup } = await renderAt(1400, 'models')
+  const { container, cleanup } = await renderAt(1400, 'editor')
   try {
     expect(container.querySelector('nav')).toBeNull()
     const tablist = container.querySelector('[role="tablist"]')!
-    expect(tablist.querySelector('[aria-selected="true"]')?.textContent).toBe('Models')
+    expect(tablist.querySelector('[aria-selected="true"]')?.textContent).toBe('Editor')
     const page = Array.from(container.querySelectorAll('p')).find((p) => p.textContent === 'Page')!
     expect(tablist.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   } finally {

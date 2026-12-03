@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { DesktopUpdateState } from '@/shared/hooks/useDesktopUpdate'
-import type { LocalModelsStatus } from '@/shared/api/localModelsApi'
 import { buildActivity, type ActivityOps } from './activityItems'
 
 /** Every action a row can offer, recorded as the call it makes. */
@@ -12,9 +11,6 @@ function recordingOps() {
       void calls.push(
         `store ${target?.ref ? `${target.ref.kind}/${target.ref.id}` : target?.shelf}`,
       ),
-    pauseModel: (id) => void calls.push(`pause ${id}`),
-    resumeModel: (id) => void calls.push(`resume ${id}`),
-    cancelModel: (id) => void calls.push(`cancel ${id}`),
     updateStore: () => void calls.push('update store'),
     restartToUpdate: () => void calls.push('restart'),
   }
@@ -22,9 +18,6 @@ function recordingOps() {
 }
 
 const press = (action: { run: () => unknown } | undefined) => void action?.run()
-
-const models = (over: Partial<LocalModelsStatus>): LocalModelsStatus =>
-  ({ jobs: [], paused: [], installed: [], running: [], ...over }) as unknown as LocalModelsStatus
 
 const appUpdate = (over: Partial<DesktopUpdateState> = {}): DesktopUpdateState => ({
   available: true,
@@ -102,38 +95,6 @@ describe('what is happening in the background, as rows', () => {
     ])
     press(items[1]?.actions.find((action) => action.label === 'Open in the Store'))
     expect(calls).toEqual(['store plugin/review@localix'])
-  })
-
-  test('a model download can be paused or cancelled; a paused one resumed', () => {
-    const { ops, calls } = recordingOps()
-    const { items } = buildActivity(
-      {
-        localModels: models({
-          jobs: [
-            {
-              modelId: 'gemma',
-              label: 'Gemma 4',
-              background: false,
-              phase: 'downloading',
-              received: 50,
-              total: 200,
-              rate: null,
-              error: null,
-            },
-          ],
-          paused: [
-            { modelId: 'nomic', label: 'Nomic Embed', received: 1, total: 4, background: true },
-          ],
-        }),
-      },
-      ops,
-    )
-    expect(items.map(({ name, percent, state }) => ({ name, percent, state }))).toEqual([
-      { name: 'Gemma 4', percent: 25, state: 'running' },
-      { name: 'Nomic Embed', percent: 25, state: 'paused' },
-    ])
-    for (const action of [...items[0]!.actions, ...items[1]!.actions]) press(action)
-    expect(calls).toEqual(['pause gemma', 'cancel gemma', 'resume nomic', 'cancel nomic'])
   })
 
   test('the app update: offered with Restart to update, and a row with its percent while it downloads', () => {

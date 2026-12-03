@@ -160,9 +160,9 @@ const repositoryFiles = repositoryFilesResult.stdout
     (file) => file && existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink(),
   )
 
-// `localix`, the Localix marketplace (the one source the core trusts by name) and the Localix
-// Community list (the untrusted source it reads beside it) are the only repositories in the
-// organisation that a reader can open. Naming the retired ones here to
+// `localix`, the Localix marketplace (the one source the core trusts by name), the Localix
+// Community list (the untrusted source it reads beside it) and localixd (the daemon the chat runs
+// through) are the repositories in the organisation that a reader can open. Naming the retired ones here to
 // blocklist them would republish the very names the check exists to retire, and would miss the
 // next one; allowlisting the public ones instead needs no such list and fails closed on any name
 // that has not been made public.
@@ -171,6 +171,8 @@ const PUBLIC_REPOSITORIES = new Set([
   CANONICAL_REPOSITORY,
   LOCALIX_MARKETPLACE.repo.split('/')[1],
   LOCALIX_COMMUNITY.repo.split('/')[1],
+  // The daemon the chat runs the person's own agent through: public, and named where it is needed.
+  'localixd',
 ])
 const stalePublicRepositoryReferences = []
 const publicReferenceFiles = repositoryFiles.filter(

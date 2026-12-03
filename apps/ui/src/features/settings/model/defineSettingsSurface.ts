@@ -42,7 +42,6 @@ export function defineSettingsSurface({
     uri: settingsUiUri(tab),
     title,
     description,
-    agent: { description },
     keywords,
     group: 'Settings',
     Icon,

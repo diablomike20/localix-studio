@@ -22,7 +22,7 @@
 export type Chord = string | null
 
 /** Logical command categories — used only to group the settings list. */
-export type ShortcutCategory = 'navigation' | 'layout' | 'editor' | 'composer' | 'search' | 'files'
+export type ShortcutCategory = 'navigation' | 'layout' | 'editor' | 'files'
 
 export interface ShortcutCommand {
   /** Stable id — the persistence key for overrides. Never reuse/rename lightly. */

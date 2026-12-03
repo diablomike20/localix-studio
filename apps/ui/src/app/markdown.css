@@ -41,12 +41,10 @@
   width: 100%;
   overflow-wrap: anywhere;
 }
-.flowdown > *:first-child,
-.flowdown > .lx-content-block:first-child > :first-child {
+.flowdown > *:first-child {
   margin-top: 0;
 }
-.flowdown > *:last-child,
-.flowdown > .lx-content-block:last-child > :first-child {
+.flowdown > *:last-child {
   margin-bottom: 0;
 }
 .flowdown p,
@@ -57,9 +55,8 @@
   margin: 0.65rem 0;
 }
 /* A heading belongs to the text BELOW it: more space above than under, so a section reads as
-   one group instead of a title floating between two. The scale is a chat reply's, not a page's —
-   a 1.5rem h1 inside a message outweighed everything around it, the header of the message
-   included. `balance` keeps a two-line heading from ending on one orphaned word. */
+   one group instead of a title floating between two. The scale is a panel's, not a page's.
+   `balance` keeps a two-line heading from ending on one orphaned word. */
 .flowdown h1,
 .flowdown h2,
 .flowdown h3,
@@ -73,21 +70,8 @@
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.flowdown :is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6),
-.flowdown
-  > .lx-content-block:has(> :is(h1, h2, h3, h4, h5, h6))
-  + .lx-content-block
-  > :is(h1, h2, h3, h4, h5, h6) {
+.flowdown :is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6) {
   margin-top: 0.6em;
-}
-/* An agent reply that OPENS with a `#` heading has a title, set as a document's is: centred,
-   with a little more room under it. Only a leading `#` — `##` is a section, a later heading is
-   inside the reply — and only in an agent's reply (TextBubble's `data-author`), never in a
-   person's message or in Reader, which share this renderer. */
-[data-author='agent'] .flowdown > h1:first-child,
-[data-author='agent'] .flowdown > .lx-content-block:first-child > h1 {
-  margin-bottom: 0.7em;
-  text-align: center;
 }
 /* An author's section number (`## 1.2 Title`, the dialect): the outline position, set
    quieter than the title it precedes. */

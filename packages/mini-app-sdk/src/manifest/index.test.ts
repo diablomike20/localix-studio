@@ -58,10 +58,6 @@ describe('surfaces', () => {
   })
 })
 
-test('the SDK pins mini app API v2, the app layer', () => {
-  expect(MINI_APP_API_VERSION).toBe(2)
-})
-
 describe('mini app manifest core contract', () => {
   test('accepts one broad category and rejects unknown ones', () => {
     expect(miniAppManifestCoreSchema.parse({ name: 'game', category: 'games' }).category).toBe(

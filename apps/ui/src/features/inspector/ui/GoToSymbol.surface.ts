@@ -8,7 +8,6 @@ export default defineUiLocation({
   uri: 'localix://ui/picker/document-symbol',
   title: 'Go to symbol in file',
   description: 'Open symbols for the current file',
-  agent: { description: 'Open symbols for the current file' },
   keywords: ['outline', 'method', 'class', 'function'],
   group: 'Navigation',
   Icon: ListTree,

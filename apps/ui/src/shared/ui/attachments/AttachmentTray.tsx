@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { PendingAttachment } from '@/shared/lib/attachment-policy'
+import type { PendingAttachment } from '@/shared/lib/attachment'
 import { FileChip, FileChipStrip, RemoveBadge } from '@localixai/kit/file-chip'
 import { ImageLightbox, useLightboxPaging } from '@/shared/ui/image-lightbox'
 import { VoiceMessage } from '@/shared/ui/attachments/VoiceMessage'
@@ -32,7 +32,7 @@ export function AttachmentTray({
   onRemove: (id: string) => void
 }) {
   // Flat ordered list of preview-able images in the tray, so the lightbox can
-  // page ←/→ through the pending images the composer is holding.
+  // page ←/→ through the pending images the draft is holding.
   const images = useMemo(
     () =>
       attachments.flatMap((it) =>

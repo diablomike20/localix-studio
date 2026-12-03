@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { KeyRound } from 'lucide-react'
 
-import type { MiniAppUiHost, UiAnchorNode } from '@localixai/mini-app-sdk/ui'
+import type { MiniAppUiHost } from '@localixai/mini-app-sdk/ui'
 import { localixResourceUri } from '@localixai/mini-app-sdk/navigation'
 import type { WorkItem } from '@/shared/lib/workItem'
 import { LoadingHint } from '@localixai/kit/empty-hint'
@@ -18,20 +18,6 @@ function VaultWorkspaceBody({ item }: { item: WorkItem }) {
       <VaultWorkspaceLazy requestedKey={selectedKey} />
     </Suspense>
   )
-}
-
-const vaultChildren = (parentUri: string | null): UiAnchorNode[] => {
-  if (parentUri !== null) return []
-  return [
-    {
-      uri: localixResourceUri('vault', ['items']),
-      label: 'Vault',
-      detail: 'Secrets, provider credentials, and secure items',
-      hasChildren: false,
-      icon: 'vault',
-      group: 'Application',
-    },
-  ]
 }
 
 let registered = false
@@ -62,7 +48,6 @@ export function registerUi(host: MiniAppUiHost): void {
     id: 'vault',
     namespaces: ['vault'],
     icons: { vault: KeyRound },
-    listChildren: vaultChildren,
     resolve: (uri) => {
       if (uri === localixResourceUri('vault', ['items'])) {
         return {

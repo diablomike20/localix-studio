@@ -1,14 +1,12 @@
-import type { AgentTool } from '@localixai/agent/agents'
+import type {
+  AgentTool,
+  MiniAppContext,
+  MiniAppRegistration,
+} from '@localixai/mini-app-sdk/backend'
 
 import { isRecord } from '../../lib/record'
 import { withAppViewResults } from './native-app-view'
 import type { BackendSubsystem } from '../ext/subsystem-contrib'
-import type {
-  MemoryProvider,
-  MiniAppChannel,
-  MiniAppContext,
-  MiniAppRegistration,
-} from '@localixai/mini-app-sdk/backend'
 
 /**
  * Structural shaping of whatever a native mini app's `register()` returns into the real runtime
@@ -22,14 +20,6 @@ export interface NativeModuleExports {
 
 export type RegisterResult = MiniAppRegistration | undefined
 
-function looksLikeChannel(c: unknown): c is MiniAppChannel {
-  return (
-    isRecord(c) &&
-    typeof c.name === 'string' &&
-    typeof (c as { start?: unknown }).start === 'function'
-  )
-}
-
 /** Structural check that an exported value looks like a `BackendSubsystem`. */
 function looksLikeBackendSubsystem(s: unknown): s is BackendSubsystem {
   return isRecord(s) && typeof s.id === 'string' && s.id.length > 0
@@ -40,10 +30,6 @@ export function asBackendSubsystemArray(value: unknown): BackendSubsystem[] {
   if (Array.isArray(value)) return value.filter(looksLikeBackendSubsystem)
   if (looksLikeBackendSubsystem(value)) return [value]
   return []
-}
-
-export function asChannelArray(value: unknown): MiniAppChannel[] {
-  return Array.isArray(value) ? value.filter(looksLikeChannel) : []
 }
 
 /** Structural check that an exported value looks like an AgentTool. */
@@ -57,12 +43,9 @@ function looksLikeTool(t: unknown): t is AgentTool {
   )
 }
 
-/**
- * Ensure required UI fields exist without overwriting what the author set, and name an
- * offered app view to the model (`native-app-view.ts`).
- */
+/** Name an offered app view to the model (`native-app-view.ts`). */
 function normalizeTool(t: AgentTool): AgentTool {
-  return { ...t, activeVerb: t.activeVerb ?? 'Running', execute: withAppViewResults(t) }
+  return { ...t, execute: withAppViewResults(t) }
 }
 
 export function asToolArray(value: unknown): AgentTool[] {
@@ -70,11 +53,4 @@ export function asToolArray(value: unknown): AgentTool[] {
     return value.flatMap((t) => (looksLikeTool(t) ? [normalizeTool(t)] : []))
   if (looksLikeTool(value)) return [normalizeTool(value)]
   return []
-}
-
-/** Structural check that an exported value looks like a MemoryProvider. */
-export function asMemoryProvider(value: unknown): MemoryProvider | undefined {
-  if (!isRecord(value)) return undefined
-  if (typeof value.loadContext !== 'function') return undefined
-  return value as unknown as MemoryProvider
 }

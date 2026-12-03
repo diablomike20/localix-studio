@@ -1,13 +1,6 @@
-import { useEffect, useState } from 'react'
-import { hostLabel } from '@/shared/lib/url'
-import { snippetMessageBindingDraft } from '@localixai/mini-app-sdk/ui'
-import { TOOL } from '@localixai/api/tool-names'
-import { publishLiveTabMessageContext } from '@/entities/workspace-grid/model/liveTabMessageContext'
+import { useState } from 'react'
 import { TabPanel, useTabPanelIds } from '@localixai/kit/tabs'
-import { tabIdInScope } from '@/entities/workspace-grid/model'
 import { usePreviewStore, type PreviewEntry } from '../model/previewStore'
-import { personActionLines, personActionsExpireIn, usePersonActions } from '../model/personActions'
-import { useBrowserHistory } from '../model/browserHistory'
 import {
   NATIVE_PAGES,
   addressDestination,
@@ -25,32 +18,21 @@ const EMPTY: PreviewEntry[] = []
 
 /** The Browser work item: its tab strip over the selected tab's page, in that page's engine. */
 export function BrowserWorkspace({
-  sessionId,
+  projectId,
   active: bodyActive = true,
 }: {
-  sessionId: string
+  projectId: string
   active?: boolean
 }) {
   // This chat's strip only: another chat's pages belong to that chat's Browser.
-  const tabs = usePreviewStore((s) => s.previewTabsBySession[sessionId]) ?? EMPTY
-  const active = usePreviewStore((s) => s.previewBySession[sessionId])
+  const tabs = usePreviewStore((s) => s.previewTabsByProject[projectId]) ?? EMPTY
+  const active = usePreviewStore((s) => s.previewByProject[projectId])
   const setActivePreview = usePreviewStore((s) => s.setActivePreview)
   const openBrowserTab = usePreviewStore((s) => s.openBrowserTab)
   const openBrowserHistory = usePreviewStore((s) => s.openBrowserHistory)
   const updateBrowserTab = usePreviewStore((s) => s.updateBrowserTab)
-  const visits = useBrowserHistory((s) => s.visits)
-  const personDid = usePersonActions((s) => s.bySession[sessionId])
-  // The grid id of THIS chat's Browser tab — the key its live context is read back under.
-  const itemId = tabIdInScope('preview', 'preview', sessionId)
   const tabIds = useTabPanelIds('browser')
   const [newTab, setNewTab] = useState(false)
-  // What the person did is told for a few minutes, then dropped from the roster.
-  useEffect(() => {
-    const wait = personActionsExpireIn(personDid)
-    if (wait === null) return
-    const timer = setTimeout(() => usePersonActions.getState().prune(sessionId), wait)
-    return () => clearTimeout(timer)
-  }, [personDid, sessionId])
 
   // Where an address gets a new tab: a local one as a dev preview, resolved by the server so its
   // probe and dev-server recovery come with it; any other as a native browser page. The new-tab
@@ -58,14 +40,14 @@ export function BrowserWorkspace({
   // serve) all open through here.
   const open = (url: string) => {
     if (isLocalBrowserUrl(url)) {
-      openPreviewFromClick(sessionId, url)
+      openPreviewFromClick(projectId, url)
     } else {
-      openBrowserTab(sessionId, url)
+      openBrowserTab(projectId, url)
     }
     setNewTab(false)
   }
   const openHistory = () => {
-    openBrowserHistory(sessionId)
+    openBrowserHistory(projectId)
     setNewTab(false)
   }
 
@@ -73,36 +55,6 @@ export function BrowserWorkspace({
     active && tabs.some((tab) => tab.previewId === active.previewId)
       ? active
       : tabs[tabs.length - 1]
-  useEffect(() => {
-    const roster = tabs.slice(0, 20).map((tab) => ({
-      tab_id: tab.previewId,
-      url: tab.url,
-      title: tab.title ?? hostLabel(tab.url),
-      active: tab.previewId === current?.previewId,
-    }))
-    publishLiveTabMessageContext(itemId, {
-      strategy: 'replace',
-      bindings: [
-        snippetMessageBindingDraft({
-          label: 'Browser tabs',
-          language: 'json',
-          content: JSON.stringify({
-            active_tab_id: current?.previewId ?? null,
-            tabs: roster,
-            // What the person did here since you last looked, so you do not act on a tab they
-            // closed or moved.
-            ...(personDid?.length ? { person_did: personActionLines(personDid) } : {}),
-            history: {
-              total: visits.length,
-              recent: visits.slice(0, 5).map(({ url, title }) => ({ url, title })),
-              tool: `${TOOL.Browser} action=history`,
-            },
-          }),
-        }),
-      ],
-    })
-    return () => publishLiveTabMessageContext(itemId, null)
-  }, [itemId, tabs, current?.previewId, visits, personDid])
 
   const pageActive = bodyActive && !newTab
   const engine = current ? browserEngine(current) : null
@@ -113,7 +65,7 @@ export function BrowserWorkspace({
     ) : engine === 'native' ? (
       <NativeBrowserTab
         key={current.previewId}
-        sessionId={sessionId}
+        projectId={projectId}
         tab={current}
         active={pageActive}
         onOpenElsewhere={open}
@@ -126,12 +78,12 @@ export function BrowserWorkspace({
         active={pageActive}
         url={current.url}
         version={current.version}
-        sessionId={sessionId}
+        projectId={projectId}
         servedFile={current.servedFile}
         rootDir={current.rootDir}
         frameBlocked={current.frameBlocked}
         onNavigate={(next) => {
-          if (addressDestination(current, next) === 'here') openPreviewFromClick(sessionId, next)
+          if (addressDestination(current, next) === 'here') openPreviewFromClick(projectId, next)
           else open(next)
         }}
         // The desktop's native page shows a local server at its own origin, where an OAuth
@@ -139,7 +91,7 @@ export function BrowserWorkspace({
         // another origin, and the frame a third-party context of the app's window).
         onOpenDirect={
           NATIVE_PAGES
-            ? () => updateBrowserTab(sessionId, current.previewId, { nativePage: true })
+            ? () => updateBrowserTab(projectId, current.previewId, { nativePage: true })
             : undefined
         }
       />
@@ -149,14 +101,14 @@ export function BrowserWorkspace({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <BrowserTabStrip
-        sessionId={sessionId}
+        projectId={projectId}
         tabs={tabs}
         activeId={current?.previewId ?? null}
         newTabOpen={newTabOpen}
         tabIds={tabIds}
         onSelect={(previewId) => {
           setNewTab(false)
-          setActivePreview(sessionId, previewId)
+          setActivePreview(projectId, previewId)
         }}
         onNewTab={() => setNewTab(true)}
         onCloseNewTab={current ? () => setNewTab(false) : undefined}

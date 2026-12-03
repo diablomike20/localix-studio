@@ -22,7 +22,7 @@ afterAll(async () => {
   await teardown()
 })
 beforeEach(() => {
-  usePreviewStore.setState({ previewBySession: {}, previewTabsBySession: {} })
+  usePreviewStore.setState({ previewByProject: {}, previewTabsByProject: {} })
 })
 
 const never: OnReconnect = () => () => {}
@@ -46,7 +46,7 @@ function Harness({
     active: true,
     url,
     version: 1,
-    sessionId: 'session-1',
+    projectId: 'session-1',
     rootDir,
     servedFile,
     resolve,
@@ -162,7 +162,7 @@ test('a served file on a dead port is re-served on mount and the entry re-pointe
   const r = await mount(<Harness {...props} />)
   try {
     // The mount itself already re-pointed (the stored port was dead in a new process).
-    expect(usePreviewStore.getState().previewBySession['session-1']?.url).toBe(
+    expect(usePreviewStore.getState().previewByProject['session-1']?.url).toBe(
       'http://localhost:50002/index.html',
     )
   } finally {

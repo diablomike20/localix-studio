@@ -17,25 +17,21 @@ per-document key that the injected client adds. A page the frame navigates to, o
 ```html
 <script type="module">
   const localix = acquireLocalixApi()
-  localix.onEvent((event) => console.log(event.name, event.data))
   localix.ready()
 
   const context = await localix.invoke('getContext')
   const state = (await localix.getState()) || {}
-  await localix.setState({ ...state, lastSession: context.sessionId })
+  await localix.setState({ ...state, lastProject: context.projectId })
 </script>
 ```
 
-`ready()` opts into live theme and safe session-lifecycle messages. Theme variables are applied
-automatically. Without that opt-in, a theme change can remount the static document. File changes,
-file paths, and tool I/O are not lifecycle events;
-[native UI](mini-app-ui.md#files-that-change-under-a-chat) has its own file subscription.
+`ready()` opts into the live theme. Theme variables are applied automatically. Without that opt-in,
+a theme change can remount the static document. A sandboxed view hears no file changes;
+[native UI](mini-app-ui.md#files-that-change-under-a-project) has its own file subscription.
 
-The built-in actions are `ping`, `sendPrompt`, `getContext`, `getViewState`, `setViewState`,
-`callBackend`, and `publishMessageContext`. An unavailable capability rejects. `sendPrompt` targets
-the chat owning the view's tab, even after the visible chat changes, and requires non-empty text and
-a session. Context publication is normalized by the SDK; the iframe cannot choose its active-tab
-provenance.
+The built-in actions are `ping`, `sendPrompt`, `getContext`, `getViewState`, `setViewState`, and
+`callBackend`. An unavailable capability rejects. `sendPrompt` targets the chat open in the view's
+project, even after the visible project changes, and requires non-empty text and a project.
 
 ## Call your backend
 
@@ -58,10 +54,10 @@ export function register(): MiniAppRegistration {
 ```
 
 The view can then call `await localix.callBackend('loadDashboard', { page: 1 })`. The handler gets
-host-bound `{ userId, projectId, sessionId?, viewId, cwd }`. The iframe cannot choose another mini
-app or forge those fields through the payload. The API checks that the exact mini app and project
-scope is enabled and that a supplied session belongs to the user. Duplicate handlers in one scope
-reject as ambiguous; inherited property names do not resolve as actions.
+host-bound `{ userId, projectId, viewId, cwd }`. The iframe cannot choose another mini app or forge
+those fields through the payload. The API checks that the exact mini app and project scope is
+enabled. Duplicate handlers in one scope reject as ambiguous; inherited property names do not
+resolve as actions.
 
 ## Limits and persistence
 
@@ -77,10 +73,10 @@ Timeouts stop waiting; they do not cancel the native handler or undo its side ef
 repeat a mutation. Design mutating actions around your own operation IDs or an explicit status check
 when that matters. Native backend code still runs in process and is unsandboxed.
 
-Scratch state is keyed by mini app name and view name, shared across projects and sessions in that
-browser storage context. It survives remounts but is not server synchronization or secure secret
-storage. Disabled storage, corrupt JSON, or quota failure can lose persistence; a successful
-`setState` response does not guarantee a durable storage write.
+Scratch state is keyed by mini app name and view name, shared across projects in that browser
+storage context. It survives remounts but is not server synchronization or secure secret storage.
+Disabled storage, corrupt JSON, or quota failure can lose persistence; a successful `setState`
+response does not guarantee a durable storage write.
 
 ## Document policy
 

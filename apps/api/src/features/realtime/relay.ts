@@ -9,7 +9,7 @@
  */
 import type { ConsumerHandlers, EntityKind } from '@localixai/change-feed'
 
-import { capabilitiesChanged } from '../capabilities/revision'
+import { bumpCapabilityRevision } from '../capabilities/revision'
 import type { CoreCascades, CoreRefs } from '../changes/core-entities'
 import type { RealtimeResource } from './resources'
 
@@ -22,53 +22,20 @@ interface Topics {
 }
 
 export const RELAY_TOPICS = {
-  // A connection created, signed in, renamed, its keys changed, or deleted: the provider list,
-  // what the catalog offers, the vault (keys live there) and chats whose routes it served.
-  'provider.connection': {
-    resources: ['providers', 'capabilities', 'vault', 'sessions'],
-    bumpsCapabilities: true,
-  },
-  // An agent's rule list: the capability snapshot. The repository bumped the revision.
-  'capability.rule': { resources: ['capabilities'] },
-  // Chats and messages reach clients through the session event stream, not topics.
-  'chat.session': 'ignore',
-  'chat.message': 'ignore',
-  // A project's scope or settings: the project list, what the catalog offers in it, and its chats
-  // (their model and route defaults come from its settings).
-  project: { resources: ['projects', 'capabilities', 'sessions'], bumpsCapabilities: true },
-  'project.settings': {
-    resources: ['projects', 'capabilities', 'sessions'],
-    bumpsCapabilities: true,
-  },
+  // A rule list replaced as a whole: what the capability snapshot shows, and the Store, where a
+  // mini app's rule is its on/off switch. Its writer moved the revision already.
+  'capability.rule': { resources: ['capabilities', 'store'] },
+  // A project created, moved, renamed, deleted or restored: the project list.
+  project: { resources: ['projects'] },
   'user.profile': { resources: ['profile'] },
-  // Agent settings route runs and pick per-agent models: chats show both.
-  'user.agent-settings': {
-    resources: ['profile', 'capabilities', 'sessions'],
-    bumpsCapabilities: true,
-  },
-  'user.view-state': { resources: ['view-state'] },
   secret: { resources: ['vault'] },
   'system.toggle': { resources: ['system'] },
-  // File-owned capabilities: their writers bump the revision as they write (so the relay never
-  // does — a bump announces `resync` for every capability kind), and the announcements poke.
-  // An agent's own change reaches its chats too; plugins and MCP servers poke as they converge.
-  agent: { resources: ['capabilities', 'sessions'], resync: ['capabilities'] },
-  // A skill or an MCP server also shows on the Store's Yours and Project shelves, which an agent
-  // saving a skill, a curator pass or an edited file changes without going through the Store.
-  skill: { resources: ['capabilities', 'store'] },
-  // Plugins poke their own topics as they converge; the Store's listings show their installs.
-  plugin: { resources: ['store'] },
-  // A mini app installed, updated, removed or reconfigured: the mini apps list, what the catalog
-  // offers (its tools join or leave runs) and the Store's listings.
+  // A mini app installed, updated, removed or reconfigured: the mini apps list, what it
+  // contributes and the Store's listings.
   'mini-app': { resources: ['mini-apps', 'capabilities', 'store'], bumpsCapabilities: true },
   // The store's catalogs: their list and what the Store offers.
   'mini-app.marketplace': { resources: ['mini-app-marketplaces', 'store'] },
   'mini-app.updates': { resources: ['store'] },
-  mcp: { resources: ['store'] },
-  // What the `local` provider lists reaches clients through the catalog's own refresh; the
-  // install itself through the `local-models` status poke (`status-pokes.ts`), which every
-  // install and removal also signals.
-  'local.model': 'ignore',
 } as const satisfies Record<EntityKind<CoreRefs>, Topics | 'ignore'>
 
 export function createRelay(deps: {
@@ -81,7 +48,7 @@ export function createRelay(deps: {
       topics === 'ignore'
         ? 'ignore'
         : (change: { op: string; ref?: { userId?: unknown } }) => {
-            if (topics.bumpsCapabilities) capabilitiesChanged()
+            if (topics.bumpsCapabilities) bumpCapabilityRevision()
             const userId = change.ref?.userId
             const resources =
               change.op === 'resync' ? (topics.resync ?? topics.resources) : topics.resources
@@ -89,4 +56,19 @@ export function createRelay(deps: {
           }
   }
   return { handlers: handlers as ConsumerHandlers<CoreRefs, CoreCascades> }
+}
+
+/** A project change as the core feed records it. */
+export interface ProjectChange {
+  readonly op: string
+  readonly ref?: { readonly id?: unknown; readonly userId?: unknown }
+}
+
+/** A consumer that runs `onProject` on every change to a project and ignores every other kind. */
+export function projectChangesConsumer(onProject: (change: ProjectChange) => Promise<void>) {
+  const handlers: Record<string, unknown> = {}
+  for (const kind of Object.keys(RELAY_TOPICS)) {
+    handlers[kind] = kind === 'project' ? (change: ProjectChange) => onProject(change) : 'ignore'
+  }
+  return handlers as ConsumerHandlers<CoreRefs, CoreCascades>
 }

@@ -22,7 +22,6 @@ export function GridPreviewPage() {
     // App-level kinds only: a terminal belongs to a chat, and this harness has none — the grid
     // refuses a session kind opened without its chat.
     openItem({ kind: 'settings', id: 'settings', title: 'Settings' })
-    openItem({ kind: 'stats', id: 'stats', title: 'Usage & Spend' })
   }, [openItem])
 
   return (

@@ -1,4 +1,4 @@
-import type { AgentTool, AgentToolResult } from '@localixai/agent/agents'
+import type { AgentTool, AgentToolResult } from '@localixai/mini-app-sdk/backend'
 import { isUiNavigationAction } from '@localixai/mini-app-sdk/ui'
 
 import { isRecord } from '../../lib/record'

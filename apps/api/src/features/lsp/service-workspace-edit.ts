@@ -4,10 +4,10 @@ import type { RenameResult } from './service-result-types'
 import { routeWorkspaceEdit } from './edit-routing'
 
 interface WorkspaceEditPorts {
-  getOpenDoc: (sessionId: string, file: string) => OpenDoc | undefined
+  getOpenDoc: (projectId: string, file: string) => OpenDoc | undefined
   commitWorkspaceEdit: (
     userId: string,
-    sessionId: string,
+    projectId: string,
     fileEdits: LspWorkspaceEditFile[],
   ) => Promise<RenameResult>
 }
@@ -19,12 +19,12 @@ export function createWorkspaceEditApplicator({
 }: WorkspaceEditPorts) {
   async function applyWorkspaceEdit(
     userId: string,
-    sessionId: string,
+    projectId: string,
     fileEdits: LspWorkspaceEditFile[],
   ): Promise<RenameResult> {
     const docs = new Map<string, OpenDoc>()
     for (const { file } of fileEdits) {
-      const doc = getOpenDoc(sessionId, file)
+      const doc = getOpenDoc(projectId, file)
       if (doc?.userId !== userId) continue
       // Every range is computed against the text the server holds once this settles.
       await doc.syncing.catch(() => {})
@@ -33,7 +33,7 @@ export function createWorkspaceEditApplicator({
     return routeWorkspaceEdit(
       fileEdits,
       (file) => docs.get(file)?.text,
-      (diskEdits) => commitWorkspaceEdit(userId, sessionId, diskEdits),
+      (diskEdits) => commitWorkspaceEdit(userId, projectId, diskEdits),
     )
   }
 

@@ -1,24 +1,16 @@
-import { sql, type ExpressionBuilder, type Kysely } from 'kysely'
+import { sql, type Kysely } from 'kysely'
 import type { Listing, ListingRef } from '@localixai/store'
 
 import { createAssemble } from './index-repository-assemble'
-import { createIndexCards } from './index-repository-cards'
 import { facetsOf } from './index-repository-facets'
 import { narrowed, visibleListings, type IndexFilters } from './index-repository-filters'
 import type { StoreIndexTables } from './index-repository-open'
 import { refKey } from './index-rows'
 
 /**
- * THE STORE INDEX'S READS: keyset pages ordered by score (lifted by the open project's words),
- * facet counts by `GROUP BY` over indexed columns, word candidates by FTS5 `MATCH` and `bm25`,
- * and the cards the Store's semantic collection embeds. Raw SQL only for `MATCH` and `bm25`.
+ * THE STORE INDEX'S READS: keyset pages ordered by score, facet counts by `GROUP BY` over indexed
+ * columns, and word candidates by FTS5 `MATCH` and `bm25`. Raw SQL only for `MATCH` and `bm25`.
  */
-
-type Tables = StoreIndexTables & {
-  l: StoreIndexTables['listing']
-  s: StoreIndexTables['listing_state']
-}
-type Eb = ExpressionBuilder<Tables, 'l' | 's'>
 
 /** Where a page ended: its last row's rank, name and ref. */
 interface Cursor {
@@ -38,37 +30,6 @@ function decode(raw: string | undefined): Cursor | null {
   }
 }
 
-/**
- * A listing's rank on a page: its static score, lifted by a quarter for each of the open
- * project's words it is about (at most two count).
- */
-/** How many of the open project's words a listing is about. */
-function matchesOf(eb: Eb, boost: readonly string[]) {
-  return boost
-    .map((word) =>
-      eb
-        .case()
-        .when(eb.fn<number>('instr', [eb.ref('l.signals'), eb.val(` ${word} `)]), '>', 0)
-        .then(eb.val<number>(1))
-        .else(eb.val<number>(0))
-        .end(),
-    )
-    .reduce((sum, match) => eb(sum, '+', match))
-}
-
-function rankOf(eb: Eb, boost: readonly string[]) {
-  if (boost.length === 0) return eb.ref('l.score')
-  const lift = eb(
-    eb.val<number>(0.25),
-    '*',
-    eb.fn<number>('min', [eb.val<number>(2), matchesOf(eb, boost)]),
-  )
-  return eb(eb.ref('l.score'), '*', eb(eb.val<number>(1), '+', lift))
-}
-
-/** Listings that say what they are for, read at most. */
-const SUITED = 500
-
 const ROW = [
   'l.card',
   's.state',
@@ -87,24 +48,15 @@ export function createIndexReads(db: Kysely<StoreIndexTables>) {
     async page(
       userId: string,
       filters: IndexFilters,
-      opts: {
-        limit: number
-        cursor?: string
-        boost?: readonly string[]
-        /** Only listings about at least one of the boost's words. */
-        boosted?: boolean
-      },
+      opts: { limit: number; cursor?: string },
     ): Promise<{ listings: Listing[]; nextCursor?: string }> {
-      const boost = opts.boost ?? []
       const after = decode(opts.cursor)
       let query = narrowed(visibleListings(db, userId), filters)
         .select(ROW)
-        .select((eb) => rankOf(eb, boost).as('rank'))
-      if (opts.boosted && boost.length > 0)
-        query = query.where((eb) => eb(matchesOf(eb, boost), '>', 0))
+        .select('l.score as rank')
       if (after)
         query = query.where((eb) => {
-          const rank = rankOf(eb, boost)
+          const rank = eb.ref('l.score')
           return eb.or([
             eb(rank, '<', after.r),
             eb.and([
@@ -175,26 +127,6 @@ export function createIndexReads(db: Kysely<StoreIndexTables>) {
       const kept = rows.filter((row) => wanted.has(refKey(row as ListingRef)))
       for (const listing of await assemble(kept)) out.set(refKey(listing.ref), listing)
       return out
-    },
-
-    /**
-     * The listings their marketplace suggests for something (`Listing.suggestFor`) or that open a
-     * kind of file (`Listing.opens`), none the person has installed, best score first: few, so read
-     * whole and matched in memory (`recommend-rules.ts`).
-     */
-    async suited(userId: string, limit = SUITED): Promise<Listing[]> {
-      const rows = await narrowed(visibleListings(db, userId), { installed: false })
-        .select(ROW)
-        .where((eb) =>
-          eb.or([
-            eb(sql<unknown>`json_extract(l.card, '$.suggestFor')`, 'is not', null),
-            eb(sql<unknown>`json_extract(l.card, '$.opens')`, 'is not', null),
-          ]),
-        )
-        .orderBy('l.score', 'desc')
-        .limit(limit)
-        .execute()
-      return assemble(rows)
     },
 
     /** Word candidates: listings matching the FTS5 query, best `bm25` first. */
@@ -272,8 +204,6 @@ export function createIndexReads(db: Kysely<StoreIndexTables>) {
     },
 
     facets: (userId: string, filters: IndexFilters) => facetsOf(db, userId, filters),
-
-    ...createIndexCards(db),
 
     async count(): Promise<number> {
       const row = await db

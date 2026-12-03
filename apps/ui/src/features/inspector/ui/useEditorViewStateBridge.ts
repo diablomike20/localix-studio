@@ -12,16 +12,16 @@ import type { ViewStateBridge } from '@/shared/ui/code-editor/viewState'
  * sessions restores independently. An explicit path:line reveal opts out.
  */
 export function useEditorViewStateBridge(
-  sessionId: string,
+  projectId: string,
   path: string,
   line: number | undefined,
 ): ViewStateBridge {
   return useMemo<ViewStateBridge>(() => {
-    const key = editorViewKey(sessionId, path)
+    const key = editorViewKey(projectId, path)
     return {
       load: () => loadEditorViewState(key),
       save: (snap) => saveEditorViewState(key, snap),
       skipRestore: () => Boolean(line),
     }
-  }, [sessionId, path, line])
+  }, [projectId, path, line])
 }

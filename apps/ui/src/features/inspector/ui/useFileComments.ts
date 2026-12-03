@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { toast } from '@/shared/lib/notify'
-import { composerBus } from '@/shared/lib/composerBus'
+import { composerBus, textPart } from '@/shared/lib/composerBus'
 import { openFileInGrid } from '@/shared/lib/recentFiles'
 import type { EditorDiagnostic, EditorSelectionRange } from '@/shared/ui/code-editor/CodeEditor'
 import { useCommentBatch } from '@/shared/ui/comments/useCommentBatch'
@@ -11,7 +11,7 @@ import { buildFixRequest } from '../model/fixRequest'
 
 interface FileCommentsOptions {
   /** The chat the file tab belongs to — comments, fixes and jumps all address it. */
-  sessionId: string
+  projectId: string
   /** Resolved absolute path of the open file (comment anchor target). */
   editPath: string | null | undefined
   /** Display path (for group labels). */
@@ -34,7 +34,7 @@ interface FileCommentsOptions {
  * comment's target, and the send-to-agent / contributed batch actions.
  */
 export function useFileComments({
-  sessionId,
+  projectId,
   editPath,
   path,
   buffer,
@@ -45,7 +45,7 @@ export function useFileComments({
 }: FileCommentsOptions) {
   // Standardized review comments (shared/lib/comments) — scoped to this file tab's session
   // so a batch spans multiple files. The same store/UI backs prose and website surfaces.
-  const sessionComments = useScopeComments(sessionId)
+  const sessionComments = useScopeComments(projectId)
   const addComment = useComments((s) => s.add)
   const setCommentBody = useComments((s) => s.setBody)
   const removeComment = useComments((s) => s.remove)
@@ -73,12 +73,12 @@ export function useFileComments({
   // anchored to this file + line range (standardized model in shared/lib/comments).
   const pushComment = useCallback(
     (line: number, endLine: number, snippet: string, body: string) => {
-      if (!sessionId || !editPath) return
+      if (!projectId || !editPath) return
       // Store the FULL first line (the popover CSS-truncates; the batch summary quotes
       // it whole, syntax-highlighted). Cap only to avoid an absurdly long minified line.
       const firstLine = (snippet.split('\n')[0]?.trim() ?? '').slice(0, 400)
       addComment(
-        sessionId,
+        projectId,
         {
           kind: 'file',
           targetId: editPath,
@@ -91,7 +91,7 @@ export function useFileComments({
         body,
       )
     },
-    [sessionId, editPath, path, addComment],
+    [projectId, editPath, path, addComment],
   )
 
   const onAddComment = useCallback(
@@ -99,9 +99,8 @@ export function useFileComments({
     [pushComment],
   )
 
-  // Quick Fix → Fix with Agent sends a visible turn through THIS file's session's
-  // normal composer path. A running turn queues it; saving first keeps the agent's
-  // workspace view aligned with the diagnostic and current editor buffer.
+  // Quick Fix → Fix with Agent puts the request in the chat's composer, with the file as a chip;
+  // the person sends it. Saving first keeps what the agent reads aligned with the diagnostic.
   const requestFix = useCallback(
     (d: EditorDiagnostic) => {
       const text = buildFixRequest({
@@ -114,34 +113,29 @@ export function useFileComments({
       void saveBeforeFileAction(dirty, save)
         .then((saved) => {
           if (!saved) return
-          composerBus.insert({
-            text,
-            sessionId,
-            replace: true,
-            submit: true,
-            buffer: true,
+          return composerBus.insert({ parts: [textPart(text)] }).then((taken) => {
+            if (!taken) toast.info('Open a conversation to ask for the fix')
           })
-          // No success row: the request appears in this session's transcript as it is sent.
         })
         .catch((cause: unknown) => {
-          toast.error('Could not start the fix in this conversation', {
+          toast.error('Could not save the file before the fix', {
             description: errorMessage(cause, '') || undefined,
           })
         })
     },
-    [buffer, dirty, path, editPath, language, diagnostics, save, sessionId],
+    [buffer, dirty, path, editPath, language, diagnostics, save],
   )
 
   // Open a comment's target file at its line (cross-file management).
   const navigateToComment = useCallback(
     (c: Comment) => {
       openFileInGrid({
-        sessionId,
+        projectId,
         path: c.anchor.targetId,
         line: Number(c.anchor.locator?.line ?? 0) + 1,
       })
     },
-    [sessionId],
+    [projectId],
   )
 
   // Send-to-agent and every contributed comment action reuse the shared comment-batch
@@ -153,8 +147,8 @@ export function useFileComments({
     submit: sendComments,
     runAction: runCommentAction,
   } = useCommentBatch({
-    sessionId,
-    scope: sessionId,
+    projectId,
+    scope: projectId,
     comments: sessionComments,
     beforeAct: async () => {
       if (!(await saveBeforeFileAction(dirty, save))) throw new Error('Save failed')
@@ -175,8 +169,8 @@ export function useFileComments({
   })
 
   const clearComments = useCallback(() => {
-    if (sessionId) clearScope(sessionId)
-  }, [sessionId, clearScope])
+    if (projectId) clearScope(projectId)
+  }, [projectId, clearScope])
 
   return {
     sessionComments,

@@ -14,7 +14,7 @@ async function writeJson(file: string, value: unknown) {
 
 describe('workspace packages read from source', () => {
   test('names the export condition every workspace package publishes its src under', async () => {
-    const manifest = await Bun.file(join(repoRoot(), 'packages/agent/package.json')).json()
+    const manifest = await Bun.file(join(repoRoot(), 'packages/store/package.json')).json()
     expect(JSON.stringify(manifest.exports)).toContain(`"${SOURCE_CONDITION}"`)
   })
 
@@ -52,8 +52,8 @@ describe('workspace packages read from source', () => {
       join(repo, 'apps/api/src'),
       join(repo, 'apps/api/migrations'),
     ])
-    expect(roots).toContain(join(repo, 'packages/agent/src'))
-    expect(roots).toContain(join(repo, 'packages/engine-models/src'))
+    expect(roots).toContain(join(repo, 'packages/store/src'))
+    expect(roots).toContain(join(repo, 'packages/change-feed/src'))
     expect(roots.some((root) => root.includes('/apps/ui/'))).toBe(false)
   })
 })

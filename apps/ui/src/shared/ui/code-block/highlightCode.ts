@@ -1,4 +1,4 @@
-import { parse, render, tokenize, SugarHigh, type ParseOptions } from 'sugar-high/core'
+import { parse, render, type ParseOptions } from 'sugar-high/core'
 import * as c from 'sugar-high/lang/c'
 import * as cpp from 'sugar-high/lang/cpp'
 import * as css from 'sugar-high/lang/css'
@@ -109,18 +109,4 @@ export function highlightCode(code: string, language?: string): string {
   if (code.length >= MAX_HIGHLIGHT_CHARACTERS) return escapeHtml(code)
   const options = LANGUAGE_OPTIONS[normalizedLanguage]
   return options ? render(parse(code, options)) : escapeHtml(code)
-}
-
-/** React surfaces use tokens so file actions remain interactive inside colored strings. */
-export function highlightCodeTokens(code: string, language: string) {
-  if (code.length >= MAX_HIGHLIGHT_CHARACTERS || !hasHighlightGrammar(language)) return null
-  const tokens = tokenize(code, LANGUAGE_OPTIONS[language.trim().toLowerCase()])
-  // A tokenizer must never alter the payload that the user reads or copies.
-  if (tokens.map(([, text]) => text).join('') !== code) return null
-  let start = 0
-  return tokens.map(([type, text]) => {
-    const token = { text, start, end: start + text.length, kind: SugarHigh.TokenTypes[type] }
-    start = token.end
-    return token
-  })
 }

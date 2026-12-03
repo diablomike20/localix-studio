@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { BINARY_IMAGE_MIME } from '../../api/src/features/chat/service/files'
+import { BINARY_IMAGE_MIME } from '../../api/src/features/files/service/files'
 import {
   CORE_FILE_ASSOCIATIONS,
   buildFileAssociations,

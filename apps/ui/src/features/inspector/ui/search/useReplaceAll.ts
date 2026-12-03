@@ -24,7 +24,7 @@ export interface ReplaceCriteria {
 }
 
 export function useReplaceAll({
-  sessionId,
+  projectId,
   query,
   replaceText,
   criteria,
@@ -32,7 +32,7 @@ export function useReplaceAll({
   owner,
   onReplaced,
 }: {
-  sessionId: string | null
+  projectId: string | null
   /** The trimmed search query. */
   query: string
   replaceText: string
@@ -51,7 +51,7 @@ export function useReplaceAll({
 
   const runReplace = useCallback((): Promise<void> => {
     if (flightRef.current) return flightRef.current
-    if (!sessionId || !query || !ready) return Promise.resolve()
+    if (!projectId || !query || !ready) return Promise.resolve()
 
     const current = owner.current
     const owned = () => current.active
@@ -65,7 +65,7 @@ export function useReplaceAll({
     }
     setReplacing(true)
     const flight = backendClient
-      .replaceContent(sessionId, query, replaceText, options)
+      .replaceContent(projectId, query, replaceText, options)
       .then((res) => {
         if (!owned()) return
         // Said beside the replace field the person used, not as a journal row: the count is the
@@ -93,7 +93,7 @@ export function useReplaceAll({
     flightRef.current = flight
     return flight
   }, [
-    sessionId,
+    projectId,
     query,
     replaceText,
     regex,

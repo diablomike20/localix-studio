@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { CapabilitySnapshot } from '@/shared/api/contracts'
+import type { MiniAppContributionsResponse } from '@/shared/api/contracts'
 import { __resetMiniAppContrib, refetchMiniAppContrib } from '@/shared/contrib/enabledMiniApps'
 import {
   areMiniAppContributionsPending,
@@ -18,8 +18,8 @@ import { isUnavailableContributedKind } from './capabilities'
 const withUi = (name: string) =>
   ({ name, enabled: true, ui: { entry: `/ui/${name}.js`, styles: [], revision: 'r1' } }) as never
 
-const snapshot = (miniApps: never[]): CapabilitySnapshot =>
-  ({ revision: 1, scope: { projectId: '', agentId: null }, miniApps, views: [] }) as never
+const snapshot = (miniApps: never[]): MiniAppContributionsResponse =>
+  ({ projectId: '', revision: 1, miniApps, views: [] }) as never
 
 beforeEach(() => __setRegistryFlushScheduler(() => () => {}))
 afterEach(() => {

@@ -17,7 +17,7 @@ import { openTerminalLink } from '../model/terminalLinkOpen'
 
 export interface TerminalPaneOverlaysProps {
   /** The chat the terminal belongs to — a picked file link opens in its editor grid. */
-  sessionId: string
+  projectId: string
   linkPick: TerminalLinkItem[] | null
   setLinkPick: (value: TerminalLinkItem[] | null) => void
   cmdMenu: CommandMenuState | null
@@ -28,7 +28,7 @@ export interface TerminalPaneOverlaysProps {
 }
 
 export function TerminalPaneOverlays({
-  sessionId,
+  projectId,
   linkPick,
   setLinkPick,
   cmdMenu,
@@ -42,7 +42,7 @@ export function TerminalPaneOverlays({
         <TerminalLinkQuickpick
           items={linkPick}
           onSelect={(item) => {
-            openTerminalLink(sessionId, item)
+            openTerminalLink(projectId, item)
             setLinkPick(null)
           }}
           onClose={() => {

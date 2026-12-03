@@ -1,11 +1,5 @@
-export {
-  createLspManager,
-  type LspManager,
-  type LspServerState,
-  type LspServerStatus,
-} from './lsp-manager'
-export type { LspServerUnavailable } from './lsp-manager-types'
-export { createLspInstaller, type LspInstaller } from './lsp-installer'
+export { createLspManager, type LspServerState, type LspServerStatus } from './lsp-manager'
+export { createLspInstaller } from './lsp-installer'
 export type {
   LspDiagnostic,
   LspRelatedInformation,
@@ -30,12 +24,3 @@ export {
   type RenamePrepare,
   type RenameResult,
 } from './service'
-
-export { configuredLspServer } from './lsp-plugin-servers'
-export {
-  pluginLspNotes,
-  summarizePluginLspServers,
-  withoutBuiltinOverlap,
-  type PluginLspDeclaration,
-  type PluginLspServerSummary,
-} from './lsp-plugin-notes'

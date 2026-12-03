@@ -1,12 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
-import { sql, CompiledQuery } from 'kysely'
+import { sql } from 'kysely'
 import { createDatabase } from './connection'
 import { migrateToLatest } from './migrator'
-import { delegatedRunsQuery } from '../features/chat/repository-delegated-runs'
-import {
-  delegationRecoveryQuery,
-  recoveryUsersQuery,
-} from '../features/chat/repository-delegation-recovery'
 
 const databases: ReturnType<typeof createDatabase>[] = []
 afterEach(async () => {
@@ -61,8 +56,8 @@ async function unindexedForeignKeys(db: ReturnType<typeof createDatabase>) {
 test('all foreign-key child lookups have leading indexes, including cascade deletes', async () => {
   const db = await fixture()
   expect(await unindexedForeignKeys(db)).toEqual([])
-  await sql`DROP INDEX agent_delivery_receipts_session_idx`.execute(db)
-  expect(await unindexedForeignKeys(db)).toContain('agent_delivery_receipts(session_id)')
+  await sql`DROP INDEX vault_aliases_item_idx`.execute(db)
+  expect(await unindexedForeignKeys(db)).toContain('vault_aliases(item_id)')
 })
 
 test('text primary keys reject NULL and timestamp defaults use sortable UTC ISO format', async () => {
@@ -84,34 +79,4 @@ test('text primary keys reject NULL and timestamp defaults use sortable UTC ISO 
   expect(project.created_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/)
   expect((await sql`PRAGMA integrity_check`.execute(db)).rows).toEqual([{ integrity_check: 'ok' }])
   expect((await sql`PRAGMA foreign_key_check`.execute(db)).rows).toEqual([])
-})
-
-async function plan(
-  db: ReturnType<typeof createDatabase>,
-  query: { sql: string; parameters: readonly unknown[] },
-) {
-  return (
-    await db.executeQuery<{ detail: string }>(
-      CompiledQuery.raw(`EXPLAIN QUERY PLAN ${query.sql}`, [...query.parameters]),
-    )
-  ).rows
-    .map((row) => row.detail)
-    .join('\n')
-}
-
-test('production delegation queries use scoped indexes and bounded latest-message reads', async () => {
-  const db = await fixture()
-  // One session's own children: the parent index, not a walk of the whole tree.
-  const progress = await plan(db, delegatedRunsQuery(db, 'u', 'root').compile())
-  expect(progress).toContain('agent_sessions_parent_idx')
-  expect(progress).toContain('agent_messages_session_role_sequence_idx')
-  expect(progress).not.toContain('SCAN m')
-  // Sorting the bounded items of ONE assistant message is fine; sorting the entire tree is not.
-  const recovery = await plan(db, delegationRecoveryQuery(db, 'u', Date.now()).compile())
-  expect(recovery).toContain('agent_sessions_recovery_idx')
-  expect(recovery).toContain('agent_messages_session_role_sequence_idx')
-  expect(recovery).not.toContain('USE TEMP B-TREE')
-  // The per-user fan-out reads the same index rather than scanning the session table.
-  const users = await plan(db, recoveryUsersQuery(db, Date.now()).compile())
-  expect(users).toContain('agent_sessions_recovery_idx')
 })

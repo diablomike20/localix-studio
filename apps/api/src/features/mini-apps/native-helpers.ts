@@ -2,9 +2,6 @@ import { promises as fsp } from 'node:fs'
 
 import { atomicWriteFile, type MiniAppHelpers } from '@localixai/mini-app-sdk/backend'
 
-import { decodeEntities, htmlToText, stripToText } from '../agent-core/tools/web/html-text'
-import { extractReadable } from '../agent-core/tools/web/readable-extract'
-
 /**
  * Host implementation of `ctx.helpers` — the {@link MiniAppHelpers} contract is
  * OWNED by `@localixai/mini-app-sdk` (mini apps compile against it); this module
@@ -65,11 +62,9 @@ export function makeHelpers(): MiniAppHelpers {
         content,
         isError: true,
         error: {
-          kind: 'execution',
           message: content,
           userMessage: opts?.userMessage ?? content,
           retryable: opts?.retryable ?? false,
-          fatal: false,
         },
       }
     },
@@ -108,9 +103,5 @@ export function makeHelpers(): MiniAppHelpers {
     // drop-in mini apps don't each carry their own entity/tag-stripping copy. A pure
     // PARSING kernel a mini app unit-tests standalone may still inline its own (e.g.
     // native mini app tools); adapters should reach for these.
-    decodeEntities,
-    htmlToText,
-    stripToText,
-    extractReadable,
   }
 }

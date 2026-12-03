@@ -5,29 +5,20 @@
 // This module owns the pure URL→route grammar (shell-agnostic, unit-testable).
 //
 // Grammar is deliberately tiny — a foundation, not a router:
-//   localix://session/<id>        → focus the window + navigate to #/chat/<id>
 //   localix://project/<id>        → switch the active project (#/project/<id>; the
-//                                   UI's URL→store sync selects the project and
-//                                   resolves/creates its default session)
-//   localix://new?prompt=<text>   → start a fresh global chat with the prompt
-//                                   prefilled into the composer (#/?prompt=<text>;
-//                                   the home route mints the draft, ChatPage feeds
-//                                   the composer via composerBus)
+//                                   UI's URL→store sync selects the project)
+//   localix://ui/work-item/<…>    → open that tab through the UI navigation
 //   localix://open?path=<abs>     → open a filesystem PATH: a directory becomes a
 //                                   project (created if none exists for it), a file
-//                                   opens in the chat on screen without touching the
-//                                   project. Unlike the routes above this can't map to
-//                                   a static hash — it needs a server round-trip (file
-//                                   or directory?) — so it surfaces as an `open` INTENT
-//                                   the app resolves asynchronously. `&new=1` parses
-//                                   as `fresh`, which no handler reads yet.
+//                                   opens in the editor without touching the project.
+//                                   Unlike the routes above this can't map to a static
+//                                   hash — it needs a server round-trip (file or
+//                                   directory?) — so it surfaces as an `open` INTENT
+//                                   the app resolves asynchronously.
 // Unrecognized URLs are ignored, never navigated.
 
-/** Session/project ids the UI mints (nanoid/uuid-style) — conservative charset guard. */
+/** Project ids the API mints (nanoid/uuid-style) — conservative charset guard. */
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/
-
-/** Deep-link prompts are composer prefill, not payload transport — keep them sane. */
-const MAX_PROMPT_LENGTH = 4000
 
 /** Guard against absurd paths. */
 const MAX_PATH_LENGTH = 4096
@@ -70,7 +61,7 @@ function hasControlChars(value: string): boolean {
  */
 export type DeepLinkIntent =
   | { kind: 'route'; hash: string }
-  | { kind: 'open'; path: string; fresh: boolean }
+  | { kind: 'open'; path: string }
   /** A tab the UI navigation opens (`localix://ui/work-item/…`), read-only like any link. */
   | { kind: 'ui'; uri: string }
 
@@ -87,20 +78,11 @@ export function parseDeepLink(rawUrl: string): DeepLinkIntent | null {
     return null
   }
   if (url.protocol !== 'localix:') return null
-  // localix://session/<id> parses as host "session" + pathname "/<id>".
+  // localix://project/<id> parses as host "project" + pathname "/<id>".
   const segments = url.pathname.split('/').filter(Boolean)
-  if (url.hostname === 'session' && segments.length === 1) {
-    const sessionId = segments[0]!
-    if (ID_RE.test(sessionId)) return { kind: 'route', hash: `#/chat/${sessionId}` }
-  }
   if (url.hostname === 'project' && segments.length === 1) {
     const projectId = segments[0]!
     if (ID_RE.test(projectId)) return { kind: 'route', hash: `#/project/${projectId}` }
-  }
-  if (url.hostname === 'new' && segments.length === 0) {
-    const prompt = url.searchParams.get('prompt') ?? ''
-    if (prompt.length > MAX_PROMPT_LENGTH) return null
-    return { kind: 'route', hash: prompt ? `#/?prompt=${encodeURIComponent(prompt)}` : '#/' }
   }
   // A tab, such as the store's Add catalog dialog: the UI's own location registry validates the
   // rest. Only work-item addresses come in from outside; settings and actions do not.
@@ -112,8 +94,7 @@ export function parseDeepLink(rawUrl: string): DeepLinkIntent | null {
     const path = url.searchParams.get('path') ?? ''
     if (!path || path.length > MAX_PATH_LENGTH) return null
     if (!isAbsolutePath(path) || hasControlChars(path)) return null
-    const fresh = url.searchParams.get('new') === '1'
-    return { kind: 'open', path, fresh }
+    return { kind: 'open', path }
   }
   return null
 }

@@ -69,7 +69,7 @@ beforeEach(async () => {
  *
  * A React tree that survives its suite keeps a live `useSyncExternalStore` subscriber on
  * the process-wide chat store. Once this file's DOM is unregistered, the next
- * `useChatStore.setState(...)` — from any document-less suite — wakes react-dom, which
+ * `useProjectStore.setState(...)` — from any document-less suite — wakes react-dom, which
  * reads `window` and throws `ReferenceError: window is not defined`. Under
  * `--randomize --seed=3` one failure here turned into six unrelated ones that way.
  */
@@ -98,7 +98,7 @@ async function mountProbe(graceMs?: number) {
   function Probe() {
     const state = useRealtimeConnection(graceMs)
     // Retaining here is what a real surface does; it is also what opens the socket.
-    React.useEffect(() => eventSocket.onSessionEvent(() => {}), [])
+    React.useEffect(() => eventSocket.onWorkspaceEvent(() => {}), [])
     return <main>{state}</main>
   }
 

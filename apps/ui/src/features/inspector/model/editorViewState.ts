@@ -41,9 +41,9 @@ export interface ViewStateStore {
 
 const EMPTY_STORE: ViewStateStore = { states: {}, order: [] }
 
-/** The storage key for a file's view state. `sessionId` scopes it per session. */
-export function editorViewKey(sessionId: string | null | undefined, path: string): string {
-  return `${sessionId ?? '_'}::${path}`
+/** The storage key for a file's view state. `projectId` scopes it per session. */
+export function editorViewKey(projectId: string | null | undefined, path: string): string {
+  return `${projectId ?? '_'}::${path}`
 }
 
 function isSnapshot(v: unknown): v is EditorViewSnapshot {

@@ -64,7 +64,7 @@ const LISTINGS = [
 const APPS = { shelf: 'package:mini-app' }
 
 describe('the Store’s shelves', () => {
-  test('the sections come from what the listings are and contain; an empty one is hidden', async () => {
+  test('the sections come from what the listings are and contain; an empty component shelf is hidden', async () => {
     const view = await renderStore({ listings: LISTINGS, target: APPS })
     try {
       const tabs = view.host.querySelector('[role="tablist"][aria-label="Store sections"]')!
@@ -74,7 +74,8 @@ describe('the Store’s shelves', () => {
       expect(view.shelf('Updates')?.textContent).toContain('1')
       expect(view.shelf('Installed')?.closest('[aria-label="Your library"]')).not.toBeNull()
       expect(view.shelf('Sources')?.closest('[aria-label="Your library"]')).not.toBeNull()
-      expect(view.shelf('Plugins')).toBeUndefined()
+      // A package kind's shelf stays even when no listing is on it: it is where its sources are found.
+      expect(view.shelf('Plugins')?.textContent).toBe('Plugins')
       expect(view.shelf('Skills')).toBeUndefined()
       expect(view.activeSection()).toContain('Mini apps')
     } finally {

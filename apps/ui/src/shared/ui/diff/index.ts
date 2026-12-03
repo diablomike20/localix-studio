@@ -14,4 +14,4 @@ export {
 } from './document/diffDocument'
 export { diffDocumentFromPatch } from './document/parsePatchText'
 
-export { firstChangedLine, languageFromPath } from './parseUnifiedDiff'
+export { languageFromPath } from './parseUnifiedDiff'

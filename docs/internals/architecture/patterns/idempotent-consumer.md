@@ -50,11 +50,12 @@ affect logs, heaps and load without breaking semantics.
 
 - `packages/change-feed/src/consumer.ts` delivers, then saves the cursor; a crash between the two
   redelivers the page. A throwing handler is retried with backoff
-  (`apps/api/src/features/changes/retry.ts`) up to five attempts, then skipped and logged.
+  (`apps/api/src/features/changes/retry.ts`) up to five attempts, then kept as a dead letter
+  (`packages/change-feed/src/dead-letters.ts`) so it can be seen and replayed.
 - Ops are designed for idempotence (`packages/change-feed/src/contracts.ts`): `upserted` means
   re-read, `deleted` carries the ref needed for cleanup, `resync` means reconcile the kind.
-- The semantic index handlers in `apps/api/src/features/embeddings/targets.ts` re-embed or remove by
-  key, which is safe to repeat.
+- The `project-followers` consumer (`apps/api/src/bootstrap.ts`) forgets a deleted project's
+  notification rows and discards its mini apps' data by key, which is safe to repeat.
 - Tests for retry and redelivery live in `packages/change-feed/src/feed.test.ts`.
 - On the client, `packages/mini-app-sdk/src/ui/resource-sync.ts` coalesces invalidations and drops a
   read result that a newer invalidation has superseded.

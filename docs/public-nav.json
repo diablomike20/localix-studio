@@ -3,7 +3,7 @@
     {
       "id": "getting-started",
       "title": "Getting started",
-      "blurb": "Setup, a first session, privacy, and what to do when a run fails.",
+      "blurb": "Setup, a first session, privacy, and what to do when something fails.",
       "pages": [
         "getting-started/what-is-localix.md",
         "getting-started/installation.md",
@@ -16,11 +16,7 @@
       "id": "recipes",
       "title": "Recipes",
       "blurb": "Each recipe walks through one task from setup to a visible result.",
-      "pages": [
-        "recipes/bring-your-own-agent-cli.md",
-        "recipes/drive-interactive-terminal.md",
-        "recipes/fix-a-ui-bug-by-pointing-at-it.md"
-      ]
+      "pages": ["recipes/fix-a-ui-bug-by-pointing-at-it.md"]
     },
     {
       "id": "features",
@@ -28,93 +24,41 @@
       "categories": [
         {
           "title": "Core",
-          "blurb": "The agent, its subagents, and what each may do.",
-          "pages": [
-            "features/capabilities.md",
-            "features/agents.md",
-            "features/agent-management.md",
-            "features/delegation.md",
-            "features/permission-modes.md",
-            "features/permissions.md",
-            "features/configure.md",
-            "features/project-instructions.md",
-            "features/sessions-and-projects.md",
-            "features/decision-models.md",
-            "features/conversation-history.md",
-            "features/attachments.md",
-            "features/answer-formatting.md",
-            "features/hitl.md",
-            "features/agent-island.md",
-            "features/background-work.md",
-            "features/interactive-terminals.md",
-            "features/monitors.md",
-            "features/loops.md"
-          ]
+          "blurb": "Projects and the chat with your own agent.",
+          "pages": ["features/sessions-and-projects.md"]
         },
         {
           "title": "Workspace",
-          "blurb": "The window you and the agent share: panels, mini apps, the editor and settings.",
+          "blurb": "The window you and your agent share: panels, mini apps, the editor and settings.",
           "pages": [
             "features/workspace.md",
             "features/native-workspace-tabs.md",
             "features/mini-apps.md",
             "features/store.md",
             "features/mini-app-mac-apps.md",
-            "features/external-agents.md",
             "features/settings.md",
             "features/keyboard-shortcuts.md",
             "features/visual-feedback.md",
             "features/editor.md",
             "features/lsp.md",
-            "features/cost-tracking.md",
             "features/notifications.md",
             "features/cli.md"
           ]
         },
         {
-          "title": "Models & context",
-          "blurb": "Providers, models on this computer, and keeping a request inside its budget.",
-          "pages": [
-            "features/providers.md",
-            "features/local-models.md",
-            "features/semantic-search.md",
-            "features/context-checkpoints.md",
-            "features/tools.md",
-            "features/tool-budget.md"
-          ]
-        },
-        {
-          "title": "Memory & skills",
-          "blurb": "Carry context into later work, and reuse procedures.",
-          "pages": ["features/learning-loop.md", "features/skills.md"]
-        },
-        {
           "title": "Integrations",
-          "blurb": "MCP servers, hooks and commands, credentials, and messages from outside.",
-          "pages": [
-            "features/mcp.md",
-            "features/hooks-and-commands.md",
-            "features/claude-code-commands.md",
-            "features/hook-tool-calls.md",
-            "features/hook-handlers.md",
-            "features/execution-environments.md",
-            "features/secrets.md",
-            "features/webhook.md"
-          ]
+          "blurb": "The MCP server that carries mini app tools, and credentials.",
+          "pages": ["features/mcp.md", "features/secrets.md"]
         }
       ]
     },
     {
       "id": "extending",
       "title": "Extending",
-      "blurb": "Mini apps, Claude Code plugins and skills: what you build on Localix.",
+      "blurb": "Mini apps and Claude Code plugins: what you add to Localix.",
       "pages": [
         "extending/mini-apps.md",
-        "extending/claude-code-compatibility.md",
         "extending/claude-code-plugins.md",
-        "extending/claude-code-mods.md",
-        "extending/claude-code-settings.md",
-        "extending/plugin-updates.md",
         "extending/build-with-the-agent.md",
         "extending/mini-app-publishing.md",
         "extending/mini-app-marketplace.md",
@@ -128,7 +72,6 @@
         "extending/mini-app-semantics.md",
         "extending/sealed-moves.md",
         "extending/mini-app-routes.md",
-        "extending/skills-authoring.md",
         "extending/markdown.md"
       ]
     },
@@ -140,8 +83,7 @@
         "internals/architecture.md",
         "internals/environment.md",
         "internals/contributing.md",
-        "internals/testing.md",
-        "internals/shared-view-state.md"
+        "internals/testing.md"
       ]
     }
   ]

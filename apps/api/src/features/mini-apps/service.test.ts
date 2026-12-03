@@ -17,7 +17,6 @@ let home: string
 beforeAll(async () => {
   home = await fs.mkdtemp(join(tmpdir(), 'mini-app-service-'))
   const root = join(home, '.localix', 'mini-apps', 'notes')
-  await fs.mkdir(join(root, 'scripts'), { recursive: true })
   await fs.mkdir(join(root, MINI_APP_MANIFEST_DIR), { recursive: true })
   await fs.writeFile(
     join(root, MINI_APP_MANIFEST_FILE),
@@ -28,8 +27,7 @@ beforeAll(async () => {
       commands: {
         open: {
           description: 'Open a note',
-          prompt: 'Open ${note}',
-          args: [{ name: 'note', type: 'choice', optionsScript: './scripts/notes.ts' }],
+          prompt: 'Open the note ${arguments}',
         },
       },
     }),
@@ -41,7 +39,7 @@ afterAll(async () => {
 })
 
 describe('the mini app service', () => {
-  test('a command offered to the composer says its options load on demand, never where from', async () => {
+  test('an enabled app lists its commands by name; the contributions answer carries no prompt', async () => {
     const db = createDatabase()
     await migrateToLatest(db)
     const service = createMiniAppService({
@@ -53,11 +51,10 @@ describe('the mini app service', () => {
       homeDir: home,
     })
     await service.setEnabled('u1', { name: 'notes', enabled: true })
-    const { commands } = await service.contributions('u1')
-    expect(commands).toHaveLength(1)
-    expect(commands[0]).toMatchObject({ app: 'notes', fullName: 'notes:open' })
-    expect(commands[0]!.args[0]).toMatchObject({ name: 'note', dynamic: true })
-    expect(JSON.stringify(commands)).not.toContain('scripts/notes.ts')
+    const contributions = await service.contributions('u1')
+    expect(contributions.miniApps.find((app) => app.name === 'notes')?.commands).toEqual(['open'])
+    expect(contributions).not.toHaveProperty('commands')
+    expect(JSON.stringify(contributions)).not.toContain('Open the note')
   })
 
   test('an installed app is removed, and no later discovery brings it back', async () => {

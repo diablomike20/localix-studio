@@ -4,7 +4,7 @@ Choose a **Base keymap** in **Settings → Shortcuts**. Presets adapt existing L
 commands to familiar editor conventions. The selector includes 17 choices, counting Default. Search
 settings by an editor name to find it.
 
-![Searching commands and their keyboard shortcuts in the command palette](../assets/screenshots/workspace/command-palette--2026-10-08.png)
+![Searching commands and their keyboard shortcuts in the command palette](../assets/screenshots/workspace/command-palette--2026-12-03.png)
 
 ## Change one shortcut
 
@@ -24,25 +24,25 @@ Reference-only rows have no recording control.
 
 ## Available keymaps
 
-| Preset                   | Compatible workspace commands                                              | Scope                                                                                            |
-| ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Default                  | Localix’s built-in bindings                                                | Workspace                                                                                        |
-| VS Code / VSCodium       | Navigation, editor tabs, terminal                                          | Uses native macOS or Windows/Linux variants                                                      |
-| Cursor                   | VS Code conventions, new chat, cancel generation                           | Existing Localix actions                                                                         |
-| Windsurf / Devin Desktop | Compatible VS Code workspace conventions                                   | Existing Localix actions                                                                         |
-| Zed                      | Navigation, terminal, zoom                                                 | Uses native macOS, Windows, or Linux variants                                                    |
-| JetBrains (IntelliJ)     | Actions, files, symbols, recent sessions, sidebar, terminal, tabs, history | IntelliJ IDEA-style keymaps used by PyCharm, WebStorm and Android Studio                         |
-| Sublime Text             | Files, document/project symbols, tabs                                      | File and tab shortcuts adapt to the OS                                                           |
-| Atom                     | File/symbol finders, sidebar, recent sessions                              | Archived Atom conventions adapted to Localix workspace actions                                   |
-| TextMate                 | File finder, document symbols, sidebar                                     | The context-dependent symbol chord is reserved for document symbols                              |
-| Visual Studio            | Command search, outline, sidebar, tabs, history                            | Windows-style conventions adapted to the current OS; macOS keeps the safe local palette shortcut |
-| Eclipse                  | Quick Access, Open Resource, Search, tabs, history                         | Existing Localix actions                                                                         |
-| Xcode                    | Open Quickly, document symbols                                             | Command+Shift+O and physical Control+6 on macOS; adapted modifiers elsewhere                     |
-| Notepad++                | Next/previous document, find in files                                      | Windows-style workspace conventions                                                              |
-| Emacs (workspace)        | M-x command palette, M-, back navigation                                   | Single-stroke workspace bindings                                                                 |
-| Vim (navigation)         | Ctrl+O / Ctrl+I history                                                    | Workspace navigation                                                                             |
-| Neovim (navigation)      | Ctrl+O / Ctrl+I history                                                    | Workspace navigation                                                                             |
-| Helix (navigation)       | Ctrl+O / Ctrl+I history                                                    | Workspace navigation                                                                             |
+| Preset                   | Compatible workspace commands                             | Scope                                                                                            |
+| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Default                  | Localix’s built-in bindings                               | Workspace                                                                                        |
+| VS Code / VSCodium       | Navigation, editor tabs, terminal                         | Uses native macOS or Windows/Linux variants                                                      |
+| Cursor                   | VS Code conventions, new chat, cancel generation          | Existing Localix actions                                                                         |
+| Windsurf / Devin Desktop | Compatible VS Code workspace conventions                  | Existing Localix actions                                                                         |
+| Zed                      | Navigation, terminal, zoom                                | Uses native macOS, Windows, or Linux variants                                                    |
+| JetBrains (IntelliJ)     | Actions, files, symbols, sidebar, terminal, tabs, history | IntelliJ IDEA-style keymaps used by PyCharm, WebStorm and Android Studio                         |
+| Sublime Text             | Files, document/project symbols, tabs                     | File and tab shortcuts adapt to the OS                                                           |
+| Atom                     | File/symbol finders, sidebar                              | Archived Atom conventions adapted to Localix workspace actions                                   |
+| TextMate                 | File finder, document symbols, sidebar                    | The context-dependent symbol chord is reserved for document symbols                              |
+| Visual Studio            | Command search, outline, sidebar, tabs, history           | Windows-style conventions adapted to the current OS; macOS keeps the safe local palette shortcut |
+| Eclipse                  | Quick Access, Open Resource, Search, tabs, history        | Existing Localix actions                                                                         |
+| Xcode                    | Open Quickly, document symbols                            | Command+Shift+O and physical Control+6 on macOS; adapted modifiers elsewhere                     |
+| Notepad++                | Next/previous document, find in files                     | Windows-style workspace conventions                                                              |
+| Emacs (workspace)        | M-x command palette, M-, back navigation                  | Single-stroke workspace bindings                                                                 |
+| Vim (navigation)         | Ctrl+O / Ctrl+I history                                   | Workspace navigation                                                                             |
+| Neovim (navigation)      | Ctrl+O / Ctrl+I history                                   | Workspace navigation                                                                             |
+| Helix (navigation)       | Ctrl+O / Ctrl+I history                                   | Workspace navigation                                                                             |
 
 These are workspace presets. They do not install an editor, add editor commands, or enable modal
 editing. Vim, Neovim and Helix do not gain Normal/Insert modes or motions. Emacs multi-stroke
@@ -50,11 +50,11 @@ sequences such as C-x C-f are not represented by the single-stroke shortcut engi
 a compatible binding keep Localix’s defaults unless a conflicting chord must be reserved; those
 commands remain available from the command palette.
 
-Some actions have a different scope in Localix. JetBrains Recent Files and Atom's buffer finder open
-the session switcher; their project/tree controls toggle the workspace sidebar. Visual Studio's
-Document Outline chord opens document symbol lookup, and its Solution Explorer chord toggles the
-sidebar. Eclipse's Search chord opens Localix global search. These mappings preserve familiar keys
-while using Localix's existing surfaces and search behavior.
+Some actions have a different scope in Localix. The project and tree controls of JetBrains and Atom
+toggle the workspace sidebar. Visual Studio's Document Outline chord opens document symbol lookup,
+and its Solution Explorer chord toggles the sidebar. Eclipse's Search chord opens Localix global
+search. These mappings preserve familiar keys while using Localix's existing surfaces and search
+behavior.
 
 On macOS, terminal-editor history uses physical Control, while ordinary application accelerators use
 Command. Option-letter equivalents are handled when macOS emits a symbol, so Emacs M-x works with an
@@ -66,21 +66,21 @@ Keyboard commands follow the focused component. Terminals, code editors, file tr
 form controls receive a key first. If that component handles the key, the workspace does not run
 another command for it, including when a workspace binding has been customized.
 
-Monaco also retains the default session-switch chord and, outside Linux, the default next/previous
-group chords while code input has focus. A different explicit rebind can use those workspace
-commands if the editor leaves the event unclaimed. In macOS Desktop, Command+T is reserved for a
-native workspace tab: file lookup falls back to Command+P, workspace symbols to
-Command+Option+Shift+O, and other conflicting assignments become unassigned.
+Monaco also retains, outside Linux, the default next/previous group chords while code input has
+focus. A different explicit rebind can use those workspace commands if the editor leaves the event
+unclaimed. In macOS Desktop, Command+T is reserved for a native workspace tab: file lookup falls
+back to Command+P, workspace symbols to Command+Option+Shift+O, and other conflicting assignments
+become unassigned.
 
-In a terminal, Command/Ctrl+K clears the terminal instead of opening the session switcher.
-Command/Ctrl+F opens terminal find, and Command/Ctrl+Shift+O opens its link picker. On macOS,
-physical Control+K still belongs to the shell. Unclaimed workspace shortcuts remain available.
+In a terminal, Command/Ctrl+K clears the terminal. Command/Ctrl+F opens terminal find, and
+Command/Ctrl+Shift+O opens its link picker. On macOS, physical Control+K still belongs to the shell.
+Unclaimed workspace shortcuts remain available.
 
-A mini app's own keyboard commands apply only inside its focused pane. Question-card Enter, Escape
-and number shortcuts apply inside that card. Dialogs and menus block workspace commands behind them,
-including while a field inside the overlay has focus. Ordinary typing, field navigation, IME
-composition and AltGr character entry do not trigger workspace shortcuts. F1 opens the command
-palette only when the focused component has not handled it and no overlay blocks workspace keys.
+A mini app's own keyboard commands apply only inside its focused pane. Dialogs and menus block
+workspace commands behind them, including while a field inside the overlay has focus. Ordinary
+typing, field navigation, IME composition and AltGr character entry do not trigger workspace
+shortcuts. F1 opens the command palette only when the focused component has not handled it and no
+overlay blocks workspace keys.
 
 ## Editing and persistence
 

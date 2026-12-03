@@ -13,8 +13,6 @@ import { cardOf, toIndexRow, toStateRow } from './index-rows'
  */
 
 export interface SyncOutcome {
-  /** Some source's cards were written: the semantic collection reads them again. */
-  cardsChanged: boolean
   /** Something a person sees moved: cards or their own state. */
   changed: boolean
   /** Sources it could not read, each with the kind of what they would have listed. */
@@ -68,7 +66,6 @@ export function createProviderSync(deps: { index: StoreIndexRepository; now: () 
       answer = await provider.listings(actor)
     } catch (error) {
       return {
-        cardsChanged: false,
         changed: false,
         problems: [{ kind: provider.kind, message: errorMessage(error) }],
       }
@@ -76,7 +73,6 @@ export function createProviderSync(deps: { index: StoreIndexRepository; now: () 
     const cardsChanged = await writeSources(provider.kind, answer.listings)
     const stateChanged = await writeState(actor, provider.kind, answer.listings)
     return {
-      cardsChanged,
       changed: cardsChanged || stateChanged,
       problems: answer.problems.map((message) => ({ kind: provider.kind, message })),
     }

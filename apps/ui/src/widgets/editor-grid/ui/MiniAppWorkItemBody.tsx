@@ -1,6 +1,5 @@
-import type { PublishMessageContext, WorkItemKindContribution } from '@localixai/mini-app-sdk/ui'
+import type { WorkItemKindContribution } from '@localixai/mini-app-sdk/ui'
 import { useMiniAppKind, type WorkItem } from '@/entities/workspace-grid/model'
-import { recordMiniAppRenderCrash } from '@/shared/contrib/miniAppViewErrors'
 import type { ResolvedTheme } from '@/shared/theme/useTheme'
 import { SurfaceErrorBoundary } from '@/shared/ui/SurfaceErrorBoundary'
 import { LoadingHint } from '@localixai/kit/empty-hint'
@@ -20,41 +19,33 @@ import { LoadingHint } from '@localixai/kit/empty-hint'
  * tab, and a restored tab no longer waits for the slowest mini app — and keys its error boundary by
  * the REGISTRATION. A new build is a new registration: a crashed tab remounts and shows it. Every
  * other mini app keeps its registration object, so its tab re-renders without remounting and keeps
- * its state through someone else's rebuild. A crash is also written to the mini app's own error
- * buffer, which is what the agent reads when it looks at the view (`miniAppViewErrors.ts`).
+ * its state through someone else's rebuild.
  */
 export function MiniAppWorkItemBody({
   item,
   visible,
   focused,
   resolvedTheme,
-  publishMessageContext,
 }: {
   item: WorkItem
   visible: boolean
   focused: boolean
   resolvedTheme: ResolvedTheme
-  publishMessageContext: PublishMessageContext
 }) {
   const contributed = useMiniAppKind(item.kind)
   if (typeof contributed !== 'string') {
     const Contributed = contributed.Component
-    const surface = `The ${item.kind} tab`
     // The session the tab belongs to is provided around every body by `WorkItemBody`.
     return (
       <SurfaceErrorBoundary
         key={`${item.id}#${registrationGeneration(contributed)}`}
-        surface={surface}
-        onError={(error) =>
-          recordMiniAppRenderCrash(contributed.miniAppName ?? item.kind, surface, error)
-        }
+        surface={`The ${item.kind} tab`}
       >
         <Contributed
           item={item}
           visible={visible}
           focused={focused}
           resolvedTheme={resolvedTheme}
-          publishMessageContext={publishMessageContext}
         />
       </SurfaceErrorBoundary>
     )

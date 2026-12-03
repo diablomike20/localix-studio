@@ -6,7 +6,7 @@ import {
 } from './conflictResolvedBus'
 
 const resolution: ConflictResolution = {
-  sessionId: 'session-a',
+  projectId: 'session-a',
   editPath: '/workspace/shared.ts',
   expectedBuffer: 'compared edits',
   content: 'resolved',

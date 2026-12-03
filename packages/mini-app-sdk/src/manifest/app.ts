@@ -18,8 +18,8 @@ import {
  * needs to know to use the app is its guide (`guide.md`), read on demand. See
  * `docs/internals/plugins-and-mini-apps.md`.
  *
- * The host validates the contribution arrays (`views`, `promptSections`) and a
- * command's `args` with the schemas of the subsystems that run them.
+ * The host validates the contribution arrays (`views`, `promptSections`) with the schemas of the
+ * subsystems that run them.
  */
 export const MINI_APP_MANIFEST_DIR = '.localix-mini-app'
 export const MINI_APP_MANIFEST_FILE = `${MINI_APP_MANIFEST_DIR}/mini-app.json`
@@ -35,19 +35,15 @@ export const manifestAuthorSchema = z.union([
   }),
 ])
 
-/** A command the mini app offers as `/<app>:<name>`; its prompt fills `${name}` from its args, and `$ARGUMENTS` with all of them. */
+/**
+ * A command the mini app offers in the person's agent chat: Localix serves it as a prompt of its
+ * MCP server, so the harness shows it as a slash command (`/mcp__localix-studio__<app>_<name>` in
+ * Claude Code). Running it sends `prompt` with `${arguments}` replaced by what was typed after it.
+ */
 export const miniAppCommandSchema = z
   .object({
     description: z.string().default(''),
     prompt: z.string().min(1),
-    /** Argument chips and pickers in the composer; they assemble the command's arguments. */
-    args: z.array(z.unknown()).optional(),
-    /** Placeholder shown in the composer while the command is selected. */
-    argumentHint: z.string().optional(),
-    /** Shown first in the slash menu, under "Suggested". */
-    featured: z.boolean().optional(),
-    /** Deferred tools the command's work needs, activated when it runs. */
-    activateTools: z.array(z.string().min(1)).max(8).optional(),
   })
   .strict()
 export type MiniAppCommand = z.infer<typeof miniAppCommandSchema>

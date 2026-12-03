@@ -1,14 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
 import { useLatestRef } from '@/shared/lib/useLatestRef'
-import { sendChatMessage } from '@/entities/chat/model/sendChatMessage'
-import { getThemeVars, themeVarsBus } from '@/entities/chat/model/themeVarsBus'
-import { miniAppSessionEventBus } from '@/entities/chat/model/miniAppSessionEventBus'
+import { composerBus, textPart } from '@/shared/lib/composerBus'
+import { getThemeVars, themeVarsBus } from '@/shared/lib/themeVarsBus'
 import { createPanelActions } from '@/shared/contrib/miniAppPanelActions'
 import { createPanelBridgeHost } from './panelBridgeCore'
 import { readMiniAppViewState, writeMiniAppViewState } from './miniAppViewState'
-import type { MiniAppBridgeThemePayload, PublishMessageContext } from '@localixai/mini-app-sdk/ui'
+import type { MiniAppBridgeThemePayload } from '@localixai/mini-app-sdk/ui'
 import { hostReducesTransparency } from '@/shared/theme/reducedTransparency'
 import { backendClient } from '@/shared/api/client'
 
@@ -41,7 +39,6 @@ export function useMiniAppPanelBridge({
   iframeRef,
   resetKey,
   nonce,
-  publishMessageContext,
 }: {
   miniAppName: string
   projectId: string
@@ -50,12 +47,8 @@ export function useMiniAppPanelBridge({
   resetKey: string
   /** The bridge nonce baked into the current srcdoc document; null before one is built. */
   nonce: string | null
-  publishMessageContext?: PublishMessageContext
 }): { bridged: boolean } {
   const [bridged, setBridged] = useState(false)
-  // The chat the view's tab belongs to (the grid provides it around every tab body). Read through
-  // a ref so the bridge, built once per panel document, always answers with the current one.
-  const sessionRef = useLatestRef(useWorkItemSessionId())
   const nonceRef = useLatestRef(nonce)
 
   // Reset synchronously when the panel document changes (adjust-during-render,
@@ -76,19 +69,15 @@ export function useMiniAppPanelBridge({
     const core = createPanelBridgeHost({
       getWindow: () => iframeRef.current?.contentWindow,
       getNonce: () => nonceRef.current,
-      // Built-ins (ping + sendPrompt with its session guards) available
+      // Built-ins (ping, sendPrompt into the project's chat) available
       // to all, PLUS only THIS mini app's own custom actions — scoped by miniAppName
       // so a view for mini app X cannot invoke mini app Y's actions.
       actions: createPanelActions(
         {
-          getSessionId: () => sessionRef.current,
-          // The shared send path — instant optimistic paint like the composer;
-          // a failure rethrows into the bridge's correlated error reply.
-          sendMessage: (sessionId, text) => sendChatMessage(sessionId, text),
+          sendPrompt: (text) => void composerBus.insert({ parts: [textPart(text)] }),
           getTheme: () => currentThemeName(),
           readViewState: readMiniAppViewState,
           writeViewState: writeMiniAppViewState,
-          publishMessageContext,
           invokeMiniAppBackend: (input) => backendClient.invokeMiniAppUiAction(input),
         },
         appName,
@@ -107,20 +96,11 @@ export function useMiniAppPanelBridge({
     const unsubscribe = themeVarsBus.subscribe((vars) => {
       core.postTheme(themePayload(vars))
     })
-    // Forward SAFE session lifecycle signals — but ONLY for the chat this view's tab belongs to
-    // (the same session `sendPrompt` targets). Another chat's run finishing never reaches this
-    // view: per-session isolation lives here, at the subscriber edge.
-    const unsubscribeSession = miniAppSessionEventBus.subscribe((event) => {
-      if (event.sessionId !== sessionRef.current) return
-      core.postSessionEvent(event.sessionId, event.phase)
-    })
     return () => {
-      publishMessageContext?.(null)
       window.removeEventListener('message', onMessage)
       unsubscribe()
-      unsubscribeSession()
     }
-  }, [resetKey, publishMessageContext, iframeRef, nonceRef, sessionRef])
+  }, [resetKey, iframeRef, nonceRef])
 
   return { bridged }
 }

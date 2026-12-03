@@ -1,21 +1,11 @@
 import { readdirSync, existsSync, readFileSync } from 'node:fs'
-import { builtinModules } from 'node:module'
 import { join } from 'node:path'
 import { addEdge, cyclicEdges, importsOf, repoRoot, type Rule, type Source } from './kit'
 
-/** Package rules: A1 (no package cycle), A2 (agnostic core), A3 (provider SDKs in one package). */
+/** Package rules: A1 (no package cycle), A3 (no provider SDK in the host: models live behind localixd). */
 
 const PROVIDER_SDK = [/^ai(?:\/|$)/u, /^@ai-sdk\//u, /^@openrouter\//u, /^@opencode-ai\//u]
-export const isProviderSdk = (spec: string) => PROVIDER_SDK.some((pattern) => pattern.test(spec))
-
-const NODE_BUILTINS = new Set(builtinModules)
-const CORE_FORBIDDEN: ReadonlyArray<[RegExp, string]> = [
-  [/^react(?:-dom)?(?:\/|$)/u, 'React'],
-  [/^hono(?:\/|$)/u, 'Hono'],
-  [/^kysely(?:\/|$)/u, 'Kysely'],
-  [/^bun:sqlite$/u, 'bun:sqlite'],
-  [/^node:/u, 'Node built-in'],
-]
+const isProviderSdk = (spec: string) => PROVIDER_SDK.some((pattern) => pattern.test(spec))
 
 /** Every workspace package manifest, as a source whose `raw` is the JSON. */
 export function loadManifests(): Source[] {
@@ -56,33 +46,12 @@ export const A1_PACKAGE_CYCLES: Rule = {
   },
 }
 
-const CORE_ROOTS = ['packages/agent/src/', 'packages/engine-loop/src/']
-
-export const A2_AGNOSTIC_CORE: Rule = {
-  id: 'A2',
-  fix: 'declare a port in the core and implement it in an adapter package (engine-models, apps/api)',
-  detect(sources) {
-    const found: string[] = []
-    for (const source of sources) {
-      if (!CORE_ROOTS.some((root) => source.file.startsWith(root))) continue
-      for (const { spec } of importsOf(source)) {
-        const banned =
-          CORE_FORBIDDEN.find(([pattern]) => pattern.test(spec))?.[1] ??
-          (NODE_BUILTINS.has(spec) ? 'Node built-in' : isProviderSdk(spec) ? 'provider SDK' : null)
-        if (banned) found.push(`${source.file} imports ${spec} (${banned})`)
-      }
-    }
-    return found
-  },
-}
-
-export const A3_PROVIDER_SDK_HOME: Rule = {
+export const A3_NO_PROVIDER_SDK: Rule = {
   id: 'A3',
-  fix: 'reach the provider through @localixai/engine-models (or a port it implements), not its SDK',
+  fix: 'reach a model through localixd (the ACP endpoint), never through a provider SDK in the host',
   detect(sources) {
     const found: string[] = []
     for (const source of sources) {
-      if (source.file.startsWith('packages/engine-models/')) continue
       for (const { spec } of importsOf(source)) {
         if (isProviderSdk(spec)) found.push(`${source.file} imports ${spec}`)
       }

@@ -1,11 +1,9 @@
 import { defaultUrlTransform } from '@localix-ai/flowdown'
 import { isUiNavigationAction } from '@localixai/mini-app-sdk/ui'
 import { fileHrefToReference, type FileHrefReference } from './markdownFileRef'
-import { isAgentProfileHref } from './markdownAgentRef'
 
 export type MarkdownLinkTarget =
   | ({ kind: 'file' } & FileHrefReference)
-  | { kind: 'agent-profile'; href: string }
   /**
    * Any read-only `localix://ui/…` or `localix://resource/…` view — a game, a board, a terminal, a
    * setting. A link is how an agent shows one: the person opens it when they choose, and the app
@@ -14,8 +12,8 @@ export type MarkdownLinkTarget =
   | { kind: 'app-view'; href: string }
   | { kind: 'external'; href: string; newTab: boolean }
   /**
-   * The renderer's OWN in-app schemes: `mention:` (a file mention chip) and `agent:` (an agent
-   * mention chip). Minted by our Markdown extensions, never by a model or a page, and consumed by the
+   * The renderer's OWN in-app scheme: `mention:` (a file mention chip). Minted by our Markdown
+   * extension, never by a model or a page, and consumed by the
    * `a` component — so they must survive the URL transform, which otherwise strips every scheme it
    * has no click route for. Before this kind existed the transform removed them and the chips
    * rendered as plain text, which no test caught.
@@ -23,7 +21,7 @@ export type MarkdownLinkTarget =
   | { kind: 'chip'; href: string }
   | { kind: 'inert' }
 
-const CHIP_SCHEMES = ['mention:', 'agent:'] as const
+const CHIP_SCHEMES = ['mention:'] as const
 const isChipHref = (href: string): boolean => CHIP_SCHEMES.some((scheme) => href.startsWith(scheme))
 
 function supportedExternalHref(href: string): { href: string; newTab: boolean } | null {
@@ -58,7 +56,6 @@ export function classifyMarkdownLink(href?: string): MarkdownLinkTarget {
   if (isChipHref(href)) return { kind: 'chip', href }
   const file = fileHrefToReference(href)
   if (file) return { kind: 'file', ...file }
-  if (isAgentProfileHref(href)) return { kind: 'agent-profile', href }
   if (isAppViewHref(href)) return { kind: 'app-view', href }
   const external = supportedExternalHref(href)
   return external ? { kind: 'external', ...external } : { kind: 'inert' }
@@ -73,13 +70,7 @@ export function classifyMarkdownLink(href?: string): MarkdownLinkTarget {
 export function markdownUrlTransform(url: string, key: string): string | undefined {
   if (key === 'href') {
     const target = classifyMarkdownLink(url)
-    if (
-      target.kind === 'file' ||
-      target.kind === 'chip' ||
-      target.kind === 'agent-profile' ||
-      target.kind === 'app-view'
-    )
-      return url
+    if (target.kind === 'file' || target.kind === 'chip' || target.kind === 'app-view') return url
     if (target.kind === 'external') {
       // The default allowlist has no tel:; the exact-scheme
       // classifier above is the narrow, explicit exception.

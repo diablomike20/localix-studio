@@ -44,8 +44,8 @@ export function createLspConditions(journal: ConditionJournal, userId: string): 
             : `The ${server.serverName} language server stopped`,
         body: `Diagnostics for ${server.rootDir} are unavailable until it runs again. It restarts on the next edit.`,
         origin: { kind: 'application', label: `${server.serverName} language server` },
-        // Diagnostics lists the language servers and what each one is doing.
-        actions: [recoveryAction('open-settings:diagnostics', 'Open diagnostics')],
+        // The editor settings hold the language servers' switches.
+        actions: [recoveryAction('open-settings:editor', 'Open editor settings')],
       })
     },
   }

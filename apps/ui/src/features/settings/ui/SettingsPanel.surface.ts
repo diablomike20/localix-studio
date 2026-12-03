@@ -6,10 +6,6 @@ export default defineUiLocation({
   uri: 'localix://ui/settings/root',
   title: 'Settings',
   description: 'Open Localix settings',
-  agent: {
-    description:
-      'Open Localix settings to configure preferences, tools, providers, plugins, and integrations.',
-  },
   keywords: ['preferences', 'configuration', 'capabilities'],
   group: 'Application',
   Icon: Settings,

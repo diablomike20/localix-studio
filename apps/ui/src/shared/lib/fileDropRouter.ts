@@ -20,7 +20,7 @@
 
 import { toast } from '@/shared/lib/notify'
 import { inspector } from './inspectorBus'
-import { pageOpenChatOrNotify } from './pageOpenChat'
+import { pageProjectOrNotify } from './pageProject'
 import { isDesktop } from '@localixai/kit/environment'
 import { tauriInvoke } from './tauri'
 import { matchDroppedPaths, parseDraggedPaths, type DraggedPathEntry } from './droppedPathMatch'
@@ -98,21 +98,21 @@ export async function routeDroppedFiles(files: readonly File[]): Promise<void> {
     const fileEntries = entries.filter((entry) => !entry.isDir)
     for (const entry of entries) if (entry.isDir) void openDroppedFolder(entry.path)
     if (fileEntries.length === 0) return
-    const sessionId = pageOpenChatOrNotify()
-    if (!sessionId) return
-    for (const entry of fileEntries) inspector.openFile({ sessionId, path: entry.path })
+    const projectId = pageProjectOrNotify()
+    if (!projectId) return
+    for (const entry of fileEntries) inspector.openFile({ projectId, path: entry.path })
     return
   }
 
   // Nothing is uploaded for a drop that has no chat to open in.
-  const session = pageOpenChatOrNotify()
+  const session = pageProjectOrNotify()
   if (!session) return
   const failed: Array<{ name: string; reason: string; detail?: string }> = []
   await Promise.all(
     files.map(async (file) => {
       try {
         const { id, name } = await uploadMedia(file)
-        inspector.openMediaFile({ sessionId: session, mediaId: id, name })
+        inspector.openMediaFile({ projectId: session, mediaId: id, name })
       } catch (e) {
         failed.push({
           name: file.name,

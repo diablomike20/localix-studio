@@ -10,8 +10,7 @@ beforeEach(resetEventTrace)
 
 const toolOrigin = {
   kind: 'resource' as const,
-  sessionId: 'LOCALIX-18',
-  projectId: null,
+  projectId: 'LOCALIX-18',
   resourceKind: 'tool',
   resourceId: 'call-1',
 }
@@ -34,7 +33,7 @@ describe('event trace', () => {
     expect(eventTraceSnapshot(8, toolOrigin)[0]!.attributes!.action).toBe('stop')
   })
 
-  it('deduplicates repeated steps and excludes unrelated resources and sessions', () => {
+  it('deduplicates repeated steps and excludes unrelated resources and projects', () => {
     addEventTraceStep({ kind: 'tool.action', summary: 'Stop requested', origin: toolOrigin })
     addEventTraceStep({ kind: 'tool.action', summary: 'Stop requested', origin: toolOrigin })
     addEventTraceStep({
@@ -44,8 +43,8 @@ describe('event trace', () => {
     })
     addEventTraceStep({
       kind: 'tool.action',
-      summary: 'Other session',
-      origin: { ...toolOrigin, sessionId: 'LOCALIX-16' },
+      summary: 'Other project',
+      origin: { ...toolOrigin, projectId: 'LOCALIX-16' },
     })
 
     expect(eventTraceSnapshot(8, toolOrigin).map((step) => step.summary)).toEqual([
@@ -60,7 +59,7 @@ describe('event trace', () => {
       phase: 'started',
       kind: 'rpc.send',
       summary: 'send started',
-      origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: null },
+      origin: { kind: 'project', projectId: 'LOCALIX-18' },
       ts: now - 20,
     })
     addEventTraceStep({
@@ -68,7 +67,7 @@ describe('event trace', () => {
       phase: 'succeeded',
       kind: 'rpc.preview',
       summary: 'preview completed',
-      origin: { kind: 'session', sessionId: 'LOCALIX-18', projectId: null },
+      origin: { kind: 'project', projectId: 'LOCALIX-18' },
       ts: now - 10,
     })
     addEventTraceStep({
@@ -81,8 +80,8 @@ describe('event trace', () => {
     })
 
     expect(eventTraceSnapshot(8, toolOrigin).map((step) => step.traceId)).toEqual(['q1', 'q1'])
-    expect(
-      correlatedFailureOrigin({ kind: 'session', sessionId: 'LOCALIX-18', projectId: null }, now),
-    ).toEqual(toolOrigin)
+    expect(correlatedFailureOrigin({ kind: 'project', projectId: 'LOCALIX-18' }, now)).toEqual(
+      toolOrigin,
+    )
   })
 })

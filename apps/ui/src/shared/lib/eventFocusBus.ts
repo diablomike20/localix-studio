@@ -3,8 +3,7 @@ import type { NotificationOrigin } from './notifications/types'
 
 export interface EventFocusRequest {
   token: number
-  sessionId: string
-  projectId: string | null
+  projectId: string
   resourceKind: string
   resourceId: string
 }
@@ -32,7 +31,6 @@ export const useEventFocusStore = create<EventFocusState>((set) => ({
     set((state) => {
       const request = {
         token: state.sequence + 1,
-        sessionId: origin.sessionId,
         projectId: origin.projectId,
         resourceKind: origin.resourceKind,
         resourceId: origin.resourceId,

@@ -10,7 +10,7 @@ import type { EditState } from './useFileTree'
 /* oxlint-disable react-hooks/exhaustive-deps -- refs/setters are stable; preserve the pre-split dependency lists exactly */
 
 type UseTreeEditingOptions = {
-  sessionId: string | null
+  projectId: string | null
   edit: EditState | null
   guards: FileTreeGuards
   ownsSession: () => boolean
@@ -23,7 +23,7 @@ type UseTreeEditingOptions = {
 }
 
 export function useTreeEditing({
-  sessionId,
+  projectId,
   edit,
   guards,
   ownsSession,
@@ -73,23 +73,23 @@ export function useTreeEditing({
 
   const submitEdit = useCallback(
     async (value: string) => {
-      if (!sessionId || !edit || !ownsSession()) return
+      if (!projectId || !edit || !ownsSession()) return
       const intent = editIntentRef.current
       if (editSubmitRef.current === intent) return
       editSubmitRef.current = intent
       try {
         if (edit.mode === 'create') {
           const res = await backendClient.createFileEntry(
-            sessionId,
+            projectId,
             edit.parentPath,
             value,
             edit.kind,
           )
           await reloadDir(edit.parentPath)
           if (edit.kind === 'file' && ownsSession() && editIntentRef.current === intent)
-            openFileInGrid({ sessionId, path: res.path })
+            openFileInGrid({ projectId, path: res.path })
         } else {
-          await backendClient.renameFileEntry(sessionId, edit.path, value)
+          await backendClient.renameFileEntry(projectId, edit.path, value)
           await reloadDir(edit.parentPath)
           // An unchanged name is a server no-op that journals nothing, so it must not take an
           // Undo token either: its row would then reverse whatever came before it.
@@ -120,7 +120,7 @@ export function useTreeEditing({
         if (editSubmitRef.current === intent) editSubmitRef.current = null
       }
     },
-    [sessionId, edit, ownsSession, reloadDir, toastUndo],
+    [projectId, edit, ownsSession, reloadDir, toastUndo],
   )
 
   return { startCreate, startRename, cancelEdit, submitEdit }

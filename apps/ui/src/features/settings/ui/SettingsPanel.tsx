@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ModelsSettings } from './ModelsSettings'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { SettingsSearch } from './SettingsSearch'
 import { PreferencesSettings } from './PreferencesSettings'
 import { EditorSettings } from './EditorSettings'
 import { KeyboardShortcutsSettings } from './KeyboardShortcutsSettings'
 import { SystemSettings } from './SystemSettings'
-import { PermissionsSettings } from './permissions/PermissionsSettings'
 import { ProjectSettingsTab } from './ProjectSettingsTab'
 import { backendClient } from '@/shared/api/client'
 import { toast } from '@/shared/lib/notify'
@@ -42,9 +40,8 @@ export function SettingsPanel({
   defaultScope,
 }: SettingsPanelProps) {
   // Settings is app-level: it acts for no chat, so a link out of it opens nothing chat-scoped.
-  const uiNavigation = useUiNavigation({ sessionId: null })
+  const uiNavigation = useUiNavigation({ projectId: null })
   const contentRef = useRef<HTMLDivElement>(null)
-  const [requestedScope, setRequestedScope] = useState<string | null>(null)
   const projects = useSettingsProjects()
   // When rendered without controlling props (the grid mounts it bare), the panel
   // owns its own tab state so the tab bar still switches.
@@ -66,7 +63,6 @@ export function SettingsPanel({
     () =>
       subscribeSettingsNav(({ tab, scope }) => {
         onTabChange(parseSettingsTab(tab, tab === 'project' && scope ? scope : undefined))
-        setRequestedScope(scope ?? null)
         consumeSettingsNav()
       }),
     [onTabChange],
@@ -107,15 +103,7 @@ export function SettingsPanel({
     if (activeTab === 'preferences') return <PreferencesSettings />
     if (activeTab === 'editor') return <EditorSettings />
     if (activeTab === 'shortcuts') return <KeyboardShortcutsSettings />
-    if (activeTab === 'models' || activeTab === 'model-list') {
-      return <ModelsSettings activeTab={activeTab} onTabChange={onTabChange} />
-    }
-    if (activeTab === 'system' || activeTab === 'context' || activeTab === 'diagnostics') {
-      return <SystemSettings activeTab={activeTab} onTabChange={onTabChange} />
-    }
-    if (activeTab === 'permissions') {
-      return <PermissionsSettings projectId={requestedScope ?? defaultScope ?? ''} />
-    }
+    if (activeTab === 'system') return <SystemSettings />
     if (onProjectTab || activeTab === 'project') {
       // Which project these settings apply to: the page header's action, as every page's own.
       const picker = (

@@ -22,7 +22,7 @@ interface PreviewEndpointOptions {
   url: string
   /** Bumped by the backend when the model re-opens the same preview. */
   version: number
-  sessionId: string | null
+  projectId: string | null
   /** Auto-served static file: the directory we serve, re-served when its port is gone. */
   rootDir?: string
   /** Entry file the API auto-serves (e.g. "index.html"). */
@@ -70,7 +70,7 @@ export function usePreviewEndpoint({
   active = true,
   url,
   version,
-  sessionId,
+  projectId,
   rootDir,
   servedFile,
   resolve = resolveFromApi,
@@ -104,8 +104,8 @@ export function usePreviewEndpoint({
         // A re-served file came back on a new port: re-point the entry (the store bumps the
         // version, so the next effect run resolves the new key and settles there).
         if (isAutoServed && answer.url !== url) {
-          if (sessionId) {
-            usePreviewStore.getState().repointActivePreview(sessionId, answer.url)
+          if (projectId) {
+            usePreviewStore.getState().repointActivePreview(projectId, answer.url)
           }
           return
         }
@@ -138,7 +138,7 @@ export function usePreviewEndpoint({
       cancelled = true
       setResolving(true)
     }
-  }, [active, key, url, version, ask, rootDir, servedFile, isAutoServed, sessionId, resolve])
+  }, [active, key, url, version, ask, rootDir, servedFile, isAutoServed, projectId, resolve])
 
   // The API came back: whatever port it handed out before is gone with the old process.
   useEffect(() => {

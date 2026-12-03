@@ -19,12 +19,7 @@ import { StoreMemoryContext } from '../model/storeMemory'
 import { StoreScopeContext, type StoreProject, type StoreScope } from '../model/storeContext'
 import { useStoreActions } from '../model/useStoreActions'
 import { keyOf } from '../model/useExtrasAfterInstall'
-import {
-  prefetchDetail,
-  useCreatable,
-  useStoreFacets,
-  useStoreSources,
-} from '../model/useStoreData'
+import { prefetchDetail, useStoreFacets, useStoreSources } from '../model/useStoreData'
 import { createReadAhead } from '../model/readAhead'
 import { useDebounced } from '@localixai/mini-app-sdk/ui/runtime-hooks'
 import { SEARCH_DEBOUNCE_MS } from '../model/searchDebounce'
@@ -51,7 +46,6 @@ export function StoreView({
   target,
   extras,
   project = null,
-  sessionId = null,
   onNavigate,
   searchDelay = SEARCH_DEBOUNCE_MS,
 }: {
@@ -61,8 +55,6 @@ export function StoreView({
   extras: readonly StoreInstallExtra[]
   /** The project open beside the Store. */
   project?: StoreProject | null
-  /** The chat open beside the Store: what it works in is part of what suits it. */
-  sessionId?: string | null
   /** Open a `localix://` address: an installed package, a provider's settings. */
   onNavigate: (uri: string) => void
   searchDelay?: number
@@ -90,17 +82,11 @@ export function StoreView({
   if (target && target !== arrived) {
     setArrived(target)
     // A plain open names no place: it lands on Discover, as the first one does.
-    const plain = !target.shelf && !target.ref && !target.recommended && !target.addSource
+    const plain = !target.shelf && !target.ref && !target.addSource
     const next = plain ? 'discover' : parseSection(target.shelf)
     if (next) setSection(next)
-    setStack(
-      target.ref
-        ? [{ type: 'listing', ref: target.ref as ListingRef }]
-        : target.recommended
-          ? [{ type: 'recommended' }]
-          : [],
-    )
-    if (target.ref || target.recommended || next) setQuery('')
+    setStack(target.ref ? [{ type: 'listing', ref: target.ref as ListingRef }] : [])
+    if (target.ref || next) setQuery('')
     if (target.addSource)
       setAdding({ kind: target.addSource.kind as PackageKind, input: target.addSource.input })
   }
@@ -124,7 +110,6 @@ export function StoreView({
     () => ({
       client,
       project,
-      sessionId,
       open: (item: Listing | ListingRef, focus?: Pick<StoreComponent, 'kind' | 'name'>) =>
         push(
           'ref' in item
@@ -152,17 +137,16 @@ export function StoreView({
       removeExtra: (extra, listing) => actions.run(extra.remove(listing)),
       extraProblems: actions.extras.problems,
     }),
-    [client, project, sessionId, actions, extras, onNavigate, push, ahead],
+    [client, project, actions, extras, onNavigate, push, ahead],
   )
   const frame = useMemo(() => ({ layout, width }), [layout, width])
-  const creatable = useCreatable(client)
-  const sections = storeNav(facets.data?.facets, creatable.data)
+  const sections = storeNav(facets.data?.facets)
   const choose = (id: string) => scope.goTo(id as StoreSection)
   const search = (
     <SearchInput
       value={query}
       onValueChange={setQuery}
-      placeholder="Search apps, plugins, skills…"
+      placeholder="Search mini apps and plugins…"
       aria-label="Search the Store"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && query) {
@@ -233,7 +217,7 @@ export function StoreView({
                       q
                         ? 'search'
                         : top
-                          ? `${depth}:${top.type === 'listing' ? keyOf(top.ref) : top.type === 'list' ? top.title : top.type}`
+                          ? `${depth}:${top.type === 'listing' ? keyOf(top.ref) : top.title}`
                           : section
                     }
                     section={section}

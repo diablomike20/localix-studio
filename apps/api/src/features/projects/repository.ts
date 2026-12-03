@@ -5,9 +5,8 @@ import { recordCoreChanges } from '../changes/core-entities'
 import { projectRef } from './contracts'
 
 /**
- * A project announces every change in its transaction: `project` when its scope moves (it exists,
- * was renamed, deleted or restored), `project.settings` for a settings-only write —
- * a kind of its own, so scope consumers (mini app backends) do not reload on every settings write.
+ * A project announces every change in its transaction: `project` when it exists, was renamed,
+ * moved, deleted or restored.
  */
 const announce = (
   trx: Parameters<typeof recordCoreChanges>[0],
@@ -23,7 +22,6 @@ export interface ProjectRecord {
   userId: string
   name: string
   workingDir: string
-  settings: string | null
   createdAt: string
   updatedAt: string
   /**
@@ -44,7 +42,6 @@ const mapProject = (row: {
   user_id: string
   name: string
   working_dir: string
-  settings: string | null
   created_at: string
   updated_at: string
   deleted_at: string | null
@@ -54,7 +51,6 @@ const mapProject = (row: {
   userId: row.user_id,
   name: row.name,
   workingDir: row.working_dir,
-  settings: row.settings,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
   deletedAt: row.deleted_at,
@@ -124,7 +120,6 @@ export function createProjectsRepository(db: Kysely<AppDatabase>) {
             user_id: record.userId,
             name: record.name,
             working_dir: record.workingDir,
-            settings: record.settings,
             created_at: record.createdAt,
             updated_at: record.updatedAt,
             deleted_at: record.deletedAt,
@@ -145,25 +140,14 @@ export function createProjectsRepository(db: Kysely<AppDatabase>) {
           .set({
             ...(patch.name !== undefined ? { name: patch.name } : {}),
             ...(patch.workingDir !== undefined ? { working_dir: patch.workingDir } : {}),
-            ...(patch.settings !== undefined ? { settings: patch.settings } : {}),
             ...(patch.updatedAt !== undefined ? { updated_at: patch.updatedAt } : {}),
             ...(patch.deletedAt !== undefined ? { deleted_at: patch.deletedAt } : {}),
           })
           .where('user_id', '=', userId)
           .where('id', '=', id)
           .executeTakeFirst()
-        const scoped =
-          patch.name !== undefined ||
-          patch.workingDir !== undefined ||
-          patch.deletedAt !== undefined
         if (Number(result.numUpdatedRows) === 0) return
-        if (scoped) await announce(trx, userId, id, patch.deletedAt ? 'deleted' : 'upserted')
-        else
-          await recordCoreChanges(trx, {
-            entity: 'project.settings',
-            op: 'upserted',
-            ref: { id, userId },
-          })
+        await announce(trx, userId, id, patch.deletedAt ? 'deleted' : 'upserted')
       })
     },
 

@@ -9,7 +9,7 @@
 //! Stamped twice: by an initialization script, so the first paint is already right, and whenever a
 //! workspace becomes key, which is the first moment after the person changed it in System Settings.
 //! Every window goes through here: a Tauri window is built with [`stamped`] and re-told by
-//! [`restamp`] (the workspaces and the agent island alike); a standalone mini app's window, which is
+//! [`restamp`] (the workspaces); a standalone mini app's window, which is
 //! plain AppKit, adds [`script`] to its page scripts and evaluates it again when it becomes key.
 
 // Only the macOS build reads the setting; elsewhere the page mirrors the engine's media query.

@@ -25,7 +25,7 @@ describe('parseScope', () => {
   it('promotes a known alias', () => {
     expect(parseScope('file:store').scope?.id).toBe('files')
     expect(parseScope('proj:x').scope?.id).toBe('projects')
-    expect(parseScope('agent:reviewer').scope?.id).toBe('agents')
+    expect(parseScope('plugin:review').scope?.id).toBe('store')
   })
   it('trims whitespace after the colon', () => {
     expect(parseScope('f:   store').text).toBe('store')
@@ -65,7 +65,7 @@ describe('scopeToDomains', () => {
 describe('scopeById', () => {
   it('resolves known ids incl. all', () => {
     expect(scopeById('all')).toBe(ALL_SCOPE)
-    expect(scopeById('sessions')?.label).toBe('Chats')
+    expect(scopeById('files')?.label).toBe('Files')
   })
   it('undefined for unknown / empty', () => {
     expect(scopeById('nope')).toBeUndefined()

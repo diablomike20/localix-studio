@@ -162,10 +162,10 @@ folder read as `file://`.
     {
       "name": "notes",
       "displayName": "Notes",
-      "description": "Notes beside every chat.",
+      "description": "Notes beside your project.",
       "category": "utilities",
       "version": "1.2.0",
-      "apiVersion": 2,
+      "apiVersion": 3,
       "source": {
         "source": "archive",
         "url": "notes-1.2.0-3fa1c2d4e5b6.tar.gz",

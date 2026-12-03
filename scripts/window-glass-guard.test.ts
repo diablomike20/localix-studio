@@ -19,8 +19,8 @@ import { readFileSync } from 'node:fs'
  *  3. A dead accessibility switch. WKWebView never matches `prefers-reduced-transparency` (probed on
  *     macOS 26: neither `reduce` nor `no-preference` matches), so a rule keyed on it never ran in the
  *     app. The shell stamps `data-reduce-transparency` instead (`display_options.rs`), on every
- *     window, and the host passes it into the frames it builds. The island's stylesheet and the
- *     CSS injected into a mini app's frame are held to the same rule.
+ *     window, and the host passes it into the frames it builds. The CSS injected into a mini
+ *     app's frame is held to the same rule.
  */
 
 const REPO_ROOT = new URL('../', import.meta.url).pathname
@@ -40,7 +40,6 @@ const PAGE_STYLES = [
   'packages/kit/styles/utilities.css',
   'packages/kit/styles/accessibility.css',
   'packages/kit/styles/effects.css',
-  'apps/ui/src/features/agent-island/ui/island.css',
   'packages/kit/src/content/embedded-visual-preferences.ts',
 ] as const
 

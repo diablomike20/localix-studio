@@ -35,5 +35,3 @@ export function createMiniAppAutoUpdate(deps: { db: Kysely<AppDatabase> }) {
     },
   }
 }
-
-export type MiniAppAutoUpdate = ReturnType<typeof createMiniAppAutoUpdate>

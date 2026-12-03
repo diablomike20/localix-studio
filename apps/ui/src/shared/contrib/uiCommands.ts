@@ -26,8 +26,6 @@ export function uiCommandUri(command: Pick<UiCommandEntry, 'id' | 'effect'>): st
 }
 
 let commands: UiCommandEntry[] = []
-let revision = 0
-const listeners = new Set<() => void>()
 
 export function setUiCommands(next: UiCommandEntry[]): void {
   const ids = new Set<string>()
@@ -50,8 +48,6 @@ export function setUiCommands(next: UiCommandEntry[]): void {
     ...entry,
     ...(entry.keywords ? { keywords: [...entry.keywords] } : {}),
   }))
-  revision += 1
-  listeners.forEach((listener) => listener())
 }
 
 export function getUiCommands(): UiCommandEntry[] {
@@ -59,15 +55,6 @@ export function getUiCommands(): UiCommandEntry[] {
     ...entry,
     ...(entry.keywords ? { keywords: [...entry.keywords] } : {}),
   }))
-}
-
-export function uiCommandRevision(): number {
-  return revision
-}
-
-export function subscribeUiCommands(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
 }
 
 export function hasUiCommand(id: string, allowWrite = false): boolean {

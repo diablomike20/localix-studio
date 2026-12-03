@@ -25,13 +25,7 @@ import type {
   RailPlacement,
   RailLayoutState,
 } from './railLayoutTypes'
-export type {
-  RailArea,
-  PinnedRailArea,
-  RailItemDef,
-  RailPlacement,
-  RailLayoutState,
-} from './railLayoutTypes'
+export type { RailArea, PinnedRailArea, RailItemDef, RailLayoutState } from './railLayoutTypes'
 
 export { RAIL_LAYOUT_STORAGE_KEY, parseRailLayout, serializeRailLayout } from './railLayoutStorage'
 

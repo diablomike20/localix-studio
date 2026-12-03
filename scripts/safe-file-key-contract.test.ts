@@ -73,54 +73,16 @@ const OWNER = 'packages/mini-app-sdk/src/backend/safe-file-key.ts'
 const EXEMPTIONS: Exemptions = {
   // ── Same charset, but NOT a filesystem key: a different KIND, and merging them would put a
   //    security boundary one careless edit away from a convenience tweak. Do not consolidate. ──
-  [exemptionKey('apps/api/src/features/chat/runtime/run/attachment-spill-plan.ts', 'fileKey')]: {
-    reason:
-      'CLAIM 2 only (its charset admits `.`, so it is not the owner\'s rule). `sanitizeSegment` guards the dot-segment hazard EXPLICITLY with a second pass — `.replace(/^\\.+/, "_")` — so `..` → `__` before it reaches `path.posix.join`. It keys a scratch spill file by sessionId under `.localix/attachments/`, not a credential store. Newly VISIBLE (not new) once CLAIM 2 learned to read `path.posix.join`; reviewed and ruled safe on that explicit guard.',
-  },
-  [exemptionKey('packages/engine-models/src/wire/tool-call-ids.ts', 'rule')]: {
-    reason:
-      'Maps a model-given TOOL-CALL ID into the form a strict provider accepts on the wire (Anthropic, Claude on Bedrock or Vertex: `[a-zA-Z0-9_-]{1,64}`). Same charset as the owner because the provider spec says so, not because it names a file: the id only ever travels inside a request body, and nothing joins it into a path. A collision is stepped past with a salted digest, so a call and its result stay paired. Pinned in wire/prompt.test.ts.',
-  },
-  [exemptionKey('apps/api/src/features/mods/tool-call.ts', 'rule')]: {
-    reason:
-      "Spells a mod's registered tool as Claude Code names it to the model, `mcp__<plugin>__<name>`, in the charset tool names allow on the wire (`[A-Za-z0-9_-]`). The name only travels in a request's tool list and back in a tool call; nothing joins it into a path.",
-  },
-  [exemptionKey('apps/api/src/features/agents/store-provider.ts', 'rule')]: {
-    reason:
-      "Spells a copied agent's NAME (`plugin:reviewer` becomes `plugin-reviewer-copy`) in the agent-name charset Claude Code accepts. The file it lands in is chosen by the agents service, which checks the name against that charset before it writes; this module joins no path.",
-  },
-  [exemptionKey('apps/api/src/features/mcp/mcp-tools.ts', 'rule')]: {
-    reason:
-      "Spells an MCP tool as Claude Code names it, `mcp__<server>__<tool>`, with Claude Code's own replacement rule for the server and tool (`[A-Za-z0-9_-]`, every other character `_`). The name is a hook matcher alias and a wire tool name; nothing joins it into a path.",
-  },
-  [exemptionKey('apps/api/src/features/mcp/mcp-prompts.ts', 'rule')]: {
-    reason:
-      "Spells a connected server's prompt as the slash command Claude Code types, `mcp__<server>__<prompt>`, with Claude Code's own replacement rule (`[A-Za-z0-9_-]`, every other character `_`). The name is a composer command and a menu key; nothing joins it into a path.",
-  },
   [exemptionKey('packages/visual-feedback/src/core/identify.ts', 'rule')]: {
     reason:
       'ESCAPES the same charset for a CSS SELECTOR (`\\${ch}`) rather than replacing it. The opposite operation: it PRESERVES every character so the selector still matches, where a file key must DESTROY them. Also in a package upstream of apps/api.',
   },
 
   // ── Builds a filename from a sanitized key, but the rule genuinely differs ──
-  [exemptionKey('apps/api/src/features/chat/service/command-export.ts', 'fileKey')]: {
-    reason:
-      'CLAIM 2 only. `slug` turns a chat TITLE into the readable default name of an `/export` file (`my-chat-20260101-1200.md`): lower-kebab like the title a person reads, where the owner\'s key keeps case and uses "_". Traversal-safe: `[^a-z0-9]+` becomes "-", so no `.` and no `/` survives, and the slug is clamped to 40 characters with a fixed fallback (`chat`). It only names a file inside the exports folder under the Localix home; a name the person types is theirs and is resolved as typed, as in Claude Code\'s `/export`.',
-  },
-  [exemptionKey('apps/api/src/features/memory/auto-memory.ts', 'fileKey')]: {
-    reason:
-      'CLAIM 2 only. `claudeProjectKey` is CLAUDE CODE\'S folder name for a project, spelled as Claude Code spells it (`[^a-zA-Z0-9]` becomes "-", a long name is clamped with a hash) so both apps open the same `~/.claude/projects/<key>/memory`; the owner\'s key would name a folder Claude Code never reads. Its input is a resolved absolute path, never a raw id. `rememberFact`\'s slug names a memory file from the person\'s own `/memory` text: every run of characters that is not a letter or digit of some script (`[^\\p{L}\\p{N}]+`) becomes "-", so no `.` or `/` survives, clamped to 48 characters with a fixed fallback.',
-  },
   [exemptionKey('apps/api/src/features/media/store.ts', 'fileKey')]: {
     reason:
       "Does not sanitize the key at all: `pathFor(id)` is guarded by `isMediaId(id)`, which VALIDATES the id's shape and REJECTS a bad one. Reject-don't-coerce is a stronger strategy than this owner's, not a weaker copy of it. Its char-class replace builds a file EXTENSION from a mime subtype, which is a different question. Blessed for CLAIM 2 ONLY — it does not spell the owner's charset, and if it ever does, that arrives as a NEW, unblessed key.",
   },
-
-  // ── ADOPTED, THEN DELETED. The Memory tool's `features/memory/file-store.ts` was the fifth copy
-  //    and the weakest: its charset admitted ".", so ".." survived and steered
-  //    `path.join(base,'users',slug(userId))` one level OUT of users/. It adopted the owner, and
-  //    went with the tool when memory became Claude Code's auto-memory folder
-  //    (`memory/auto-memory.ts`, blessed above: it keys on a resolved path, not a user id). ──
 }
 
 /**

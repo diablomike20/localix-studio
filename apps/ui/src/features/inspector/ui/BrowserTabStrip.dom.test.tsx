@@ -27,7 +27,7 @@ test('the tab the agent is working in says so, and only that one', async () => {
     await act(async () =>
       root.render(
         <BrowserTabStrip
-          sessionId="s"
+          projectId="s"
           tabs={tabs}
           activeId="native-1"
           newTabOpen={false}

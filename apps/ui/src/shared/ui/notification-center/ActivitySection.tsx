@@ -1,14 +1,5 @@
 import type { ReactNode } from 'react'
-import {
-  Download,
-  ExternalLink,
-  Pause,
-  Play,
-  Sparkles,
-  Store as StoreIcon,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { Download, ExternalLink, Store as StoreIcon, X, type LucideIcon } from 'lucide-react'
 import { cn } from '@localixai/mini-app-sdk/ui/classes'
 import { Button } from '@localixai/kit/button'
 import { IconButton } from '@localixai/kit/icon-button'
@@ -28,7 +19,6 @@ import { MiniAppIcon } from '@/shared/ui/MiniAppIcon'
  */
 
 const KIND_ICON: Record<Exclude<ActivityKind, 'package'>, LucideIcon> = {
-  'local-model': Sparkles,
   'app-update': Download,
 }
 const OFFER_ICON: Record<UpdateOffer['id'], LucideIcon> = {
@@ -36,8 +26,6 @@ const OFFER_ICON: Record<UpdateOffer['id'], LucideIcon> = {
   store: StoreIcon,
 }
 const ACTION_ICON: Record<string, LucideIcon> = {
-  pause: Pause,
-  resume: Play,
   cancel: X,
   store: ExternalLink,
 }

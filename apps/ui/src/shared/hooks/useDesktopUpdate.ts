@@ -3,18 +3,12 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { errorMessage } from '@localixai/mini-app-sdk/ui/utilities'
 import { isDesktopRuntime } from '@localixai/kit/environment'
 import { tauriInvoke, tauriListen } from '@/shared/lib/tauri'
-import {
-  dismissed,
-  dismissUpdateNotice,
-  publish,
-  sharedUpdate,
-  subscribe,
-} from './desktopUpdateStore'
+import { publish, sharedUpdate, subscribe } from './desktopUpdateStore'
 
 /**
  * Auto-updater state for the desktop shell, sourced from the Tauri `updater_check` command.
- * The composer's `UpdateStrip`, the titlebar's `UpdateActionButton` and Settings → System → Updates
- * all render it.
+ * The titlebar's `UpdateActionButton`, the update dialog and Settings → System → Updates all
+ * render it.
  */
 export interface DesktopUpdateState {
   /** A newer version exists, and can be applied now: Tauri downloads and installs in one step
@@ -29,13 +23,13 @@ export interface DesktopUpdateState {
   notes: string | null
   /**
    * An install is in flight (download, signature check, relaunch). Kept HERE and not in the
-   * component that started it: that component can unmount mid-download (a different session's
-   * composer, a closed Settings page), and the update must keep reading as in progress.
+   * component that started it: that component can unmount mid-download (a closed dialog or
+   * Settings page), and the update must keep reading as in progress.
    */
   installing: boolean
   /**
    * How far the download is, 0–100, while one runs and its size is known; null otherwise. The
-   * Event Center's "In progress" and the composer strip draw it as a bar (`message` says it too).
+   * Event Center's "In progress" draws it as a bar (`message` says it too).
    */
   percent: number | null
 }
@@ -96,8 +90,6 @@ function fromTauri(s: TauriUpdateStatus): DesktopUpdateState {
   }
 }
 
-export { dismissUpdateNotice }
-
 /** Whether this window has an updater to ask. False in a browser and in a bridge-less shell. */
 export const hasDesktopUpdater = (): boolean =>
   isDesktopRuntime() && window.__LOCALIX_UPDATER === true
@@ -144,10 +136,6 @@ export interface DesktopUpdate {
   state: DesktopUpdateState | null
   /** Apply the downloaded update and relaunch into the new version. */
   applyUpdate: () => Promise<DesktopUpdateApplyResult>
-  /** The person hid the composer notice for the version now available. */
-  noticeDismissed: boolean
-  /** Hide the composer notice until a newer version is available. */
-  dismissNotice: () => void
 }
 
 /**
@@ -217,7 +205,6 @@ export function useDesktopUpdate({
   now?: () => number
 } = {}): DesktopUpdate {
   const state = useSyncExternalStore(subscribe, sharedUpdate, () => null)
-  const hiddenVersion = useSyncExternalStore(subscribe, dismissed, () => null)
 
   // Download progress during updater_install arrives as throttled `updater:progress`
   // events ({downloaded, total}) — surface a percent through `message` so a large
@@ -268,10 +255,5 @@ export function useDesktopUpdate({
     }
   }, [poll, now])
 
-  return {
-    state,
-    applyUpdate,
-    noticeDismissed: state?.latestVersion != null && state.latestVersion === hiddenVersion,
-    dismissNotice: () => dismissUpdateNotice(state?.latestVersion ?? null),
-  }
+  return { state, applyUpdate }
 }

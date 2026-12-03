@@ -4,7 +4,7 @@ import { eventSocket } from '@/shared/api/eventSocket'
 
 export function useFileConnectionRecovery(
   visible: boolean,
-  sessionId: string | null,
+  projectId: string | null,
   editPath: string,
   buffer: RefObject<string>,
   retry: () => void,
@@ -20,16 +20,16 @@ export function useFileConnectionRecovery(
       }
     })
     const reconnected = eventSocket.onReconnect(() => {
-      if (!sessionId || !editPath) return
+      if (!projectId || !editPath) return
       // Restart loses the LSP document and file events. Reopen the live buffer
       // and check disk using the editor's existing dirty-buffer conflict policy.
-      void backendClient.lspOpen(sessionId, editPath, buffer.current)
+      void backendClient.lspOpen(projectId, editPath, buffer.current)
       void reconcile()
     })
     return () => {
       connected()
       reconnected()
     }
-  }, [visible, sessionId, editPath, buffer, retry, reconcile])
+  }, [visible, projectId, editPath, buffer, retry, reconcile])
   return failedConnection
 }

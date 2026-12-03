@@ -7,9 +7,6 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/store',
   title: 'Store',
   description: 'Find, install, update and remove mini apps and other packages',
-  agent: {
-    description: 'Open the Store, where the person installs, updates and removes packages',
-  },
   keywords: ['store', 'install', 'add', 'update', 'packages', 'mini apps', 'sources'],
   group: 'Application',
   Icon: Store,

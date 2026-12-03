@@ -31,7 +31,6 @@ export function listViewsFromCatalog(
         fullName: `${app.name}:${view.id}`,
         title: view.title,
         ...(view.icon ? { icon: view.icon } : {}),
-        ...(view.agentDescription ? { agentDescription: view.agentDescription } : {}),
       })
     }
   }

@@ -104,7 +104,6 @@ export async function resolveDefaultProject(
     userId,
     name: DEFAULT_PROJECT_NAME,
     workingDir,
-    settings: null,
     createdAt: timestamp,
     updatedAt: timestamp,
     deletedAt: null,

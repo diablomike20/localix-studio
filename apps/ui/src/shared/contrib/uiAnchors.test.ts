@@ -10,10 +10,6 @@ const contribution = (id: string, namespace: string): UiAnchorContribution => ({
     uri === localixResourceUri(namespace, ['item'])
       ? { kind: 'work-item', workKind: id, id: `${id}:item`, title: id }
       : null,
-  listChildren: (parent) =>
-    parent === null
-      ? [{ uri: localixResourceUri(namespace, ['item']), label: id, hasChildren: false }]
-      : [],
 })
 
 describe('UiAnchorRegistry', () => {
@@ -36,13 +32,5 @@ describe('UiAnchorRegistry', () => {
     expect(registry.register(contribution('two', 'same'))).toBe(false)
     expect(registry.owner('same')).toBe(first)
     expect(registry.owner('other')).toBeUndefined()
-  })
-
-  test('lists every owner at root and only the matching owner below it', () => {
-    const registry = createUiAnchorRegistry()
-    registry.register(contribution('A', 'a'))
-    registry.register(contribution('B', 'b'))
-    expect(registry.listChildren(null).map((node) => node.label)).toEqual(['A', 'B'])
-    expect(registry.listChildren(localixResourceUri('a', ['item']))).toEqual([])
   })
 })

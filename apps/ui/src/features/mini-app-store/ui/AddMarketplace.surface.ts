@@ -23,12 +23,6 @@ export default defineUiLocation({
   uri: 'localix://ui/work-item/mini-app-store/add-marketplace',
   title: 'Add a mini app marketplace',
   description: 'Open the Store to add a mini app marketplace by its GitHub repository or address',
-  agent: {
-    description:
-      'Open the Store’s Add source dialog filled with a mini app marketplace the person gave you ' +
-      '(a GitHub owner/repo, or the address of its mini-app-marketplace.json); it reads the ' +
-      'marketplace first, and only the person’s Add keeps it',
-  },
   keywords: ['mini apps', 'marketplace', 'publisher', 'add'],
   group: 'Application',
   Icon: BookMarked,

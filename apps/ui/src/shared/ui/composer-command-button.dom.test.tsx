@@ -14,80 +14,61 @@ afterAll(async () => {
   await teardown()
 })
 
+/** Render the button beside a chat pane that records every insert it is handed. */
+async function mount(element: React.ReactElement) {
+  const { act } = await import('react')
+  const { createRoot } = await import('react-dom/client')
+  const requests: ComposerInsert[] = []
+  const detach = composerBus.attach((request) => {
+    requests.push(request)
+    return true
+  })
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  await act(async () => {
+    root.render(element)
+  })
+  return {
+    requests,
+    async click() {
+      await act(async () => {
+        container.querySelector('button')?.click()
+      })
+    },
+    async done() {
+      await act(async () => root.unmount())
+      container.remove()
+      detach()
+    },
+  }
+}
+
 describe('ComposerCommandButton', () => {
-  test('stages its command through the shared composer bus', async () => {
-    const React = await import('react')
-    const { act } = React
-    const { createRoot } = await import('react-dom/client')
-    const requests: ComposerInsert[] = []
-    const unsubscribe = composerBus.subscribe((request) => {
-      requests.push(request)
-    })
-    const container = document.createElement('div')
-    document.body.append(container)
-    const root = createRoot(container)
-
-    await act(async () => {
-      root.render(
-        <ComposerCommandButton
-          command="/sample-extension:create"
-          insertText="/sample-extension:create "
-          sessionId="session-1"
-        />,
-      )
-    })
-
-    await act(async () => {
-      container.querySelector('button')?.click()
-    })
-
-    expect(requests).toHaveLength(1)
-    expect(requests[0]).toMatchObject({
-      text: '/sample-extension:create ',
-      sessionId: 'session-1',
-      buffer: true,
-    })
-
-    await act(async () => root.unmount())
-    container.remove()
-    unsubscribe()
+  test('stages its insert text through the shared composer bus', async () => {
+    const view = await mount(
+      <ComposerCommandButton
+        command="/sample-extension:create"
+        insertText="/sample-extension:create "
+      />,
+    )
+    try {
+      await view.click()
+      expect(view.requests).toEqual([
+        { parts: [{ kind: 'text', text: '/sample-extension:create ' }] },
+      ])
+    } finally {
+      await view.done()
+    }
   })
 
-  test('without an explicit session it addresses the chat it is shown in, and with none it is inert', async () => {
-    const React = await import('react')
-    const { act } = React
-    const { createRoot } = await import('react-dom/client')
-    const { WorkItemSessionProvider } = await import('@localixai/mini-app-sdk/ui/work-item-session')
-    const requests: ComposerInsert[] = []
-    const unsubscribe = composerBus.subscribe((request) => {
-      requests.push(request)
-    })
-    const container = document.createElement('div')
-    document.body.append(container)
-    const root = createRoot(container)
-
-    await act(async () => {
-      root.render(
-        <>
-          <WorkItemSessionProvider sessionId="session-A">
-            <ComposerCommandButton command="/a" />
-          </WorkItemSessionProvider>
-          <ComposerCommandButton command="/none" />
-        </>,
-      )
-    })
-    const [owned, orphan] = Array.from(container.querySelectorAll('button'))
-    await act(async () => {
-      owned?.click()
-      orphan?.click()
-    })
-
-    expect(orphan?.disabled).toBe(true)
-    expect(requests).toHaveLength(1)
-    expect(requests[0]).toMatchObject({ text: '/a', sessionId: 'session-A' })
-
-    await act(async () => root.unmount())
-    container.remove()
-    unsubscribe()
+  test('stages the visible command when no insert text is given', async () => {
+    const view = await mount(<ComposerCommandButton command="/a" />)
+    try {
+      await view.click()
+      expect(view.requests).toEqual([{ parts: [{ kind: 'text', text: '/a' }] }])
+    } finally {
+      await view.done()
+    }
   })
 })

@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { Folder, Link2, Plus, Settings2, ShieldCheck } from 'lucide-react'
+import { Plus, Settings2 } from 'lucide-react'
 import { Button } from '@localixai/kit/button'
 import { Checkbox } from '@localixai/kit/checkbox'
 import { Chip, ChipButton } from '@localixai/kit/chip'
-import { ComposerChip, ComposerChipChevron } from '@localixai/kit/composer-chip'
 import { IconButton } from '@localixai/kit/icon-button'
 import { Input } from '@localixai/kit/input'
 import { SearchInput } from '@localixai/kit/search-input'
@@ -39,32 +38,6 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   )
 }
 
-function ComposerChips() {
-  return (
-    <>
-      {STATES.map((state) => (
-        <ComposerChip key={state} {...stateProps(state)}>
-          <Folder className="size-3.5" />
-          <span>{state}</span>
-        </ComposerChip>
-      ))}
-      <ComposerChip>
-        <ShieldCheck className="size-3.5" />
-        <span>Default</span>
-        <ComposerChipChevron />
-      </ComposerChip>
-      <ComposerChip aria-expanded>
-        <Link2 className="size-3.5" />
-        <span className="font-medium">Context</span>
-        <Chip tone="active" size="counter">
-          1
-        </Chip>
-        <ComposerChipChevron />
-      </ComposerChip>
-    </>
-  )
-}
-
 const BUTTON_VARIANTS = ['default', 'secondary', 'field', 'mono', 'destructive'] as const
 
 /** Every control family, each in every state, as it sits on whatever ground holds it. */
@@ -75,9 +48,6 @@ export function ControlSet() {
   const [level, setLevel] = useState(1)
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <Row label="Composer chips">
-        <ComposerChips />
-      </Row>
       {BUTTON_VARIANTS.map((variant) => (
         <Row key={variant} label={`Button ${variant}`}>
           {STATES.map((state) => (

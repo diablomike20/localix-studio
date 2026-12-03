@@ -7,7 +7,7 @@ describe('game status', () => {
   test('the status keeps one height and truncates a long headline instead of wrapping', () => {
     const html = renderToStaticMarkup(
       <GameStatus
-        title="The decision model is thinking about it"
+        title="The agent is thinking about its next move"
         suffix="· 12s"
         detail="Score 2–1"
       />,
@@ -15,7 +15,7 @@ describe('game status', () => {
     expect(html).toContain('h-11')
     expect(html).toContain('truncate')
     // The full headline stays reachable after truncation.
-    expect(html).toContain('title="The decision model is thinking about it"')
+    expect(html).toContain('title="The agent is thinking about its next move"')
     expect(html).toContain('· 12s')
   })
 

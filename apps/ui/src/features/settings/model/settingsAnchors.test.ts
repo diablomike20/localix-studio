@@ -13,10 +13,12 @@ describe('settings UI anchors', () => {
 
   test('resolves roots, tabs, and indexed settings to navigation targets', () => {
     expect(parseSettingsAnchorUri('localix://ui/settings/root')).toEqual({ tab: 'preferences' })
-    expect(parseSettingsAnchorUri('localix://ui/settings/permissions')).toEqual({
-      tab: 'permissions',
+    expect(parseSettingsAnchorUri('localix://ui/settings/system')).toEqual({
+      tab: 'system',
       anchor: undefined,
     })
+    // A page Settings no longer has is no target.
+    expect(parseSettingsAnchorUri('localix://ui/settings/permissions')).toBeNull()
     expect(
       parseSettingsAnchorUri('localix://ui/settings/editor/editor-on-save/editor.save'),
     ).toEqual({

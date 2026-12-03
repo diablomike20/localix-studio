@@ -16,8 +16,6 @@ describe('bindMiniAppUiTestDoubles', () => {
     const host: MiniAppUiComponents = {
       FileTab: nothing,
       TableGrid: nothing,
-      ContextBindingIcon: nothing,
-      ContextBindingPreview: nothing,
       Input: hostInput,
       Textarea: nothing,
       ProblemLine: nothing,

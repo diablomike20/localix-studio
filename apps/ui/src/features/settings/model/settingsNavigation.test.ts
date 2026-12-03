@@ -11,15 +11,14 @@ test('every settings destination has exactly one primary section', () => {
     expect(ids).toContain(primarySettingsSection(tab))
   }
   expect(primarySettingsSection({ kind: 'project', id: 'project-1' })).toBe('project')
-  expect(primarySettingsSection('permissions')).toBe('permissions')
+  expect(primarySettingsSection('editor')).toBe('editor')
   // Items (agents, skills, MCP servers, plugins, mini apps) are managed in the Store, not here.
   const layout: Record<string, string[]> = {}
   for (const section of SETTINGS_SECTIONS) (layout[section.group] ??= []).push(section.label)
   expect(layout).toEqual({
     Personal: ['Preferences', 'Editor', 'Shortcuts'],
     Workspace: ['Project'],
-    Security: ['Permissions'],
-    Application: ['Models', 'System'],
+    Application: ['System'],
   })
 })
 

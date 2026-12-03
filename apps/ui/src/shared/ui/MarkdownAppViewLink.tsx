@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useSyncExternalStore } from 'react'
-import { useWorkItemSessionId } from '@localixai/mini-app-sdk/ui/work-item-session'
+import { useWorkItemProjectId } from '@localixai/mini-app-sdk/ui/work-item-project'
 import { subscribeUiLocations, uiLocationRevision } from '@/shared/contrib/uiLocations'
 import { useUiNavigation } from '@/shared/hooks/useUiNavigation'
 import { navigateUi, resolveUiNavigation } from '@/shared/lib/uiNavigation'
@@ -12,7 +12,7 @@ import { navigateUi, resolveUiNavigation } from '@/shared/lib/uiNavigation'
  */
 export function MarkdownAppViewLink({ href, children }: { href: string; children: ReactNode }) {
   useSyncExternalStore(subscribeUiLocations, uiLocationRevision, uiLocationRevision)
-  const navigation = useUiNavigation({ sessionId: useWorkItemSessionId() })
+  const navigation = useUiNavigation({ projectId: useWorkItemProjectId() })
   if (!resolveUiNavigation(href)) return <span>{children}</span>
   return (
     <a

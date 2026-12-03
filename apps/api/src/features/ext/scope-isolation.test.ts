@@ -20,29 +20,23 @@ describe('capability state scope isolation', () => {
     await rm(tempDir, { recursive: true, force: true })
   })
 
-  test('the same plugin, agent and provider keep independent state per project', async () => {
+  test('the same mini app keeps independent state per project', async () => {
     const db = createDatabase({ filename: join(tempDir, `${randomUUID()}.sqlite`) })
     await migrateToLatest(db)
-    const repositories = [
-      createCapabilitySourceRepository(db, 'plugin'),
-      createCapabilitySourceRepository(db, 'agent'),
-    ]
+    const repository = createCapabilitySourceRepository(db, 'mini-app')
+    await repository.upsert('user-1', '', 'shared-name', { source: 'local' })
+    await repository.upsert('user-1', 'project-a', 'shared-name', { source: 'local' })
+    await repository.upsert('user-1', 'project-b', 'shared-name', { source: 'local' })
 
-    for (const repository of repositories) {
-      await repository.upsert('user-1', '', 'shared-name', { source: 'local' })
-      await repository.upsert('user-1', 'project-a', 'shared-name', { source: 'local' })
-      await repository.upsert('user-1', 'project-b', 'shared-name', { source: 'local' })
-
-      expect(await repository.listForScope('user-1', '')).toMatchObject([
-        { projectId: '', name: 'shared-name' },
-      ])
-      expect(await repository.listForScope('user-1', 'project-a')).toMatchObject([
-        { projectId: 'project-a', name: 'shared-name' },
-      ])
-      expect(await repository.listForScope('user-1', 'project-b')).toMatchObject([
-        { projectId: 'project-b', name: 'shared-name' },
-      ])
-    }
+    expect(await repository.listForScope('user-1', '')).toMatchObject([
+      { projectId: '', name: 'shared-name' },
+    ])
+    expect(await repository.listForScope('user-1', 'project-a')).toMatchObject([
+      { projectId: 'project-a', name: 'shared-name' },
+    ])
+    expect(await repository.listForScope('user-1', 'project-b')).toMatchObject([
+      { projectId: 'project-b', name: 'shared-name' },
+    ])
 
     await destroyDatabase(db)
   })

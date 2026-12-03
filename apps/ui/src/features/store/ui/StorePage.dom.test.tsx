@@ -40,14 +40,6 @@ async function mountPage(target?: { shelf?: string }, onCommit: () => void = () 
   const { storeApi } = await import('@/shared/api/store-client')
   spyOn(storeApi, 'page').mockImplementation(async (query) => answer([puzzle, notes], query ?? {}))
   spyOn(storeApi, 'sources').mockResolvedValue({ sources: SOURCES, addable: ['mini-app'] })
-  spyOn(storeApi, 'reportWorkingSet').mockResolvedValue(undefined)
-  spyOn(storeApi, 'recommendations').mockResolvedValue({
-    listings: [],
-    matched: 0,
-    strategy: { mode: 'hybrid' },
-    reasons: {},
-    pending: false,
-  })
   const { StorePage } = await import('./StorePage')
   restoreLayout = stubStoreLayout(1400)
   const host = document.createElement('div')
@@ -103,10 +95,10 @@ describe('the Store tab', () => {
 
   test('renaming another project leaves the Store as it is; renaming this one redraws it', async () => {
     const React = await import('react')
-    const { useChatStore } = await import('@/entities/chat/model/store')
+    const { useProjectStore } = await import('@/entities/project')
     const project = (id: string, name: string) => ({ id, name }) as never
-    const before = useChatStore.getState()
-    useChatStore.setState({
+    const before = useProjectStore.getState()
+    useProjectStore.setState({
       activeProjectId: 'p1',
       projects: [project('p1', 'Alpha'), project('p2', 'Beta')],
     })
@@ -114,15 +106,15 @@ describe('the Store tab', () => {
     const page = await mountPage({ shelf: 'package:mini-app' }, () => commits++)
     const settled = commits
     await React.act(async () =>
-      useChatStore.setState({ projects: [project('p1', 'Alpha'), project('p2', 'Gamma')] }),
+      useProjectStore.setState({ projects: [project('p1', 'Alpha'), project('p2', 'Gamma')] }),
     )
     expect(commits).toBe(settled)
     await React.act(async () =>
-      useChatStore.setState({ projects: [project('p1', 'Omega'), project('p2', 'Gamma')] }),
+      useProjectStore.setState({ projects: [project('p1', 'Omega'), project('p2', 'Gamma')] }),
     )
     expect(commits).toBeGreaterThan(settled)
     await page.unmount()
-    useChatStore.setState({ activeProjectId: before.activeProjectId, projects: before.projects })
+    useProjectStore.setState({ activeProjectId: before.activeProjectId, projects: before.projects })
   })
 
   test('with an install extra provided, an installed listing’s page adds one', async () => {

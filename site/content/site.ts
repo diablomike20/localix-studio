@@ -5,7 +5,7 @@ import type { SiteConfig } from '@/shared/config';
 // positioning, word for word as the README and the app say it (scripts/positioning.test.ts).
 const GITHUB = 'https://github.com/localixai/localix-studio';
 const DESCRIPTION =
-  'Localix is an open source Agentic Development Environment: an AI agent, its subagents, your editor, terminals and browser. Use any model, or run one locally.';
+  'Localix is an open source Agentic Development Environment: your own coding agent beside your editor, terminals and browser. Claude Code, Codex or any ACP agent.';
 
 const site: SiteConfig = {
   name: 'Localix Studio',

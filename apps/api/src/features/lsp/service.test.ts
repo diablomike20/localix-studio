@@ -8,7 +8,7 @@ import type { LspServerState } from './lsp-manager-types'
 // Minimal fake LspManager — records the calls the service makes.
 function makeDeps() {
   const calls: { op: string; root: string; file: string }[] = []
-  const pushes: { userId: string; sessionId: string; file: string }[] = []
+  const pushes: { userId: string; projectId: string; file: string }[] = []
   const lspManager = {
     openDocument: async (root: string, file: string) => {
       calls.push({ op: 'open', root, file })
@@ -25,11 +25,11 @@ function makeDeps() {
   const deps: LspServiceDeps = {
     lspManager,
     resolveProjectRoot: async (userId: string) => `/root/${userId}`,
-    publish: (userId, sessionId, push) => {
-      pushes.push({ userId, sessionId, file: push.file })
+    publish: (userId, projectId, push) => {
+      pushes.push({ userId, projectId, file: push.file })
     },
     // Only reached via commitWorkspaceEdit, which these ownership tests never drive.
-    writeFile: async (_userId, _sessionId, _file, _content, _baseHash) => ({ hash: 'unused' }),
+    writeFile: async (_userId, _projectId, _file, _content, _baseHash) => ({ hash: 'unused' }),
   }
   return { deps, calls, pushes }
 }
@@ -417,8 +417,8 @@ describe('LspDocumentService server status', () => {
     const statuses: [string, string, string[]][] = []
     const svc = createLspDocumentService({
       ...deps,
-      publishStatus: (userId, sessionId, servers) =>
-        statuses.push([userId, sessionId, servers.map((s) => s.status)]),
+      publishStatus: (userId, projectId, servers) =>
+        statuses.push([userId, projectId, servers.map((s) => s.status)]),
     })
     await svc.open('alice', 'sess-1', 'main.go', 'package main')
     const installing = [

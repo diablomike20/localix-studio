@@ -39,7 +39,7 @@ function makeSession(backend: PtyBackend) {
     backend,
     onExit: () => {},
     command: 'npm run dev',
-    chatSessionId: 'chat-1',
+    projectId: 'chat-1',
   })
 }
 

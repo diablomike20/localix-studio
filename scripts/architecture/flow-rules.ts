@@ -1,6 +1,6 @@
 import { importsOf, moduleId, resolveSpec, type Rule, type Source } from './kit'
 
-/** UI and change-feed rules: A8 (UI slices), C1, C4 (feed), C6 (store writers), C7 (route gating). */
+/** UI and change-feed rules: A8 (UI slices), C1, C4 (feed), C6 (store writers). */
 
 const UI_SLICE_LAYERS = new Set(['entities', 'features', 'widgets', 'pages'])
 const sliceOf = (file: string | null) => {
@@ -31,8 +31,8 @@ export const A8_UI_SLICES: Rule = {
  * registry kind (`apps/api/src/features/changes/core-entities.ts`) adds its tables here.
  */
 export const FEED_TABLES: Readonly<Record<string, string>> = {
-  agent_sessions: 'chat.session',
-  agent_messages: 'chat.message',
+  projects: 'project',
+  user_profiles: 'user.profile',
 }
 const RECORD_HELPERS = /\b(?:recordCoreChanges|recordSessionChanges|recordChanges)\s*\(/u
 
@@ -83,11 +83,8 @@ export const C4_CONSUMER_TESTS: Rule = {
   },
 }
 
-/** The chat store's sync layer, which applies server state, and the store that defines the writers. */
-export const STORE_WRITER_ALLOWLIST = new Set([
-  'apps/ui/src/entities/chat/model/sessionSync.ts',
-  'apps/ui/src/entities/chat/model/store.ts',
-])
+/** Files that may call a store's private writers: the sync layer that applies server state. None today. */
+export const STORE_WRITER_ALLOWLIST = new Set<string>([])
 const PRIVATE_WRITER = /\.\s*(_(?:replace|hydrate)[A-Z]\w*)\b/gu
 
 export const C6_STORE_WRITERS: Rule = {
@@ -100,22 +97,6 @@ export const C6_STORE_WRITERS: Rule = {
         continue
       for (const match of source.code.matchAll(PRIVATE_WRITER))
         found.push(`${source.file} -> ${match[1]}`)
-    }
-    return found
-  },
-}
-
-const PROVIDER_PREFIX = /\.startsWith\(\s*`\$\{[^`}]*provider[^`}]*\}\/`\s*\)/giu
-
-export const C7_ROUTE_READINESS: Rule = {
-  id: 'C7',
-  fix: 'ask routeReadiness from @localixai/agent/catalog instead of matching a provider prefix',
-  detect(sources) {
-    const found: string[] = []
-    for (const source of sources) {
-      if (source.file.startsWith('packages/agent/src/catalog/')) continue
-      if (PROVIDER_PREFIX.test(source.code)) found.push(`${source.file} gates on a provider prefix`)
-      PROVIDER_PREFIX.lastIndex = 0
     }
     return found
   },

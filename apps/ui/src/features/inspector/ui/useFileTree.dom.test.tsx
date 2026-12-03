@@ -37,17 +37,17 @@ async function mountTree(initialSessionId: string) {
   const root = createRoot(document.createElement('div'))
   let current: TreeSnapshot | null = null
 
-  function SessionTree({ sessionId }: { sessionId: string }) {
-    const value = useFileTree(sessionId, { refreshDelayMs: 0 })
+  function SessionTree({ projectId }: { projectId: string }) {
+    const value = useFileTree(projectId, { refreshDelayMs: 0 })
     useEffect(() => {
       current = value
     })
     return null
   }
 
-  const render = (sessionId: string) =>
+  const render = (projectId: string) =>
     act(async () => {
-      root.render(<SessionTree key={sessionId} sessionId={sessionId} />)
+      root.render(<SessionTree key={projectId} projectId={projectId} />)
       await Promise.resolve()
     })
 
@@ -75,7 +75,7 @@ describe('useFileTree async ownership', () => {
       'session-b': deferred<DirListing>(),
     }
     const list = spyOn(backendClient, 'listDirectory').mockImplementation(
-      async (sessionId) => await roots[sessionId as keyof typeof roots].promise,
+      async (projectId) => await roots[projectId as keyof typeof roots].promise,
     )
     const tree = await mountTree('session-a')
 
@@ -290,8 +290,8 @@ describe('useFileTree async ownership', () => {
   })
 
   test('a create completed after a session switch cannot open in the new workspace', async () => {
-    const list = spyOn(backendClient, 'listDirectory').mockImplementation(async (sessionId) =>
-      listing(sessionId === 'session-a' ? '/workspace-a' : '/workspace-b'),
+    const list = spyOn(backendClient, 'listDirectory').mockImplementation(async (projectId) =>
+      listing(projectId === 'session-a' ? '/workspace-a' : '/workspace-b'),
     )
     const created = deferred<FileEntryResponse>()
     const create = spyOn(backendClient, 'createFileEntry').mockImplementation(
@@ -474,7 +474,7 @@ describe('useFileTree async ownership', () => {
       const before = list.mock.calls.length
       await tree.act(async () => {
         // Empty paths IS the coarse "reload everything visible" frame.
-        publishFsChange({ sessionId: 'session-fan', paths: [] })
+        publishFsChange({ projectId: 'session-fan', paths: [] })
         await new Promise((r) => setTimeout(r, 0))
         await turns(80)
       })
@@ -514,7 +514,7 @@ describe('useFileTree async ownership', () => {
 
       errors.mockClear()
       await tree.act(async () => {
-        publishFsChange({ sessionId: 'session-quiet', paths: ['/workspace'] })
+        publishFsChange({ projectId: 'session-quiet', paths: ['/workspace'] })
         await new Promise((resolve) => setTimeout(resolve, 0))
         await turns()
       })

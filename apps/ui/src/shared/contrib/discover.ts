@@ -29,8 +29,7 @@ import { registerDiscoveredUiSurfaces, type DiscoveredUiSurface } from './uiSurf
  *    thin register hook.
  *  - `*.surface.{ts,tsx}` (STAGED). ~80 colocated declarations, each dragging its
  *    own icon and, for some, its owner's model module. Nothing they feed —
- *    palette, global search, the anchor tree, the agent's published destination
- *    catalog — is consulted during first paint, and every one of those readers is
+ *    palette, global search, the anchor tree — is consulted during first paint, and every one of those readers is
  *    already revision-subscribed because runtime mini app activation registers
  *    locations late too. So the glob moved behind one lazy boundary
  *    (`uiSurfaceManifest`) and the load is kicked off (not awaited) by
@@ -38,8 +37,7 @@ import { registerDiscoveredUiSurfaces, type DiscoveredUiSurface } from './uiSurf
  *    not block the entry chunk.
  *
  * Staging is not "best effort". Anything that must observe the complete core
- * catalog rather than a growing one — notably the agent catalog publication in
- * `uiLocationCatalogSync` — awaits {@link whenUiSurfacesReady} instead of
+ * catalog rather than a growing one awaits {@link whenUiSurfacesReady} instead of
  * assuming registration already happened.
  */
 

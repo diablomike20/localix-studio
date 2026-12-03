@@ -180,7 +180,7 @@ describe('pane ground painting', () => {
       }
     }
     // A scan that found no files proves nothing: it must have read the UI it guards.
-    expect(scanned).toBeGreaterThan(500)
+    expect(scanned).toBeGreaterThan(250)
     expect(offenders).toEqual([])
   })
 

@@ -41,10 +41,10 @@ const download: ActivityItem = {
   icon: '/rpc/mini-apps/store/media/sample-git/icon?v=1',
   actions: [{ id: 'store', label: 'Open in the Store', run: () => calls.push('store') }],
 }
-const model: ActivityItem = {
-  id: 'local-model:gemma',
-  kind: 'local-model',
-  name: 'Gemma 4',
+const paused: ActivityItem = {
+  id: 'app-update:localix',
+  kind: 'app-update',
+  name: 'Localix 1.2',
   status: 'Paused · 40%',
   percent: 40,
   state: 'paused',
@@ -70,7 +70,7 @@ describe('the Event Center’s In progress section', () => {
 
   test('each job: its icon, name, what is happening, how far, and what can be done', async () => {
     calls.length = 0
-    const view = await mount([download, model], [])
+    const view = await mount([download, paused], [])
     const section = view.host.querySelector('section[aria-label="In progress"]')!
     expect(section.textContent).toContain('Sync')
     expect(section.textContent).toContain('Downloading · 1.0 KB of 4.0 KB')

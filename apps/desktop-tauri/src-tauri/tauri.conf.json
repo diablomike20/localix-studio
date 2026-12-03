@@ -36,7 +36,7 @@
     "category": "DeveloperTools",
     "homepage": "https://studio.localix.ai",
     "shortDescription": "Open source Agentic Development Environment",
-    "longDescription": "Localix is an open source Agentic Development Environment (ADE): one workspace for you and your agents. An agent and its subagents work in the editor, terminals, browser preview, databases, and shared project board built into one app, with context you can see and rules for every tool call. Describe a plugin and an agent builds its interface and tools.",
+    "longDescription": "Localix is an open source Agentic Development Environment (ADE): your own coding agent beside your editor, terminals and browser, project by project. Claude Code, Codex or any ACP agent works in a shared chat that sees the file you are editing, and mini apps give it boards, games and tools of their own.",
     "externalBin": ["binaries/bun"],
     "resources": ["resources/**/*"],
     "fileAssociations": [

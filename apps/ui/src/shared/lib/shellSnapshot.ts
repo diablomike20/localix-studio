@@ -53,7 +53,6 @@ export interface ShellCapabilitiesFrame {
   enabledNames: string[]
   miniApps: unknown[]
   views: unknown[]
-  tools: unknown
 }
 
 export interface ShellSnapshot<TSession = unknown> {

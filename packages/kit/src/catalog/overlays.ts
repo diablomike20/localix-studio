@@ -89,7 +89,7 @@ export const OVERLAYS: readonly KitCatalogEntry[] = [
     specifier: k('menu-entries'),
     category: 'overlays',
     provider: 'kit',
-    exports: ['MenuEntries', 'MenuGroupHeader', 'normalizeMenuEntries'],
+    exports: ['MenuEntries', 'normalizeMenuEntries'],
     summary:
       'One described menu (actions, toggles, choices, inline actions, submenus, chords) rendered into either menu family.',
     use: 'Any menu reachable both by right-click and by a kebab: describe it once, render it twice.',

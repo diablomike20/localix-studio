@@ -16,8 +16,8 @@ describe('terminal file links', () => {
       })
       openTerminalLink('terminal-owner', { kind: 'file', label: 'src/b.ts', path: 'src/b.ts' })
       expect(open.mock.calls).toEqual([
-        [{ sessionId: 'terminal-owner', path: 'src/a.ts', line: 12 }],
-        [{ sessionId: 'terminal-owner', path: 'src/b.ts' }],
+        [{ projectId: 'terminal-owner', path: 'src/a.ts', line: 12 }],
+        [{ projectId: 'terminal-owner', path: 'src/b.ts' }],
       ])
     } finally {
       open.mockRestore()

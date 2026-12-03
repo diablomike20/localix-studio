@@ -14,7 +14,8 @@ export const STORE_FEED_WINDOW_MS = 50
  */
 export function createStoreChangeFeed(options: {
   miniApp: string
-  resolveDir: (userId: string, sessionId: string | null) => Promise<string | null>
+  /** The folder a scope's store lives in: the app's (`projectId` null) or one project's. */
+  resolveDir: (userId: string, projectId: string | null) => Promise<string | null>
   subscribeWrites: (listener: (path: string) => void) => () => void
   watchPath?: MiniAppPathWatch
   /** Refresh domain caches before a filesystem-triggered read. */
@@ -40,19 +41,19 @@ export function createStoreChangeFeed(options: {
     handle.releases = []
     active.delete(handle)
   }
-  const sessionOf = (params: Record<string, unknown>) =>
-    typeof params.sessionId === 'string' && params.sessionId ? params.sessionId : null
+  const projectOf = (params: Record<string, unknown>) =>
+    typeof params.projectId === 'string' && params.projectId ? params.projectId : null
   return {
     wsFrames: [
       {
         subscribeCommand: commands.subscribe,
         unsubscribeCommand: commands.unsubscribe,
         frameTag: STORE_FRAME_TAG,
-        key: (params) => sessionOf(params) ?? '',
+        key: (params) => projectOf(params) ?? '',
         start(params, send, { userId }) {
           const handle: Handle = { stopped: false, timer: null, releases: [] }
-          const sessionId = sessionOf(params)
-          const frame: StoreFrame = { miniApp: options.miniApp, sessionId }
+          const projectId = projectOf(params)
+          const frame: StoreFrame = { miniApp: options.miniApp, projectId }
           const health = (live: boolean) => {
             if (!handle.stopped) send(JSON.stringify({ ...frame, live }))
           }
@@ -65,7 +66,7 @@ export function createStoreChangeFeed(options: {
           }
           active.add(handle)
           void options
-            .resolveDir(userId, sessionId)
+            .resolveDir(userId, projectId)
             .then((dir) => {
               if (!dir || handle.stopped) {
                 health(false)

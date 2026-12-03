@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { emptyEditorState, useGridStore, type WorkItem } from '@/entities/workspace-grid/model'
-import { useChatStore } from '@/entities/chat/model/store'
-import type { UiSession } from '@/shared/api/ui-session'
+import { useProjectStore } from '@/entities/project'
 import { usePreviewStore, type PreviewEntry } from '@/features/inspector/model/previewStore'
 import {
   configurePlatformCapabilities,
@@ -18,14 +17,14 @@ import {
 } from './windowTransferPayload'
 
 const grid = useGridStore.getState()
-const chat = useChatStore.getState()
+const chat = useProjectStore.getState()
 const previews = usePreviewStore.getState()
 let restore: (() => void) | undefined
 const browser: WorkItem = {
-  id: 'preview:page-transfer@page-session',
+  id: 'preview:page-transfer@page-project',
   kind: 'preview',
   title: 'Browser',
-  scope: 'page-session',
+  scope: 'page-project',
 }
 const entries: PreviewEntry[] = [
   { previewId: 'page-one', url: 'https://one.example/', title: 'One', version: 1 },
@@ -33,16 +32,14 @@ const entries: PreviewEntry[] = [
 ]
 beforeEach(() => {
   useGridStore.setState(emptyEditorState('source'))
-  useChatStore.setState({
+  useProjectStore.setState({
     activeProjectId: 'page-project',
-    activeSessionId: 'page-session',
-    sessions: [],
-    allSessions: [{ id: 'page-session', projectId: 'page-project' } as UiSession],
+    projects: [{ id: 'page-project', name: 'Project' } as never],
   })
   useGridStore.getState().openItem(browser)
   usePreviewStore.setState({
-    previewTabsBySession: { 'page-session': entries, 'other-session': [entries[1]!] },
-    previewBySession: { 'page-session': entries[0]!, 'other-session': entries[1]! },
+    previewTabsByProject: { 'page-project': entries, 'other-project': [entries[1]!] },
+    previewByProject: { 'page-project': entries[0]!, 'other-project': entries[1]! },
   })
 })
 afterEach(() => {
@@ -51,7 +48,7 @@ afterEach(() => {
   workItemTransferState.finish(browser.id)
   browserTabTransferBus.setPending('page-two', false)
   useGridStore.setState(grid)
-  useChatStore.setState(chat)
+  useProjectStore.setState(chat)
   usePreviewStore.setState(previews)
 })
 
@@ -61,12 +58,12 @@ function invoke(fn: (command: string, args?: Record<string, unknown>) => Promise
   })
 }
 const pages = () =>
-  usePreviewStore.getState().previewTabsBySession['page-session']!.map((entry) => entry.previewId)
+  usePreviewStore.getState().previewTabsByProject['page-project']!.map((entry) => entry.previewId)
 
 test('a single-page packet selects the dragged page even when a different page is active', () => {
   const { payload } = prepareTabTransfer(browser, 'page-two')
   expect(payload.browser).toEqual({
-    sessionId: 'page-session',
+    projectId: 'page-project',
     tabs: [entries[1]],
     activeId: 'page-two',
     pageId: 'page-two',
@@ -75,7 +72,7 @@ test('a single-page packet selects the dragged page even when a different page i
   expect(prepareTabTransfer(browser).payload.browser?.tabs).toEqual(entries)
 })
 
-test('only the selected page closes after ACK; source Browser and another conversation survive', async () => {
+test('only the selected page closes after ACK; source Browser and another project survive', async () => {
   let acknowledge!: (window: string) => void
   let payload!: TabTransferPayload
   invoke((command, args) => {
@@ -87,7 +84,7 @@ test('only the selected page closes after ACK; source Browser and another conver
     })
   })
   const moving = moveBrowserPageToWindow(
-    { sessionId: 'page-session', pageId: 'page-two' },
+    { projectId: 'page-project', pageId: 'page-two' },
     'window',
   )
   expect(pages()).toEqual(['page-one', 'page-two'])
@@ -96,7 +93,7 @@ test('only the selected page closes after ACK; source Browser and another conver
   acknowledge('destination')
   expect(await moving).toBe(true)
   expect(pages()).toEqual(['page-one'])
-  expect(usePreviewStore.getState().previewTabsBySession['other-session']).toEqual([entries[1]])
+  expect(usePreviewStore.getState().previewTabsByProject['other-project']).toEqual([entries[1]])
   expect(useGridStore.getState().items[browser.id]).toBeDefined()
   expect(browserTabTransferBus.pending('page-two')).toBe(false)
 })
@@ -106,7 +103,7 @@ test('a failed destination keeps all source pages and releases the pending state
     throw new Error('Destination timed out')
   })
   expect(
-    await moveBrowserPageToWindow({ sessionId: 'page-session', pageId: 'page-two' }, 'tab'),
+    await moveBrowserPageToWindow({ projectId: 'page-project', pageId: 'page-two' }, 'tab'),
   ).toBe(false)
   expect(pages()).toEqual(['page-one', 'page-two'])
   expect(workItemTransferState.pending(browser.id)).toBe(false)
@@ -121,13 +118,13 @@ test('a new unrelated page and source tab switch do not cancel the selected-page
         acknowledge = resolve
       }),
   )
-  const moving = moveBrowserPageToWindow({ sessionId: 'page-session', pageId: 'page-two' }, 'tab')
-  usePreviewStore.getState().openBrowserTab('page-session', 'https://third.example/')
-  const third = usePreviewStore.getState().previewTabsBySession['page-session']!.at(-1)!
+  const moving = moveBrowserPageToWindow({ projectId: 'page-project', pageId: 'page-two' }, 'tab')
+  usePreviewStore.getState().openBrowserTab('page-project', 'https://third.example/')
+  const third = usePreviewStore.getState().previewTabsByProject['page-project']!.at(-1)!
   acknowledge('destination')
   expect(await moving).toBe(true)
   expect(pages()).toEqual(['page-one', third.previewId])
-  expect(usePreviewStore.getState().previewBySession['page-session']?.previewId).toBe(
+  expect(usePreviewStore.getState().previewByProject['page-project']?.previewId).toBe(
     third.previewId,
   )
 })
@@ -141,16 +138,16 @@ test('navigation of the selected page during creation keeps its newer source sta
       }),
   )
   const moving = moveBrowserPageToWindow(
-    { sessionId: 'page-session', pageId: 'page-two' },
+    { projectId: 'page-project', pageId: 'page-two' },
     'window',
   )
   usePreviewStore
     .getState()
-    .updateBrowserTab('page-session', 'page-two', { url: 'https://two.example/new' })
+    .updateBrowserTab('page-project', 'page-two', { url: 'https://two.example/new' })
   acknowledge('destination')
   expect(await moving).toBe(false)
   expect(pages()).toEqual(['page-one', 'page-two'])
-  expect(usePreviewStore.getState().previewTabsBySession['page-session']![1]?.url).toBe(
+  expect(usePreviewStore.getState().previewTabsByProject['page-project']![1]?.url).toBe(
     'https://two.example/new',
   )
 })
@@ -173,7 +170,7 @@ test('another pending transfer cannot open a duplicate destination for this Brow
     return 'destination'
   })
   expect(
-    await moveBrowserPageToWindow({ sessionId: 'page-session', pageId: 'page-two' }, 'window'),
+    await moveBrowserPageToWindow({ projectId: 'page-project', pageId: 'page-two' }, 'window'),
   ).toBe(false)
   expect(calls).toBe(0)
 })

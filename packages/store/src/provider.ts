@@ -1,17 +1,9 @@
-import type {
-  ActionResult,
-  ConfigValue,
-  CreateForm,
-  ItemAction,
-  ListingConfig,
-  ShelfPlan,
-} from './config'
+import type { ConfigValue, ListingConfig } from './config'
 import type { Editorial } from './collections'
 import type {
   InstallPlan,
   Listing,
   ListingDetail,
-  ListingRef,
   PackageKind,
   RemoveResult,
   Scope,
@@ -47,10 +39,7 @@ export interface StoreProvider {
   /** From the provider's cached feeds. */
   listings(actor: StoreActor): Promise<ProviderListings>
   detail(id: string, actor: StoreActor): Promise<ListingDetail>
-  /**
-   * May fetch a remote package into the provider's cache. `plan`, `install` and `update` are absent
-   * for a kind the person makes here rather than installs (an agent, a skill, an MCP server).
-   */
+  /** What an install would add and run, computed before anything is written. */
   plan?(id: string, scope: Scope, actor: StoreActor): Promise<InstallPlan>
   /** Queues a job; resolves once queued. Refuses a plan that needs consent without it. */
   install?(id: string, scope: Scope, consent: { plan: boolean }, actor: StoreActor): Promise<void>
@@ -72,29 +61,6 @@ export interface StoreProvider {
     values: Record<string, ConfigValue>,
     actor: StoreActor,
   ): Promise<void>
-  /** The form for a new item the person writes here (an MCP server, a skill); absent: none. */
-  createFields?(actor: StoreActor): Promise<CreateForm>
-  /** Makes one from the form's values and says what to open. */
-  create?(scope: Scope, values: Record<string, ConfigValue>, actor: StoreActor): Promise<ListingRef>
-  /** Does one of the install's `actions` (Test connection, Sign in) and says what happened. */
-  runAction?(id: string, scope: Scope, action: string, actor: StoreActor): Promise<ActionResult>
-  /**
-   * What can be done to a whole shelf of its own items in one go ("Archive unused"): `user` is
-   * Yours, `project` the open project's shelf. Absent or empty: the shelf shows no button.
-   */
-  shelfActions?(scope: Scope, actor: StoreActor): Promise<ItemAction[]>
-  /** What one shelf action would change, computed and written nowhere: the preview to confirm. */
-  planShelfAction?(action: string, scope: Scope, actor: StoreActor): Promise<ShelfPlan>
-  /**
-   * Does the action to the items the person confirmed (`ids`, from the plan). An item that no
-   * longer qualifies is left alone: the plan is a preview, not a promise.
-   */
-  runShelfAction?(
-    action: string,
-    scope: Scope,
-    ids: string[],
-    actor: StoreActor,
-  ): Promise<ActionResult>
   /** Re-read the sources, so the next listings are fresh. Absent for a kind with no sources. */
   refresh?(): Promise<void>
   sources?(): Promise<SourceView[]>
@@ -103,8 +69,6 @@ export interface StoreProvider {
   removeSource?(id: string): Promise<void>
   /** Read one source again now. */
   refreshSource?(id: string): Promise<void>
-  /** Whether one source is read again, and what it installed updated, on its own. */
-  setSourceAutoUpdate?(id: string, on: boolean): Promise<void>
   /**
    * The open project's own installs (`actor.projectId`), by listing id: what a listing shows on
    * top of the person's. Cheap: no listing is built. Absent for a kind with no project scope.
@@ -112,12 +76,6 @@ export interface StoreProvider {
   projectInstalls?(
     actor: StoreActor & { projectId: string },
   ): Promise<Array<{ id: string; installs: StoreInstall[] }>>
-  /**
-   * What the open project keeps in its own folder (`actor.projectId`), as listings the Project
-   * shelf shows. Never returned by `listings`, which is the person's and indexed: a project's
-   * files belong to that project alone. Absent for a kind that keeps nothing per project.
-   */
-  projectListings?(actor: StoreActor & { projectId: string }): Promise<Listing[]>
   /**
    * Its packages that open a file like `path` (`opensFile`), installed or not, best first: what a
    * file tab offers when nothing on this machine opens it. Absent for a kind that opens no files.

@@ -23,12 +23,6 @@ import type {
 export interface LspClientInfo {
   serverId: string
   rootUri: string
-  /**
-   * Notify LSP about a file (read from disk) and, unless `wait` is false, WAIT for diagnostics
-   * (up to 6s). Resolves true when the server answered (push or pull), false when the wait
-   * ran out — the signal the manager uses to stop paying for a server that never answers.
-   */
-  touchFileAndWait(filePath: string, wait?: boolean): Promise<boolean>
   /** Push an editor buffer and return once didOpen/didChange was sent. Diagnostics settle asynchronously. */
   syncDocument(filePath: string, content: string): Promise<void>
   /** The editor saved an open document to disk — `textDocument/didSave`, never sent per keystroke. */
@@ -122,5 +116,3 @@ export type DiagnosticRequestResult = {
   matched: boolean
   byFile: Map<string, LspDiagnostic[]>
 }
-
-export type DiagnosticsListener = (filePath: string) => void

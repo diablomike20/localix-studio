@@ -48,7 +48,7 @@ async function mountSearch(initialQuery: string) {
   let current: SearchSnapshot | null = null
 
   function Harness({ query }: { query: string }) {
-    const value = useContentSearch({ sessionId: 'session-a', query, enabled: true, debounceMs: 0 })
+    const value = useContentSearch({ projectId: 'session-a', query, enabled: true, debounceMs: 0 })
     useEffect(() => {
       current = value
     })

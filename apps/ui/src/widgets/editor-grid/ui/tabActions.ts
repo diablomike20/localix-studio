@@ -1,6 +1,5 @@
-import { sessionOfScope, type WorkItem } from '@/entities/workspace-grid/model'
+import { projectOfScope, type WorkItem } from '@/entities/workspace-grid/model'
 import { openNewTerminal, restartTerminalTab } from '@/features/terminal/model/terminalTabs'
-import { MOD_PANE_KIND, modPaneTabPayload, openPluginPage } from '@/features/mods/model/paneTabs'
 
 /** A "create another tab of this kind" action, surfaced in the tab CONTEXT MENU.
  *  Lives in the widget layer — the place allowed to know about features — so the
@@ -23,11 +22,11 @@ export function newTabActionFor(item: WorkItem | undefined): NewTabAction | null
   if (item?.kind === 'terminal') {
     // The new terminal joins the chat the clicked tab belongs to — its scope, which every
     // session tab carries. A terminal tab with no chat offers no sibling rather than guessing one.
-    const sessionId = sessionOfScope(item.scope)
-    if (!sessionId) return null
+    const projectId = projectOfScope(item.scope)
+    if (!projectId) return null
     return {
       label: 'New Terminal',
-      run: () => void openNewTerminal(sessionId),
+      run: () => void openNewTerminal(projectId),
     }
   }
   return null
@@ -42,10 +41,4 @@ export function restartTabActionFor(item: WorkItem | undefined): NewTabAction | 
       void restartTerminalTab(item.id)
     },
   }
-}
-
-/** A mod pane's tab: "Open in the Store" opens the page of the plugin whose mod opened it. */
-export function modPaneSettingsAction(item: WorkItem | undefined): NewTabAction | null {
-  const plugin = item?.kind === MOD_PANE_KIND ? modPaneTabPayload(item.payload)?.plugin : null
-  return plugin ? { label: 'Open in the Store', run: () => openPluginPage(plugin) } : null
 }

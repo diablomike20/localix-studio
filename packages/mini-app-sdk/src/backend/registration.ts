@@ -1,13 +1,9 @@
-import type { AgentTool } from '@localixai/agent/agents'
-import type { MiniAppChannel } from './channels'
-import type { MemoryProvider, MiniAppHooks } from './hooks'
+import type { AgentTool } from './agent-tool'
 import type { BackendSubsystem } from './subsystem'
 
 /** Value returned by a native mini app's `register(ctx)` entry point. */
 export interface MiniAppRegistration {
+  /** Served to the agent through Localix's MCP server, each name prefixed by the app. */
   tools?: AgentTool[]
-  hooks?: MiniAppHooks
-  channels?: MiniAppChannel[]
-  memory?: MemoryProvider
   backend?: BackendSubsystem | BackendSubsystem[]
 }

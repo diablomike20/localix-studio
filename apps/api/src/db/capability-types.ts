@@ -2,26 +2,20 @@
 // to the same registry, which re-exports it.
 
 /**
- * One statement about what an agent may run.
+ * One statement about what Studio lets run.
  *
- * A switch and a permission rule are the same shape: `tool:Bash` over resource `*` with
- * effect `deny` turns the tool off, while the same action over `git push*` with effect `ask`
- * leaves it on and prompts. `position` orders the list from general to specific — the LAST
- * match wins, so an exception is stated after the rule it excepts.
+ * A switch and a rule are the same shape: `mini-app:kanban` over resource `*` with effect
+ * `deny` turns the mini app off, while `mini-app:*` over `untrusted` with effect `ask` puts the
+ * question before a dropped-in one runs. `position` orders the list from general to specific —
+ * the LAST match wins, so an exception is stated after the rule it excepts.
  *
- * Keyed by `agent_id` and nothing else. It used to be a `scope` string — `global`,
- * `project:<id>` or `agent:<id>` — whose three layers the resolver composed by taking the
- * strictest verdict. One key means a read is a read: no chain to assemble and no second place
- * the same question can be answered from. A role narrower than another is a different agent.
- *
- * An agent's limits are stored here and not on its record file: a record is a portable role
- * definition, and what it is ALLOWED belongs to the installation it runs in.
+ * One list per person. The agent a person runs is their own harness, reached through localixd;
+ * these rules say what Studio itself lets the mini apps do.
  */
 export interface CapabilityRuleTable {
   user_id: string
-  agent_id: string
   position: number
-  /** The capability: `tool:Bash`, `plugin:office`, `mcp:github/create_pr`, `tool:*`. */
+  /** The capability: `mini-app:kanban`, `mini-app:*`. */
   action: string
   /** What it is used ON. `*` means the capability itself, so the row is a switch. */
   resource: string
@@ -29,27 +23,4 @@ export interface CapabilityRuleTable {
   effect: string
   /** Shown when the rule blocks or prompts. */
   message: string | null
-  /**
-   * Who wrote the row when it was not the user by hand — JSON of `RuleOrigin`
-   * (`capabilities/rule.ts`). `null` = authored in Settings. Provenance only: it never
-   * takes part in a verdict.
-   */
-  origin_json: string | null
-}
-
-/** One agent-proposed configuration change and what the human decided about it. */
-export interface ConfigProposalsTable {
-  id: string
-  user_id: string
-  session_id: string
-  remedy_id: string
-  title: string
-  change_json: string
-  /** The agent whose rules the proposal targets — the one that asked. */
-  agent_id: string
-  /** `approved` | `declined` | `applied` | `failed` | `expired`. */
-  status: string
-  error: string | null
-  created_at: string
-  decided_at: string | null
 }

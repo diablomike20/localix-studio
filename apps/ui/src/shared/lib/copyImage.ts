@@ -4,8 +4,8 @@ import { platformCapabilities } from './platformCapabilities'
 /**
  * Copy an image to the clipboard AS AN IMAGE.
  *
- * `src` is either a base64 data URL (an inline attachment — the composer stages
- * anything under 50KB that way) or the served `/rpc/media/:id` URL. `fetch`
+ * `src` is either a base64 data URL (an inline attachment) or the served
+ * `/rpc/media/:id` URL. `fetch`
  * handles both, so this is storage-agnostic and every caller can pass whatever
  * `mediaSrc()` produced.
  *

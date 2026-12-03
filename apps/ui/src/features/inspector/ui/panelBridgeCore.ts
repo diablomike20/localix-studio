@@ -4,10 +4,8 @@ import {
   isMessageFromWindow,
   isMiniAppBridgeMessage,
   resultMessage,
-  sessionEventMessage,
   themeMessage,
   type MiniAppBridgeThemePayload,
-  type MiniAppSessionPhase,
 } from '@localixai/mini-app-sdk/ui'
 
 import type { PanelActionContext, PanelActionTable } from '@/shared/contrib/miniAppPanelActions'
@@ -54,12 +52,6 @@ export interface PanelBridgeHost {
   handleMessage(event: { data: unknown; source: unknown }): void
   /** Stream a live theme update into a BRIDGED panel (no-op otherwise). */
   postTheme(payload: MiniAppBridgeThemePayload): void
-  /**
-   * Forward a SAFE session lifecycle signal into a BRIDGED panel (no-op until
-   * bridged). Only the phase + session id cross — no tool I/O, no secrets. The
-   * caller is responsible for the per-session gate (only THIS view's session).
-   */
-  postSessionEvent(sessionId: string, phase: MiniAppSessionPhase): void
   isBridged(): boolean
 }
 
@@ -116,10 +108,6 @@ export function createPanelBridgeHost(options: PanelBridgeHostOptions): PanelBri
     postTheme(payload) {
       if (!bridged) return
       post(themeMessage(payload))
-    },
-    postSessionEvent(sessionId, phase) {
-      if (!bridged) return
-      post(sessionEventMessage(sessionId, phase))
     },
     isBridged: () => bridged,
   }

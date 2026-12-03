@@ -27,7 +27,6 @@ export const locationDescriptor = (entry: ErasedLocation): UiLocationDescriptor 
   ...(entry.Icon ? { icon: uiLocationIconId(entry.id) } : {}),
   effect: entry.effect,
   surface: entry.surface,
-  ...(entry.agent ? { agent: { ...entry.agent } } : {}),
   params: Object.fromEntries(
     Object.entries(entry.params ?? {}).map(([key, definition]) => [
       key,
@@ -65,7 +64,6 @@ export function storeLocationContribution(
     keywords: contribution.keywords ? Object.freeze([...contribution.keywords]) : undefined,
     params: normalizedParams,
     exposure: Object.freeze({ ...contribution.exposure }),
-    agent: contribution.agent ? Object.freeze({ ...contribution.agent }) : undefined,
     source: contribution,
   }) as unknown as ErasedLocation
 }

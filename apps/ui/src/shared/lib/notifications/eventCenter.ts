@@ -5,7 +5,7 @@ import { eventNeedsAction } from './actionability'
 export { eventNeedsAction, retainActionableEvents } from './actionability'
 export { eventSignalKey, highestUnreadSeverity } from './signal'
 
-export type EventScope = 'all' | 'session' | 'action' | 'unread'
+export type EventScope = 'all' | 'project' | 'action' | 'unread'
 export type EventCategoryFilter = 'all' | NotificationCategory
 export type EventSeverityFilter = 'all' | NotificationSeverity
 export type EventTimeFilter = 'all' | 'hour' | 'day' | 'week'
@@ -16,7 +16,7 @@ export interface EventFilters {
   severity: EventSeverityFilter
   time: EventTimeFilter
   query: string
-  currentSessionId?: string | null
+  currentProjectId?: string | null
 }
 
 interface QueryTerm {
@@ -66,7 +66,7 @@ function valuesOf(entry: NotificationEntry): string[] {
     entry.message,
     origin.label,
     origin.kind,
-    origin.kind !== 'application' ? origin.sessionId : undefined,
+    origin.kind !== 'application' ? origin.projectId : undefined,
     origin.kind === 'resource' ? origin.resourceKind : undefined,
     origin.kind === 'resource' ? origin.resourceId : undefined,
     entry.topic,
@@ -96,8 +96,6 @@ function matchesTerm(
     case 'type':
     case 'category':
       return includes(entry.category) || includes(entry.topic)
-    case 'session':
-      return origin.kind !== 'application' && includes(origin.sessionId)
     case 'project':
       return origin.kind !== 'application' && includes(origin.projectId ?? undefined)
     case 'resource':
@@ -131,7 +129,7 @@ function matchesTerm(
         ? (entry.trace?.length ?? 0) > 0
         : term.value === 'action'
           ? (entry.actions?.length ?? 0) > 0
-          : term.value === 'session'
+          : term.value === 'project'
             ? origin.kind !== 'application'
             : term.value === 'resource'
               ? origin.kind === 'resource'
@@ -165,8 +163,8 @@ export function filterEvents(
   const terms = queryTerms(filters.query)
   return entries.filter((entry) => {
     if (
-      filters.scope === 'session' &&
-      (entry.origin.kind === 'application' || entry.origin.sessionId !== filters.currentSessionId)
+      filters.scope === 'project' &&
+      (entry.origin.kind === 'application' || entry.origin.projectId !== filters.currentProjectId)
     ) {
       return false
     }
@@ -189,8 +187,8 @@ export function filterEvents(
 function originLine(entry: NotificationEntry): string {
   const origin = entry.origin
   if (origin.kind === 'application') return origin.label ?? 'Application'
-  const coordinates = [origin.projectId, origin.sessionId].filter(Boolean).join(' / ')
-  if (origin.kind === 'session')
+  const coordinates = origin.projectId
+  if (origin.kind === 'project')
     return origin.label ? `${coordinates} (${origin.label})` : coordinates
   const resource = `${origin.resourceKind}:${origin.resourceId}`
   return `${coordinates} / ${resource}${origin.label ? ` (${origin.label})` : ''}`

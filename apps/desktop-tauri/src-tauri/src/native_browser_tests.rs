@@ -1,13 +1,4 @@
-use super::{check_script, clip_to_content, css_to_logical, label, page_url};
-
-#[test]
-fn scripts_are_capped_at_128_000_bytes() {
-    assert!(check_script(&"a".repeat(128_000)).is_ok());
-    assert_eq!(
-        check_script(&"a".repeat(128_001)),
-        Err("Browser script is too large".to_string())
-    );
-}
+use super::{clip_to_content, css_to_logical, label, page_url};
 
 #[test]
 fn native_frames_are_clipped_to_current_window_content() {

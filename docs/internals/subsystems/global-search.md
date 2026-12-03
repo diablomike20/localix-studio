@@ -17,16 +17,14 @@ grouping and pagination.
 
 ## What you can do
 
-| Operation                    | Mechanism                                                                              | Boundary                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Open quick search            | Run `mod+shift+f` to open the grouped command-dialog surface                           | The chord is user-remappable through the shared keybinding catalog |
-| Keep a search tab open       | Open the global-search work item from the rail or **Open in Search**                   | One tab per chat; it searches that chat's workspace                |
-| Narrow a query               | Choose a scope or type a recognized prefix such as `f:` or `msg:`                      | Unknown prefixes remain literal query text                         |
-| Page one domain              | Select **Show all** and request 30-hit pages with an opaque offset cursor              | Pagination applies only to one backend domain                      |
-| Open a result                | Resolve its canonical resource or UI URI through `invokeUi`                            | Write commands require a user-selected `commands` hit              |
-| Contribute a mini app domain | Register a backend provider plus matching UI scope, icon, and activation anchor        | The enabled mini app owns its lifecycle and must namespace its id  |
-| Search by meaning            | Always on once its model is here; providers with a collection receive `query.semantic` | Chats and messages today; see [semantic index](semantic-index.md)  |
-| Search from the agent        | `GlobalSearch` calls the same service with the run's session and project               | Hits inside the agent's own conversation are left out              |
+| Operation                    | Mechanism                                                                       | Boundary                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Open quick search            | Run `mod+shift+f` to open the grouped command-dialog surface                    | The chord is user-remappable through the shared keybinding catalog |
+| Keep a search tab open       | Open the global-search work item, or **Open in Search** in the palette          | It searches the project the tab opens in                           |
+| Narrow a query               | Choose a scope or type a recognized prefix such as `f:` or `msg:`               | Unknown prefixes remain literal query text                         |
+| Page one domain              | Select **Show all** and request 30-hit pages with an opaque offset cursor       | Pagination applies only to one backend domain                      |
+| Open a result                | Resolve its canonical resource or UI URI through `invokeUi`                     | Write commands require a user-selected `commands` hit              |
+| Contribute a mini app domain | Register a backend provider plus matching UI scope, icon, and activation anchor | The enabled mini app owns its lifecycle and must namespace its id  |
 
 The [UI anchors](ui-anchors.md) page owns activation grammar. The
 [workbench contribution](workbench-contributions.md) page owns mini app registration rules.
@@ -37,7 +35,7 @@ The [UI anchors](ui-anchors.md) page owns activation grammar. The
 GlobalSearchPalette or GlobalSearchTab
   -> useGlobalSearch and SearchRequestCoordinator
   -> POST /rpc/search
-  -> SearchService (picks the strategy: lexical, or hybrid with query.semantic)
+  -> SearchService (runs the lexical strategy)
   -> SearchProviderRegistry parallel fan-out
   -> provider-local matches
   -> service grouping, sorting, and pagination
@@ -50,37 +48,28 @@ GlobalSearchPalette or GlobalSearchTab
 | Module                                                                                                  | Mechanism and invariant                                                                                                                         | Failure when violated                                                            |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | [`search-provider.ts`](../../../packages/mini-app-sdk/src/backend/search-provider.ts)                   | Rejects duplicate ids, selects eager or named providers, stamps domains, caps hits, and reports provider failure or timeout as a domain problem | One provider can stall or mislabel the complete result set                       |
-| [`boot/search.ts`](../../../apps/api/src/boot/search.ts)                                                | Registers core providers in display order and attaches the live mini app backend registry                                                       | Group order changes or plugin enable/disable stops matching availability         |
+| [`boot/search.ts`](../../../apps/api/src/boot/search.ts)                                                | Registers core providers in display order and attaches the live mini app backend registry                                                       | Group order changes or a mini app's domain stops matching availability           |
 | [`service.ts`](../../../apps/api/src/features/search/service.ts)                                        | Owns cross-provider sorting, grouped previews, totals, and single-domain pagination                                                             | Endpoint consumers can disagree about result shape or page boundaries            |
 | [`contracts.ts`](../../../apps/api/src/features/search/contracts.ts)                                    | Requires non-empty text and caps the requested limit at 100                                                                                     | Unbounded or empty searches reach every selected provider                        |
-| [`scopes.ts`](../../../apps/ui/src/features/search/model/scopes.ts)                                     | Maps known prefixes to backend or client-only domains and merges mini app scope atoms                                                           | UI filters can request an unregistered provider or hide a live plugin domain     |
+| [`scopes.ts`](../../../apps/ui/src/features/search/model/scopes.ts)                                     | Maps known prefixes to backend or client-only domains and merges mini app scope atoms                                                           | UI filters can request an unregistered provider or hide a live mini app domain   |
 | [`searchClient.ts`](../../../apps/ui/src/features/search/model/searchClient.ts)                         | Searches Settings, registered UI locations, and commands without server state                                                                   | Navigation-only results leak into backend contracts                              |
 | [`searchRequestCoordinator.ts`](../../../apps/ui/src/features/search/model/searchRequestCoordinator.ts) | Aborts superseded fetches and allows one load-more request per current sequence                                                                 | Slow results overwrite a newer query or duplicate a page                         |
 | [`activateSearch.ts`](../../../apps/ui/src/features/search/model/activateSearch.ts)                     | Uses registry-first URI activation and permits write intent only for selected command hits                                                      | Search becomes a second, inconsistent navigation table or widens write authority |
 
 ### Registered core domains
 
-| Domain     | Data source and match fields                                                     | Boundary                                                      |
-| ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `projects` | Project name and working directory                                               | Eager; user-scoped project list                               |
-| `sessions` | Chat and subsession titles                                                       | Eager; honors the supplied project scope                      |
-| `messages` | FTS5 message history with a best-effort session title                            | Eager; capped to 60 provider results                          |
-| `files`    | File names and ripgrep content lines under the query session's working directory | Eager but returns no hits without `sessionId`                 |
-| `secrets`  | Vault key, label, and type metadata                                              | Eager; secret values are not read                             |
-| `skills`   | Skill name and description                                                       | Eager; uses the supplied project scope                        |
-| `plugins`  | Claude Code plugin name, display name, and description                           | Eager; uses the supplied project scope                        |
-| `mcp`      | Saved server name and description                                                | Eager; does not connect to or probe the server                |
-| `agents`   | Reusable-agent name, label, and description                                      | Eager; uses the supplied project scope                        |
-| `models`   | Runtime catalog model id and name                                                | Eager; the composition root caches the catalog for 30 seconds |
+| Domain     | Data source and match fields                                                 | Boundary                                                    |
+| ---------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `projects` | Project name and working directory                                           | Eager; user-scoped project list                             |
+| `files`    | File names and ripgrep content lines under the open project's folder         | Eager but returns no hits without a `projectId`             |
+| `secrets`  | Vault key, label, and type metadata                                          | Eager; secret values are not read                           |
+| `store`    | The Store's index: packages not installed, ranked by FTS5 words (`store.md`) | Eager; the palette shows five at most, below installed hits |
 
+Chats are `localixd`'s and are searched in the chat itself, so there is no chat or message domain.
 Enabled mini app backends register at runtime through `MiniAppBackendHost.setSearchRegistry`. Mini
 app domains are whatever the enabled mini apps register: records, requests, containers or board
 cards. Their owning mini apps define tier, matching, resource URI, and shutdown behavior; global
 search only enforces the registry contract.
-
-A task-board mini app's domain is eager and matches a card's title, description and id. It reads
-only the board of the query's `sessionId` — the chat the search tab or palette belongs to — and
-returns no hits without one, because a board belongs to its chat.
 
 ### Client-only domains
 
@@ -134,23 +123,17 @@ composition changes.
 
 - The endpoint rejects a zero-length query, but does not trim whitespace. The UI trims queries and
   clears server results for a blank query instead of sending it.
-- “All” selects eager providers only. Docker, Kubernetes, trading, and other live or expensive
-  domains require their explicit scopes.
+- “All” selects eager providers only. Live or expensive mini app domains require their explicit
+  scopes.
 - Timeouts and uncaught provider errors are reported as domain problems. A disabled mini app is
   absent from the registry. An internally swallowed provider error can still look like no matches.
-- Project and session ids are interpreted by each provider. The service turns omitted ids into
-  `null`; Chats and Messages filter by that project value, so omission is not an unfiltered history
-  query. Message matching fetches at most 60 history hits before the project filter; matches beyond
-  that window may not appear even in a scoped search.
-- File search requires the search's own session and uses that session's effective working directory.
+- The project id is interpreted by each provider; `allProjects` lifts the project filter for the
+  domains that use it.
+- File search needs a `projectId` and uses that project's folder.
 - Aggregate totals are totals after provider caps, not counts of every possible source record.
 - The offset cursor is opaque at the API boundary but currently encodes a numeric offset. Changing
   sort order between pages can move or repeat results.
-- The agent's `GlobalSearch` tool and the UI share this service and its ranking; the tool adds only
-  its own-conversation filter, the history reads (`around_message_id`, `session_id`, browse) and a
-  model-sized output budget.
-- `strategy: 'lexical'` on a request forces words-only matching; `allProjects` lifts the project
-  filter. Every response names its strategy, and the UI shows it only while semantic search is on.
+- Every response names its strategy (`lexical`).
 
 ## Related guides
 
@@ -169,7 +152,10 @@ composition changes.
 - [Shared UI state](../../../apps/ui/src/features/search/model/useGlobalSearch.ts) ·
   [searchRequestCoordinator.test.ts](../../../apps/ui/src/features/search/model/searchRequestCoordinator.test.ts)
 - [Request sequencing and aborts](../../../apps/ui/src/features/search/model/searchRequestCoordinator.ts)
-- [Core file and history providers](../../../apps/api/src/features/chat/search-provider.ts)
+- [Core providers](../../../apps/api/src/features/files/search-provider.ts) ·
+  [projects](../../../apps/api/src/features/projects/search-provider.ts) ·
+  [secrets](../../../apps/api/src/features/secrets/search-provider.ts) ·
+  [store](../../../apps/api/src/features/store/search-provider.ts)
 - [Search tab and palette](../../../apps/ui/src/features/search/ui/GlobalSearchTab.tsx) ·
   [GlobalSearchPalette.tsx](../../../apps/ui/src/features/search/ui/GlobalSearchPalette.tsx)
 - [Client navigation indexes](../../../apps/ui/src/features/search/model/searchClient.ts) ·

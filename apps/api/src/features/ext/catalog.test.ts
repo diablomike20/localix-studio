@@ -49,7 +49,7 @@ const build = (items: Item[], decided: Record<string, boolean> = {}, states: Sta
   buildExtCatalog({
     discovered: items,
     stateByKey: stateMap(states),
-    kind: 'plugin',
+    kind: 'mini-app',
     availability: rules(decided),
     trustOf,
   })
@@ -75,7 +75,7 @@ describe('buildExtCatalog', () => {
     const catalog = buildExtCatalog({
       discovered: [makeItem('alpha')],
       stateByKey: new Map<string, State>(),
-      kind: 'plugin',
+      kind: 'mini-app',
       availability: rules({ alpha: false }),
       trustOf: () => 'bundled',
     })
@@ -88,7 +88,7 @@ describe('buildExtCatalog', () => {
     const catalog = buildExtCatalog({
       discovered: [makeItem('alpha')],
       stateByKey: new Map<string, State>(),
-      kind: 'plugin',
+      kind: 'mini-app',
       availability: rules({}),
       trustOf: () => 'untrusted',
     })
@@ -97,12 +97,12 @@ describe('buildExtCatalog', () => {
   })
 
   it('a rule about the trust class itself settles every item in it', () => {
-    // `plugin:* untrusted allow` is the row a person writes to stop being asked about
-    // dropped-in plugins — an ordinary rule, matching on the class as its resource.
+    // `mini-app:* untrusted allow` is the row a person writes to stop being asked about
+    // dropped-in mini apps — an ordinary rule, matching on the class as its resource.
     const catalog = buildExtCatalog({
       discovered: [makeItem('alpha')],
       stateByKey: new Map<string, State>(),
-      kind: 'plugin',
+      kind: 'mini-app',
       availability: {
         effectFor: (_kind, _name, trust) => (trust === 'untrusted' ? 'allow' : 'deny'),
       },

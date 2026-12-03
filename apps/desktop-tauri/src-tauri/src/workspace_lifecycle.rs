@@ -14,15 +14,13 @@ pub(crate) fn register(window: &WebviewWindow) {
     #[cfg(target_os = "macos")]
     crate::macos_tabs::install_new_tab_action(&app, &window.as_ref().window());
     window.on_window_event(move |event| match event {
-        WindowEvent::Focused(false) => crate::island::workspace_focus_changed(&app),
         WindowEvent::Focused(true) => {
-            crate::island::workspace_focus_changed(&app);
             crate::workspace_windows::workspaces(&app).active = Some(label.clone());
             crate::menu::activate_workspace(&app, &label);
             #[cfg(target_os = "macos")]
             crate::native_header::refresh_after_focus(&app, &label);
             // Reduce transparency is changed in System Settings, so it can only have changed while
-            // this window was not key. Every window is told, the island included.
+            // this window was not key. Every window is told.
             #[cfg(target_os = "macos")]
             crate::display_options::restamp(&app);
             #[cfg(target_os = "macos")]

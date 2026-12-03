@@ -45,7 +45,7 @@ export function scheduleUnreportedFailure(
 
 function sameScope(left: NotificationOrigin, right: NotificationOrigin): boolean {
   if (left.kind === 'application' || right.kind === 'application') return left.kind === right.kind
-  return left.sessionId === right.sessionId
+  return left.projectId === right.projectId
 }
 
 function acknowledge(traceId: string): void {

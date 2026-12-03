@@ -136,7 +136,7 @@ async function mount(
   document.body.append(host)
   const root = createRoot(host)
   const tab = (
-    <NativeBrowserTab sessionId="native-chat" tab={TAB} active onOpenElsewhere={onOpenElsewhere} />
+    <NativeBrowserTab projectId="native-chat" tab={TAB} active onOpenElsewhere={onOpenElsewhere} />
   )
   await act(async () => root.render(children(tab)))
   await settle()

@@ -37,23 +37,21 @@ imports past it expose internals and make refactoring harder.
 
 ## How Localix applies it today
 
-`apps/ui/src` has `app`, `pages`, `widgets`, `features`, `entities` and `shared`. `entities/chat`
-(the chat store, transcript and composer) and `entities/workspace-grid` (the grid store) hold what
-several features read; `features/chat` and `features/workspace-grid` keep only their contributions.
-`uiLayers` and `uiLayer` in `scripts/check-architecture.mjs` rank them, and the checker reports "FSD
-<layer> cannot import outward from <layer>" for an upward import. The same script reports a relative
-import from `apps/ui/src` into `apps/api`, and a browser import of
-`@localixai/mini-app-sdk/backend`.
+`apps/ui/src` has `app`, `pages`, `widgets`, `features`, `entities` and `shared`. `entities/project`
+(the project store and its dock) and `entities/workspace-grid` (the grid store) hold what several
+features read; `features/workspace-grid` keeps only its contributions. `uiLayers` and `uiLayer` in
+`scripts/check-architecture.mjs` rank them, and the checker reports "FSD <layer> cannot import
+outward from <layer>" for an upward import. The same script reports a relative import from
+`apps/ui/src` into `apps/api`, and a browser import of `@localixai/mini-app-sdk/backend`.
 
-Slices use purpose segments, for example `apps/ui/src/entities/chat/model` and
-`apps/ui/src/entities/chat/ui`. Mini app UI meets the host through the kit, checked by
-`miniAppHostBoundaryProblem`.
+Slices use purpose segments, for example `apps/ui/src/entities/project/model` and
+`apps/ui/src/entities/project/ui`. Mini app UI meets the host through the kit, which
+`kitBoundaryProblem` keeps free of the apps that use it.
 
 ## Known gaps
 
 - Same-layer slice imports are checked by A8 in `scripts/architecture/flow-rules.ts`, with an empty
   baseline. Test files are not counted.
 - Public APIs are not enforced. Feature slices have no `index.ts`, and other layers import paths
-  such as `@/entities/chat/model/store` directly.
-- In widgets, one same-layer edge exists: `editor-grid` imports `chat-workspace`.
+  such as `@/entities/project/model/store` directly.
 - Related: [layering](layering.md), [package principles](package-principles.md).

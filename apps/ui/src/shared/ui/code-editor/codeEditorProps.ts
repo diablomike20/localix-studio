@@ -10,7 +10,6 @@ import type {
   EditorCursorStatus,
   EditorDiagnostic,
   EditorRenameResult,
-  EditorSuggestion,
   EditorTextSelection,
   FormatSource,
   FormatTextSource,
@@ -26,7 +25,6 @@ import type { StickySymbol } from './stickyScroll'
 import type { ViewStateBridge } from './viewState'
 import type { MonacoEditorExtension } from './monaco/extensions'
 import type { CodeEditorActionProps } from './monaco/actions'
-import type { NextEditSource } from './nextEditPrediction'
 import type { EditorHandle } from './editorHandle'
 
 export interface CodeEditorProps extends CodeEditorActionProps {
@@ -51,9 +49,6 @@ export interface CodeEditorProps extends CodeEditorActionProps {
   hoverSource?: HoverSource
   completionSource?: CompletionSource
   signatureHelpSource?: SignatureHelpSource
-  nextEditSource?: NextEditSource
-  nextEdit?: EditorSuggestion[] | null
-  onNextEdit?: (suggestions: EditorSuggestion[] | null) => void
   onCursorLineChange?: (line: number) => void
   onCursorPositionChange?: (position: EditorCursorStatus) => void
   onSelectionChange?: (selection: EditorTextSelection | null) => void

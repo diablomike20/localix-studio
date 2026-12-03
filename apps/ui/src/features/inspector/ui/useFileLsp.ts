@@ -1,23 +1,11 @@
 import { useCallback } from 'react'
 import { useLatestRef } from '@/shared/lib/useLatestRef'
 import { backendClient } from '@/shared/api/client'
-import type {
-  EditorPosition,
-  EditorCodeAction,
-  NextEditRequest,
-  EditorSuggestion,
-} from '@/shared/ui/code-editor/CodeEditor'
+import type { EditorPosition, EditorCodeAction } from '@/shared/ui/code-editor/CodeEditor'
 import type { LspCodeAction } from '@/shared/api/contracts'
 import { languageFromPath } from '@/shared/ui/diff'
 import { useUserSettings } from '@/shared/lib/user-settings/useUserSettings'
-import { isModelRoutingTaskEnabled } from '@localixai/api/model-task-catalog'
-import type { CompletionReference } from '@localixai/api/client'
-import { completionWorkingSet } from '@/shared/api/completionWorkingSet'
-import { getFileEditHistory } from '../model/editorActivity'
 import { useWorkItemVisible } from '@localixai/mini-app-sdk/ui/visibility'
-
-/** An editor host's own anchors (a SQL statement's tables) — the shape every surface sends. */
-export type NextEditContextSource = (request: NextEditRequest) => CompletionReference[]
 
 /**
  * The LSP language-feature providers the editor calls (hover, completion,
@@ -27,25 +15,23 @@ export type NextEditContextSource = (request: NextEditRequest) => CompletionRefe
  * to the language server when it is ahead, and runs before every request.
  */
 export function useFileLsp(
-  sessionId: string | null | undefined,
+  projectId: string | null | undefined,
   editPath: string,
-  nextEditContextSource?: NextEditContextSource,
   flushDocument?: () => void,
 ) {
   const workItemVisible = useWorkItemVisible()
   const { settings } = useUserSettings()
-  const nextEditEnabled = isModelRoutingTaskEnabled(settings.agentSettings, 'inlineCompletion')
   // Whether a contributed per-line-authorship source may run at all. The setting is the editor's
   // (it governs a gutter the editor draws); who can answer it is not.
-  const lineAuthorshipEnabled = settings.agentSettings?.gitBlame?.enabled ?? true
+  const lineAuthorshipEnabled = settings.editorSettings?.gitBlame?.enabled ?? true
   // Scrollbar overview-ruler markers — default ON (passive visual aid).
-  const scrollbarMarkersEnabled = settings.agentSettings?.editorScrollbarMarkers?.enabled ?? true
+  const scrollbarMarkersEnabled = settings.editorSettings?.editorScrollbarMarkers?.enabled ?? true
   // Bracket-pair colorization ("rainbow brackets") — default ON (passive visual aid).
   const bracketColorizationEnabled =
-    settings.agentSettings?.bracketPairColorization?.enabled ?? true
+    settings.editorSettings?.bracketPairColorization?.enabled ?? true
   // Format-on-save — run the
   // LSP formatter on the buffer at save time. Default ON.
-  const formatOnSaveEnabled = settings.agentSettings?.editorSave?.formatOnSave ?? true
+  const formatOnSaveEnabled = settings.editorSettings?.editorSave?.formatOnSave ?? true
   // Every request below is answered against the document the language server holds. The
   // buffer reaches it on a short debounce (`useFileEditor`), so a completion asked for in the
   // same tick as the keystroke that triggered it was answered for the text BEFORE that
@@ -54,11 +40,11 @@ export function useFileLsp(
   const flushRef = useLatestRef(flushDocument)
   const ask = useCallback(
     <T>(fallback: T, run: (session: string, file: string) => Promise<T>): Promise<T> => {
-      if (!sessionId || !editPath) return Promise.resolve(fallback)
+      if (!projectId || !editPath) return Promise.resolve(fallback)
       flushRef.current?.()
-      return run(sessionId, editPath)
+      return run(projectId, editPath)
     },
-    [sessionId, editPath, flushRef],
+    [projectId, editPath, flushRef],
   )
   const hoverSource = useCallback(
     (pos: EditorPosition) => ask(null, (s, f) => backendClient.lspHover(s, f, pos)),
@@ -78,12 +64,12 @@ export function useFileLsp(
   )
   const definitionTargetSource = useCallback(
     async (file: string, signal: AbortSignal) => {
-      if (!sessionId) return null
-      const target = await backendClient.getFileContent(sessionId, file, { full: true, signal })
+      if (!projectId) return null
+      const target = await backendClient.getFileContent(projectId, file, { full: true, signal })
       if (target.truncated || target.encoding === 'base64') return null
       return { content: target.content, language: languageFromPath(target.path || file) }
     },
-    [sessionId],
+    [projectId],
   )
   const implementationSource = useCallback(
     (pos: EditorPosition) => ask([], (s, f) => backendClient.lspImplementation(s, f, pos)),
@@ -144,67 +130,12 @@ export function useFileLsp(
     [ask],
   )
 
-  // Edit prediction — the ONE editor-prediction experience.
-  // Disabled → undefined source (no request ever fires). Enabled → send the whole
-  // open file + cursor line/column + this file's recent edit windows. The backend
-  // proposes a small SAME-FILE diff; optional context arrives only through explicit
-  // opaque Context Fabric references.
-  const nextEditSource = useCallback(
-    async (req: NextEditRequest, signal: AbortSignal): Promise<EditorSuggestion[] | null> => {
-      if (!sessionId || !editPath) return null
-      // SAME-FILE ONLY: current file + cursor + this file's recent edit history.
-      const result = await backendClient.predictNextEdit(
-        sessionId,
-        {
-          file: editPath,
-          content: req.content,
-          cursorLine: req.cursorLine,
-          cursorColumn: req.cursorColumn,
-          requestId: req.requestId,
-          documentVersion: req.documentVersion,
-          documentDigest: req.documentDigest,
-          language: languageFromPath(editPath),
-          recentlyEditedRanges: getFileEditHistory(editPath),
-          // The host's anchors rank as linked; what else is open rides as the shared working
-          // set, minus this file — which the prompt already carries whole.
-          contextReferences: [
-            ...(nextEditContextSource?.(req) ?? []).map((reference) => ({
-              ...reference,
-              origin: 'linked' as const,
-            })),
-            ...completionWorkingSet({ excludeFilePath: editPath }),
-          ],
-        },
-        signal,
-      )
-      if (signal.aborted) throw new DOMException('Cancelled prediction', 'AbortError')
-      if (result.outcome !== 'predicted') {
-        if (result.diagnostic.code === 'empty' && result.diagnostic.outcome === 'empty') return null
-        throw new Error(
-          result.diagnostic.code === 'empty' ? result.diagnostic.outcome : 'stale_delivery',
-        )
-      }
-      return result.edits.map((edit, i) => ({
-        // Unique per hunk — Apply/Reject route on the `next-edit` prefix.
-        id: `next-edit:${i}`,
-        kind: 'suggestion' as const,
-        source: 'edit-prediction' as const,
-        startLine: edit.startLine,
-        endLine: edit.endLine,
-        original: edit.original,
-        replacement: edit.replacement,
-      }))
-    },
-    [sessionId, editPath, nextEditContextSource],
-  )
-
   return {
     /** Whether a contributed per-line-authorship gutter may render for this file. */
     lineAuthorshipEnabled: workItemVisible && lineAuthorshipEnabled,
     hoverSource: workItemVisible ? hoverSource : undefined,
     completionSource: workItemVisible ? completionSource : undefined,
     signatureHelpSource: workItemVisible ? signatureHelpSource : undefined,
-    nextEditSource: workItemVisible && nextEditEnabled ? nextEditSource : undefined,
     scrollbarMarkersEnabled,
     bracketColorizationEnabled,
     formatOnSaveEnabled,

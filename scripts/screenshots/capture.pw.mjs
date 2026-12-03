@@ -16,23 +16,7 @@ for (const [key, spec] of Object.entries(capturePlan)) {
       `Enable ${spec.requires} with its isolated dependency first.`,
     )
     if (spec.timeout) test.setTimeout(spec.timeout)
-    const fixture = JSON.parse(await fs.readFile(fixtureFile, 'utf8'))
-    if (spec.scenario === 'agent-command')
-      await (await import('./agent-command.mjs')).seedAgentCommand(fixture)
-    if (spec.scenario === 'agent-management')
-      await (await import('./agent-management.mjs')).seedAgentManagement(fixture)
-    if (spec.scenario === 'agent')
-      await (await import('./agent-management.mjs')).seedAgentProfile(fixture)
-    if (spec.scenario.startsWith('store')) {
-      const seed = await import('./store-seed.mjs')
-      await seed.seedStore()
-      if (seed.YOURS_SCENARIOS.includes(spec.scenario)) await seed.seedYours()
-      if (spec.scenario === 'store-archive-unused') await seed.seedStaleSkill()
-    }
-    if (['local-models-settings', 'semantic-search'].includes(spec.scenario))
-      await (await import('./local-models.mjs')).seedLocalModels()
-    const prefix = spec.scope === 'external' ? 'external' : ''
-    const route = `${uiOrigin}/#/project/${prefix ? fixture[`${prefix}ProjectId`] : fixture.projectId}/${prefix ? fixture[`${prefix}SessionId`] : fixture.sessionId}`
+    if (spec.scenario.startsWith('store')) await (await import('./store-seed.mjs')).seedStore()
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     // Product captures are dark only: every picture the docs, the README and the site show is the
@@ -44,10 +28,7 @@ for (const [key, spec] of Object.entries(capturePlan)) {
     // launch, and the open dialog covered every surface a scenario reached for.
     if (!spec.firstRun)
       await page.addInitScript(() => localStorage.setItem('localix.setup.done', '1'))
-    const island = spec.scenario.startsWith('island-')
-    if (island) {
-      await (await import('./agent-island.mjs')).openIsland(page, uiOrigin, spec.notch)
-    } else if (spec.firstRun) {
+    if (spec.firstRun) {
       // No saved UI state, cleared once so a reload inside the scenario keeps what it wrote.
       await page.addInitScript(() => {
         if (sessionStorage.getItem('capture_first_run')) return
@@ -55,37 +36,23 @@ for (const [key, spec] of Object.entries(capturePlan)) {
         sessionStorage.setItem('capture_first_run', '1')
       })
       await page.goto(`${uiOrigin}/#/`)
-    } else if (spec.start === 'home' || spec.start === 'project') {
-      // Workspace-wide surfaces (Settings, Search) need no conversation open; `project` makes the
-      // fixture project active first, because search is scoped to the active project.
-      await page.goto(spec.start === 'home' ? `${uiOrigin}/#/` : route)
-      await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible()
     } else {
-      await page.goto(route)
-      await expect(
-        page.getByRole('combobox', { name: 'Message', exact: true }).last(),
-      ).toBeVisible()
+      // The workspace opens at home, or on the fixture project, whose Files, Terminal and Browser
+      // the scenario opens from their buttons. A capture needs no conversation.
+      const fixture = JSON.parse(await fs.readFile(fixtureFile, 'utf8'))
+      await page.goto(
+        spec.start === 'home' ? `${uiOrigin}/#/` : `${uiOrigin}/#/project/${fixture.projectId}`,
+      )
+      await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible()
     }
     await compose(page, spec.scenario)
     await verifyEvidence(page, spec.scenario)
-    if (spec.notch) await (await import('./agent-island.mjs')).verifyNotchLayout(page, spec)
     await page.evaluate(async () => {
       await document.fonts.ready
     })
     if (!spec.preservePointer) await page.mouse.move(10, 10)
     await page.waitForTimeout(650)
-    // The composer's Store recommendations follow what the marketplaces offered that day; only the
-    // Store and recommendation scenarios are about them, so any other capture hides the strip.
-    if (!/^(store|for-your-work)/.test(spec.scenario)) {
-      const hide = page.getByRole('button', { name: 'Hide until there are new recommendations' })
-      if (await hide.isVisible()) {
-        await hide.click()
-        await expect(hide).toBeHidden()
-      }
-    }
     expect(errors).toEqual([])
-    // Validate the state we actually capture after pointer movement and settled transitions.
-    if (island) await verifyEvidence(page, spec.scenario)
     const date = new Intl.DateTimeFormat('en-CA', {
       year: 'numeric',
       month: '2-digit',
