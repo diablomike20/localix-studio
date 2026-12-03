@@ -7,7 +7,7 @@ import type { MiniAppCatalog } from './catalog'
 import type { DiscoveredMiniApp } from './folder'
 import { createMiniAppRoutes, type MiniAppRoutesService } from './routes'
 import { readMiniAppUiDescriptor, resolveMiniAppUiFile } from './ui-artifact'
-import { MINI_APP_MANIFEST_FILE } from '@localixai/mini-app-sdk/app-manifest'
+import { MINI_APP_MANIFEST_FILE, type MiniAppManifest } from '@localixai/mini-app-sdk/app-manifest'
 
 const root = mkdtempSync(join(tmpdir(), 'mini-app-ui-artifact-api-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -92,7 +92,8 @@ describe('serving artifact files', () => {
   // update replaces it.
   test('an outdated mini app is not served, though it is switched on', () => {
     const stale = installed('stale', { manifest: artifact })
-    const outdated = { ...stale, manifest: { name: 'stale', apiVersion: 2 }, enabled: true }
+    const manifest = { ...(stale.manifest as MiniAppManifest), apiVersion: 2 }
+    const outdated = { ...stale, manifest, enabled: true }
     expect(() => resolveMiniAppUiFile(catalogOf(outdated), 'stale', 'entry.js')).toThrow(
       'ships no UI',
     )
