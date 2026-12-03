@@ -19,6 +19,7 @@ import type { ContextReaders, HostIntents, Log } from '@localix-ai/code-runtime'
 import { logFailure, parseLink, promptChain, resolveDraft } from '@localix-ai/code-runtime'
 
 import type { StudioCommand } from './bridge'
+import { INSTALL_COMMAND } from './daemon/install'
 
 /** A path localixd found in a folder, from its root. */
 export interface FoundFile {
@@ -36,6 +37,8 @@ export interface StudioIntentDeps {
   readonly toCore: (view: ViewId, intent: CoreIntent) => void
   /** Try the daemon again. */
   readonly retry: () => void
+  /** Install localixd with its official installer, then start it. */
+  readonly install: () => void
   /** localixd's search of `root` for `query`. */
   readonly search: (root: string, query: string) => Promise<readonly FoundFile[]>
   /** The folder new chats start in, for the `@` list before a chat has one. */
@@ -136,9 +139,13 @@ export function studioIntents(deps: StudioIntentDeps): HostIntents {
     'chat.pop': (view) => command(view, { kind: 'open-chat', route: { kind: 'home' } }),
     // Studio has no native picker: the page's own menus choose, so a pick is answered empty.
     pick: (view, intent) => post(view, { type: 'picked', request: intent.request, value: null }),
-    // Retry is the one daemon action Studio offers; installing localixd is the person's.
-    daemon: (_view, intent) => {
+    // The missing screen's actions: Studio installs localixd itself, or types its installer into a
+    // terminal for the person to watch.
+    daemon: (view, intent) => {
       if (intent.action === 'retry') deps.retry()
+      else if (intent.action === 'install') deps.install()
+      else if (intent.action === 'install-terminal')
+        command(view, { kind: 'code.terminal', text: INSTALL_COMMAND })
       else log.info(`daemon action ${intent.action} is not offered in Studio`)
     },
     'model.favorite': () => undefined,

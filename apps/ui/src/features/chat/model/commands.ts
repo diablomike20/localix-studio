@@ -1,6 +1,6 @@
 /**
  * What the chat asks Studio to do, carried out in the workbench: open a file or a diff in the
- * project that holds it, put text on the clipboard, show a notice. A path outside every project
+ * project that holds it, put text on the clipboard, run a command in a terminal, show a notice. A path outside every project
  * opens nothing and says so; the chat names files by absolute path.
  */
 import type { StudioCommand } from '@localixai/api/localixd-bridge'
@@ -49,6 +49,12 @@ export function runChatCommand(command: StudioCommand): void {
     case 'code.insert':
       void platformCapabilities().clipboard.writeText(command.text)
       return
+    case 'code.terminal': {
+      // Run where the person is working; with no project open there is no folder to run it in.
+      const projectId = useProjectStore.getState().activeProjectId
+      if (projectId) inspector.openTerminal(projectId, { mode: 'new', command: command.text })
+      return
+    }
     case 'notify':
       if (command.level === 'error') toast.error(command.text)
       else toast.info(command.text)
@@ -58,7 +64,6 @@ export function runChatCommand(command: StudioCommand): void {
     case 'attach':
     case 'changes':
     case 'code.file':
-    case 'code.terminal':
     case 'image.open':
     case 'open-chat':
     case 'ref.show':

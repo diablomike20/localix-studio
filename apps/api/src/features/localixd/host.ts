@@ -24,6 +24,7 @@ import {
 } from '@localix-ai/code-runtime'
 
 import type { ChatPage, StudioCommand } from './bridge'
+import { createInstaller, runInstaller } from './daemon/install'
 import { DaemonProcess } from './daemon/process'
 import { locateDaemon } from './daemon/locate'
 import { DueTimer } from './due-timer'
@@ -77,9 +78,18 @@ export async function createLocalixdHost(deps: LocalixdHostDeps) {
     log,
     client: { name: 'localix-studio', version: deps.version },
   })
+  const installer = createInstaller({
+    run: runInstaller,
+    setup: (step) => hub.postFromCore(null, { type: 'setup', step }),
+    start: () => daemon.start(),
+    showMissing: (searched) => feed({ kind: 'missing', searched }),
+    log,
+  })
   const daemon = new DaemonProcess({
     locate: () => locateDaemon(deps.daemonPath),
-    emit: feed,
+    // A daemon that is not there is installed first; the missing screen is for a failed install.
+    emit: (event) =>
+      event.kind === 'missing' ? void installer.missing(event.searched) : feed(event),
     connect: (transport) => link.open(transport),
     log,
   })
@@ -116,7 +126,12 @@ export async function createLocalixdHost(deps: LocalixdHostDeps) {
     studioIntents({
       post: (view, message) => hub.postFromHost(view, message),
       command,
-      ready: (view) => hub.markReady(view, () => feed({ kind: 'view.opened', view, route: null })),
+      ready: (view) => {
+        hub.markReady(view, () => feed({ kind: 'view.opened', view, route: null }))
+        const step = installer.step()
+        if (step !== null) hub.postFromHost(view, { type: 'setup', step })
+      },
+      install: () => void installer.install(),
       toCore: (view, intent) => feed({ kind: 'intent', view, intent }),
       retry: () => feed({ kind: 'retry' }),
       search,
