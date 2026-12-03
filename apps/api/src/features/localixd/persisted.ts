@@ -6,7 +6,7 @@
  */
 import { readFile, rename, writeFile } from 'node:fs/promises'
 
-import type { Route } from '@localix-code/contracts'
+import type { Route } from '@localix-ai/code-contracts'
 import {
   array,
   branded,
@@ -18,8 +18,8 @@ import {
   string,
   tagged,
   viewId,
-} from '@localix-code/contracts'
-import type { Persisted } from '@localix-code/core'
+} from '@localix-ai/code-contracts'
+import type { Persisted } from '@localix-ai/code-core'
 
 const session = branded(sessionId)
 

@@ -8,9 +8,15 @@
 import { stat } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
-import type { CoreIntent, HostMessage, LinkHit, Suggestion, ViewId } from '@localix-code/contracts'
-import type { ContextReaders, HostIntents, Log } from '@localix-code/runtime'
-import { logFailure, parseLink, promptChain, resolveDraft } from '@localix-code/runtime'
+import type {
+  CoreIntent,
+  HostMessage,
+  LinkHit,
+  Suggestion,
+  ViewId,
+} from '@localix-ai/code-contracts'
+import type { ContextReaders, HostIntents, Log } from '@localix-ai/code-runtime'
+import { logFailure, parseLink, promptChain, resolveDraft } from '@localix-ai/code-runtime'
 
 import type { StudioCommand } from './bridge'
 

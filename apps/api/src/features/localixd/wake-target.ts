@@ -3,7 +3,7 @@
  * first, since the person is looking at it; then any chat open in that folder. A wake never opens a
  * chat of its own, and never lands in another project's chat.
  */
-import type { Route, SessionId, SessionView, ViewId } from '@localix-code/contracts'
+import type { Route, SessionId, SessionView, ViewId } from '@localix-ai/code-contracts'
 
 export interface WakeView {
   readonly open: Readonly<Record<SessionId, Pick<SessionView, 'id' | 'cwd'>>>

@@ -5,8 +5,8 @@
  */
 import { readFile } from 'node:fs/promises'
 
-import type { ChangeScope, Lines } from '@localix-code/contracts'
-import type { ContextReaders, Log } from '@localix-code/runtime'
+import type { ChangeScope, Lines } from '@localix-ai/code-contracts'
+import type { ContextReaders, Log } from '@localix-ai/code-runtime'
 
 import { gitIn } from '../../lib/git-in'
 

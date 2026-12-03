@@ -1,4 +1,4 @@
-import type { DraftPart } from '@localix-code/contracts'
+import type { DraftPart } from '@localix-ai/code-contracts'
 
 /**
  * Hands text and context to the chat composer from anywhere in the workbench: a review comment,

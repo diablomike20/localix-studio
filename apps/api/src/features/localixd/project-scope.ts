@@ -7,7 +7,7 @@
  */
 import { basename } from 'node:path'
 
-import type { HostMessage, ViewOp, WorkspaceView } from '@localix-code/contracts'
+import type { HostMessage, ViewOp, WorkspaceView } from '@localix-ai/code-contracts'
 
 /** Studio's projects as the core's workspace: the folders new chats start in. */
 export const workspaceOf = (folders: readonly string[]): WorkspaceView => ({

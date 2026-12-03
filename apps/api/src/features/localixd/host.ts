@@ -7,12 +7,12 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
-import type { CoreState, HostEvent } from '@localix-code/core'
-import { init, step } from '@localix-code/core'
-import type { HostMessage, ViewId } from '@localix-code/contracts'
+import type { CoreState, HostEvent } from '@localix-ai/code-core'
+import { init, step } from '@localix-ai/code-core'
+import type { HostMessage, ViewId } from '@localix-ai/code-contracts'
 import type { McpServer } from '@localix-ai/localixd-sdk'
-import { decodeIntent, promptKey, sessionId, viewId } from '@localix-code/contracts'
-import type { Log } from '@localix-code/runtime'
+import { decodeIntent, promptKey, sessionId, viewId } from '@localix-ai/code-contracts'
+import type { Log } from '@localix-ai/code-runtime'
 import {
   createLoop,
   DaemonLink,
@@ -21,7 +21,7 @@ import {
   intentHandlers,
   routeIntent,
   runEffect,
-} from '@localix-code/runtime'
+} from '@localix-ai/code-runtime'
 
 import type { ChatPage, StudioCommand } from './bridge'
 import { DaemonProcess } from './daemon/process'

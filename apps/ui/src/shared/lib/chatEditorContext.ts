@@ -4,7 +4,7 @@
  * visible file tab publishes it; each chat pane forwards it to its page. Holds the latest value so a
  * chat opened later starts with it.
  */
-import type { ActiveEditor } from '@localix-code/contracts'
+import type { ActiveEditor } from '@localix-ai/code-contracts'
 
 type Listener = (editor: ActiveEditor | null) => void
 

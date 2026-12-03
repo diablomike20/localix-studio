@@ -4,8 +4,8 @@
  * copy, pick files, open a chat in a panel of its own, show a notice or the daemon's status).
  * The core's `HostMessage`s and the pages' `Intent`s are Localix Code's contracts, unchanged.
  */
-import type { ContextRef, HostMessage, Lines, Route, SessionId } from '@localix-code/contracts'
-import type { StatusView } from '@localix-code/core'
+import type { ContextRef, HostMessage, Lines, Route, SessionId } from '@localix-ai/code-contracts'
+import type { StatusView } from '@localix-ai/code-core'
 
 export type StudioCommand =
   | {

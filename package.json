@@ -7,8 +7,7 @@
     "apps/*",
     "packages/*",
     "scripts",
-    "vendor/monaco-editor-runtime",
-    "vendor/localix-code/packages/*"
+    "vendor/monaco-editor-runtime"
   ],
   "scripts": {
     "dev": "cd apps/desktop-tauri && bun run tauri:dev",

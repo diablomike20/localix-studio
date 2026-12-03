@@ -36,7 +36,8 @@ one multiplexed websocket (`/rpc/ws`) that carries every live update. The chat i
 `apps/api/src/features/localixd/host.ts` hosts its core and carries it over that socket, and the
 daemon [localixd](https://github.com/localixai/localixd) runs the person's own agent (Claude Code,
 Codex, any ACP agent). The React workspace (`apps/ui`) is a typed Hono RPC client over the API, and
-renders the chat with `@localix-code/ui` in `features/chat/ui/ChatPane.tsx`. `apps/desktop-tauri`
+renders the chat with `@localix-ai/code-ui` in `features/chat/ui/ChatPane.tsx`; the chat's packages
+(`@localix-ai/code-*`) are Localix Code's, taken from npm at one exact version. `apps/desktop-tauri`
 wraps both as the shipped app, and `site/` is the product and documentation website. Everything
 persisted lives under `~/.localix` (`localix.db`, the vault, `mini-apps/` for mini apps). This
 repository holds no mini app and no plugin: Localix's own live in the
@@ -120,7 +121,7 @@ copy.
 
 | Change                   | Path through the code                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What the chat can do     | Not here: the chat is Localix Code's (`@localix-code/*`). Studio's part is `features/localixd/` (host, bridge, wake target) and `apps/ui/src/features/chat/` (the pane and the commands it runs in the window)                                                                                                                                             |
+| What the chat can do     | Not here: the chat is Localix Code's (`@localix-ai/code-*` on npm). Studio's part is `features/localixd/` (host, bridge, wake target) and `apps/ui/src/features/chat/` (the pane and the commands it runs in the window)                                                                                                                                   |
 | A mini app's agent tool  | The tool is the mini app's (`@localixai/mini-app-sdk/backend`); the host side is `bootstrap/mini-app-mcp.ts`, `features/mcp-server/` and `features/mini-apps/tool-policy.ts`                                                                                                                                                                               |
 | A live resource          | The owner records a change on the change feed; `features/realtime/relay.ts` pokes the topic; the UI re-reads it through `shared/api/resourceSync.ts`                                                                                                                                                                                                       |
 | A project-scoped surface | The grid store (`entities/workspace-grid`) keys it by project, and `shared/routing/routes.ts` gives it its path under `/project/<id>`                                                                                                                                                                                                                      |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import type { HostMessage, ViewState } from '@localix-code/contracts'
+import type { HostMessage, ViewState } from '@localix-ai/code-contracts'
 
 import { scopedToFolder, workspaceOf } from './project-scope'
 

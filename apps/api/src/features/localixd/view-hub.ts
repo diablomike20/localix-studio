@@ -4,7 +4,7 @@
  * ops are not needed); what the host itself posts (an `insert`, a `route`, `focus`) waits for
  * `ready` instead, even before the page exists, so a command that reveals a page is not lost.
  */
-import type { HostMessage, Intent, ViewId } from '@localix-code/contracts'
+import type { HostMessage, Intent, ViewId } from '@localix-ai/code-contracts'
 
 export interface PageSink {
   post(message: HostMessage): void

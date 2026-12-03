@@ -1,4 +1,4 @@
-import type { DraftPart } from '@localix-code/contracts'
+import type { DraftPart } from '@localix-ai/code-contracts'
 
 /**
  * Evidence the workbench captures with a comment: a picked element's screenshot, a dropped or

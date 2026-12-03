@@ -7,8 +7,8 @@
  * view. A socket that comes back says `ready` again, so the core sends a fresh snapshot: the
  * server forgot the view when the socket dropped.
  */
-import { decodeHostMessage } from '@localix-code/contracts'
-import { createPageStore, type PageStore, type Saved } from '@localix-code/ui'
+import { decodeHostMessage } from '@localix-ai/code-contracts'
+import { createPageStore, type PageStore, type Saved } from '@localix-ai/code-ui'
 import type { StudioCommand } from '@localixai/api/localixd-bridge'
 import { splitAddressed } from '@localixai/api/ws-frame'
 

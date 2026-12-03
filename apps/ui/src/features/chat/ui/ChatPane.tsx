@@ -3,7 +3,7 @@
  * new chat) and each chat, the same ui the VS Code extension and the macOS app draw. One pane is
  * one view of the core in the API; Studio carries out what the chat asks of it (`onCommand`).
  */
-import { App, type Saved } from '@localix-code/ui'
+import { App, type Saved } from '@localix-ai/code-ui'
 import type { StudioCommand } from '@localixai/api/localixd-bridge'
 import { loadJSON, saveJSON } from '@localixai/mini-app-sdk/ui/storage'
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'

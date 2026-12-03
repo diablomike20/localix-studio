@@ -4,7 +4,7 @@
  * :root because the chat's `--lx-*` tokens are computed there.
  * Its stylesheet styles only the chat (`.lx-app`), so it sits beside Studio's own unlayered.
  */
-@import '@localix-code/ui/styles.css';
+@import '@localix-ai/code-ui/styles.css';
 
 :root {
   --vscode-font-family: var(--font-sans);

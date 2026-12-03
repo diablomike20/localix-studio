@@ -6,9 +6,9 @@
  * transport has it, by closing its input, then asked to stop (`SIGTERM`) and, if still there,
  * killed (`SIGKILL`).
  */
-import type { HostEvent } from '@localix-code/core'
-import type { Log } from '@localix-code/runtime'
-import { watched } from '@localix-code/runtime'
+import type { HostEvent } from '@localix-ai/code-core'
+import type { Log } from '@localix-ai/code-runtime'
+import { watched } from '@localix-ai/code-runtime'
 import type { Transport } from '@localix-ai/localixd-sdk'
 import type { StdioTransport, TransportEnd } from '@localix-ai/localixd-sdk/node'
 import { stdioTransport } from '@localix-ai/localixd-sdk/node'
