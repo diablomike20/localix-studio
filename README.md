@@ -7,6 +7,13 @@
 
 <h1 align="center">Localix Studio</h1>
 
+> [!IMPORTANT]
+> **Localix Studio is archived.** Its work goes on in
+> [Localix Code](https://github.com/localixai/localix-code)
+> ([code.localix.ai](https://code.localix.ai)): a macOS terminal with a coding-agent chat and Git,
+> also available in VS Code. The repository stays here read-only, and the last release,
+> v0.1.0-beta.31, keeps working but gets no further updates.
+
 <p align="center">
   <strong>The Agentic Development Environment</strong>
 </p>
