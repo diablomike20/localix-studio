@@ -28,9 +28,9 @@
       },
       "dependencies": {
         "@hono/zod-validator": "^0.9.1",
-        "@localix-ai/code-contracts": "0.1.0",
-        "@localix-ai/code-core": "0.1.0",
-        "@localix-ai/code-runtime": "0.1.0",
+        "@localix-ai/code-contracts": "0.1.2",
+        "@localix-ai/code-core": "0.1.2",
+        "@localix-ai/code-runtime": "0.1.2",
         "@localix-ai/localixd-sdk": "0.3.0",
         "@localixai/change-feed": "workspace:*",
         "@localixai/mini-app-sdk": "workspace:*",
@@ -77,8 +77,8 @@
         "@fontsource-variable/jetbrains-mono": "^5.3.0",
         "@fontsource/fragment-mono": "^5.3.0",
         "@iconify-icons/vscode-icons": "^2.0.19",
-        "@localix-ai/code-contracts": "0.1.0",
-        "@localix-ai/code-ui": "0.1.0",
+        "@localix-ai/code-contracts": "0.1.2",
+        "@localix-ai/code-ui": "0.1.2",
         "@localix-ai/flowdown": "^0.9.1",
         "@localixai/api": "workspace:*",
         "@localixai/dataview": "workspace:*",
@@ -536,17 +536,17 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@localix-ai/code-contracts": ["@localix-ai/code-contracts@0.1.0", "", {}, "sha512-K/W0WOP3N5k++FYOC9uINwAUel/0f9sybHYrTerB6LphMj/DoRaqGk4yhGJ5CrTe+64a2t8IuL30jELoE5BPVA=="],
+    "@localix-ai/code-contracts": ["@localix-ai/code-contracts@0.1.2", "", {}, "sha512-5HDRAeJyTJ1ZGY608gZtTalhAZnOqX/rbmmCAOIVhvX32gTU1Ng9UadJgPiwgssw10Wu4GDisoQby0e5BDiFIg=="],
 
-    "@localix-ai/code-core": ["@localix-ai/code-core@0.1.0", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.0", "@localix-ai/code-patch": "0.1.0", "@localix-ai/code-view": "0.1.0", "@localix-ai/localixd-sdk": "0.3.0" } }, "sha512-/cQf7jSgLTi+RSB3hTKJlPRmoSVzXZiHjV+Kf3peGJVawbKWBYDQSDKsLdrQw+5k+m9UC5cyUxBd5QRaISfTig=="],
+    "@localix-ai/code-core": ["@localix-ai/code-core@0.1.2", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.2", "@localix-ai/code-patch": "0.1.2", "@localix-ai/code-view": "0.1.2", "@localix-ai/localixd-sdk": "0.3.0" } }, "sha512-wuWyYalZOAYsrROptfAOw+N10KQRfAyXGWI3834XSBbGSs3UTqnciL5pM/YHIBziXyuDuej8AQ772eMM622IOw=="],
 
-    "@localix-ai/code-patch": ["@localix-ai/code-patch@0.1.0", "", {}, "sha512-9r8/Th2cbmudLi8Ig59/ysGdhd7oib4XWKmoaZ8FhSSizskN0Nr34eLRj1n40aqUMN5OQ0YnyKwC/ywi9yXOxg=="],
+    "@localix-ai/code-patch": ["@localix-ai/code-patch@0.1.2", "", {}, "sha512-Fjt7EMjCgegqRGitvwB8yc5rUZEe+yHUt+SV5RQMJHb53yFt1QFUpArA6ekWANcKQ2eDFXavY+iKKYDulGjn2g=="],
 
-    "@localix-ai/code-runtime": ["@localix-ai/code-runtime@0.1.0", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.0", "@localix-ai/code-core": "0.1.0", "@localix-ai/localixd-sdk": "0.3.0" } }, "sha512-2bR2uiIK8BaghTUxibWLuOU1/Mp1dvr8LkNa1NgqwxyuYT9XM0RQFuRdQmiZrsymCShjuUphCFEF7bjn+E3GsQ=="],
+    "@localix-ai/code-runtime": ["@localix-ai/code-runtime@0.1.2", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.2", "@localix-ai/code-core": "0.1.2", "@localix-ai/localixd-sdk": "0.3.0" } }, "sha512-Xket3B+8Lw02A3xkPk8IAl+Hy/WpkR/WJjVwU1KX8fVofptJ3Jd3Qnt/YxbXxVyJkiuWeWA4dJkyQW0SjhRpLw=="],
 
-    "@localix-ai/code-ui": ["@localix-ai/code-ui@0.1.0", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.0", "@localix-ai/code-view": "0.1.0", "@localix-ai/flowdown": "0.10.0", "@vscode/codicons": "0.0.46-24", "motion": "14.14.0" }, "peerDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-wxbWjm+sKwnEekqxBqEidpTNFyNUoF/oN2eBG9DsecW3TkWDPI5VBA2Fd4EGIcLlBZ0VzAHv/Pt9RBecYngAug=="],
+    "@localix-ai/code-ui": ["@localix-ai/code-ui@0.1.2", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.2", "@localix-ai/code-view": "0.1.2", "@localix-ai/flowdown": "0.10.0", "@vscode/codicons": "0.0.46-24", "motion": "14.14.0" }, "peerDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-Ab9Chg9nSOdvuemJKExcRUTWZ2F/swwOyZmMmsrbasu+eatQcJag9IQT3ga45Vwdomd0trJxLaYysj3OFGGjmA=="],
 
-    "@localix-ai/code-view": ["@localix-ai/code-view@0.1.0", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.0" } }, "sha512-zJm6VFlUL14H5hJ2BXOpbXTuCAzQZv62bHESYcbn+/KrWsT/ekYEHazIGhfYGs16khN1LqL272ry/3N8kI9erw=="],
+    "@localix-ai/code-view": ["@localix-ai/code-view@0.1.2", "", { "dependencies": { "@localix-ai/code-contracts": "0.1.2" } }, "sha512-btwqCSwvB7vonsiLlHSp+53HcMrs++zpvUB/nxbOivF0CuF+KbB59yMrY0b8XVSeVT8MouYaamTWuw6kex5dug=="],
 
     "@localix-ai/flowdown": ["@localix-ai/flowdown@0.9.1", "", { "peerDependencies": { "react": "^18.2.0 || ^19.0.0" }, "optionalPeers": ["react"] }, "sha512-p2Y8IT2SAyTbwtQgYJfUj++qCjTfHWen/N9+piEYf0e8+kAyKDU3opGZ1nUA1SVIhWlFsM8UNwgtOfaMa5/BMQ=="],
 

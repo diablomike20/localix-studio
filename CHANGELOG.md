@@ -4,6 +4,11 @@ Localix is in beta: versions before 1.0 may change behavior between releases.
 
 ## Unreleased
 
+## v0.1.0-beta.31 — 2026-12-03
+
+Studio now runs the coding agent you already use. Claude Code, Codex or any ACP agent works in the
+chat through localixd, and the workspace, the Store and mini apps belong to a project.
+
 ### Added
 
 - **Buy us a coffee** sits at the foot of the rail beside Settings (and in Help), and opens the
@@ -15,7 +20,12 @@ Localix is in beta: versions before 1.0 may change behavior between releases.
 
 - **Chat runs your own coding agent.** The chat is Localix Code's, talking to `localixd`, which runs
   the agent you already use: Claude Code, Codex or any ACP agent. It starts in the project's folder,
-  sees the file open in the editor and the lines you select, and can use your mini apps' tools.
+  sees the file open in the editor and the lines you select, and can use your mini apps' tools. The
+  first time, Studio installs localixd itself and the chat starts when it is ready; with no coding
+  agent on the Mac yet, the chat lists the agents to add, each one click.
+- **Your mini apps update to the new version on their own.** Apps from the Localix marketplace move
+  to the version built for this Studio as soon as you open it; until then they stay closed rather
+  than half-working.
 - **The workspace belongs to a project.** Tabs, files, terminals, previews and notifications are
   kept per project; the project name in the title bar switches between them.
 - **The Store only installs.** Mini apps install into Localix; Claude Code plugins install into
