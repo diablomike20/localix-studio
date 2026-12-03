@@ -61,7 +61,9 @@ export function claimMiniAppUiLoads(miniApps: readonly MiniAppRecord[]): number 
   // A mini app that left is unloaded by the runtime; enabling it again is a first load again.
   for (const name of everLoaded) if (!claimed.has(name)) everLoaded.delete(name)
   loading = new Set([...claimed].filter((name) => !everLoaded.has(name)))
-  failed = new Set()
+  // An enabled app built for an older API waits for its marketplace's update with no UI: held like
+  // a failed load, its restored tabs stay until the update brings a UI, and no first load waits.
+  failed = new Set(miniApps.flatMap((p) => (p.enabled && p.outdated ? [p.name] : [])))
   return owner
 }
 

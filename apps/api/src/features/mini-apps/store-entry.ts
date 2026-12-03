@@ -1,7 +1,8 @@
 import type { MarketplaceSignatureState } from '@localixai/mini-app-sdk/marketplace-signature'
 import type { SuggestFor } from '@localixai/store'
 
-import { iconOf, isIncompatible } from './store-activity'
+import { isOutdatedApi } from './loadable'
+import { iconOf, incompatibility } from './store-activity'
 import type { MiniAppPublisher, Offer } from './store-offer-types'
 
 /** One app's row in the store (`store.ts`): what a marketplace offers, beside what is installed. */
@@ -48,16 +49,22 @@ export interface MiniAppStoreEntry {
   surfaces?: string[]
   /** The names of the `/<app>:<command>` commands its manifest declares. */
   commands?: string[]
-  /** This app as it is on this machine, or null: another app by its name is not it. */
-  installed: { version?: string } | null
+  /**
+   * This app as it is on this machine, or null: another app by its name is not it. `outdated` when
+   * the copy here was built for an API this Localix no longer runs (`isOutdatedApi`).
+   */
+  installed: { version?: string; outdated?: true } | null
   /** Its marketplace offers another version of the installed copy (`isUpdatable`). */
   update: boolean
-  /** Built for a newer mini app contract than this Localix runs: it cannot be installed. */
-  incompatible?: boolean
+  /** Built for a contract this Localix does not run (`incompatibility`): it cannot be installed. */
+  incompatible?: 'newer' | 'older'
   /** The installed copy's marketplace took it back, and why: it does not run. */
   revoked?: string
   job?: MiniAppJob
 }
+
+const apiVersionOf = (manifest: Record<string, unknown>) =>
+  typeof manifest.apiVersion === 'number' ? manifest.apiVersion : undefined
 
 /**
  * The store row for `offer`, given the manifest of this very app installed (`holdsOffer`), whether
@@ -72,6 +79,7 @@ export function storeEntry(
   const installedVersion = typeof installed?.version === 'string' ? installed.version : undefined
   const { tags, featured, installByDefault, suggestFor, opens, surfaces, commands } = offer.store
   const icon = iconOf(offer)
+  const incompatible = incompatibility(offer)
   return {
     id: offer.id,
     name: offer.name,
@@ -92,9 +100,14 @@ export function storeEntry(
     ...(opens ? { opens } : {}),
     ...(surfaces ? { surfaces } : {}),
     ...(commands?.length ? { commands } : {}),
-    installed: installed ? (installedVersion ? { version: installedVersion } : {}) : null,
+    installed: installed
+      ? {
+          ...(installedVersion ? { version: installedVersion } : {}),
+          ...(isOutdatedApi(apiVersionOf(installed)) ? { outdated: true as const } : {}),
+        }
+      : null,
     update: Boolean(installed && offer.version && updatable),
-    ...(isIncompatible(offer) ? { incompatible: true } : {}),
+    ...(incompatible ? { incompatible } : {}),
     ...(job ? { job } : {}),
   }
 }

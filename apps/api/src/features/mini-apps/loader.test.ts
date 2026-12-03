@@ -146,6 +146,19 @@ beforeAll(async () => {
     commands: { tidy: { description: 'Tidy up', prompt: 'Tidy ${arguments}' } },
   })
   await fs.writeFile(join(dir, '.localix', 'mini-apps', 'guided', 'guide.md'), '# Guided\n')
+  // Built for API v2, which this host no longer runs: its marketplace's update replaces it.
+  await app(
+    'stale',
+    {
+      apiVersion: 2,
+      promptSections: [{ title: 'Stale', content: 'Old rules.' }],
+      commands: { old: { description: 'Old', prompt: 'Old' } },
+    },
+    [
+      'globalThis.__TEST_MINI_APP_IMPORTS__ = (globalThis.__TEST_MINI_APP_IMPORTS__ ?? 0) + 1',
+      `export function register() { return { tools: [${tool('stale_tool')}] } }`,
+    ].join('\n'),
+  )
 })
 
 afterAll(async () => {
@@ -254,6 +267,19 @@ describe('loadEnabledMiniApps', () => {
   it('collects the guide of an enabled app, and none for one without', async () => {
     const loaded = await load(allowing('guided', 'demo'))
     expect(loaded.guides.map((guide) => guide.app)).toEqual(['guided'])
+  })
+
+  // A v1 or v2 app loaded on v3 failed in its own code and raised "Could not load"; until its
+  // update lands it is simply absent: nothing imported, nothing contributed, no load outcome (the
+  // one thing that raises that notification).
+  it('loads nothing of an app built for an API this host no longer runs, and reports no load', async () => {
+    globalThis.__TEST_MINI_APP_IMPORTS__ = 0
+    const loaded = await load(allowing('stale'))
+    expect(globalThis.__TEST_MINI_APP_IMPORTS__).toBe(0)
+    expect(loaded.loaded.map((entry) => entry.name)).not.toContain('stale')
+    expect(loaded.tools.filter((entry) => entry.app === 'stale')).toEqual([])
+    expect(loaded.promptSections.filter((entry) => entry.app === 'stale')).toEqual([])
+    expect(loaded.commands.filter((entry) => entry.app === 'stale')).toEqual([])
   })
 
   it('reports what the load cost, once, and only to a logger that takes info', async () => {

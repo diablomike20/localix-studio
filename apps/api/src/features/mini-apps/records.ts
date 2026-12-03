@@ -8,7 +8,7 @@ import { miniAppOptions } from './config-vault'
 import type { MiniAppConfigField, MiniAppRecord } from './contracts'
 import type { DiscoveredMiniApp } from './folder'
 import type { MiniAppInspections } from './inspection-snapshots'
-import { miniAppLoadBlockReason } from './loadable'
+import { isOutdatedMiniApp, miniAppLoadBlockReason } from './loadable'
 import { readInstallRecord } from './store-install'
 import { readMiniAppUiDescriptor } from './ui-artifact'
 
@@ -58,7 +58,8 @@ export function miniAppWebsite(
 /**
  * One mini app as the UI shows it. Its code is imported only while it may run (the same gate the
  * loader asks), to read what its backend actually registers; a disabled app shows what its
- * manifest declares.
+ * manifest declares. An outdated app (`isOutdatedMiniApp`) keeps its switch and says it is
+ * outdated, with no UI to mount and no error.
  */
 export async function toMiniAppRecord(input: {
   userId: string
@@ -71,12 +72,14 @@ export async function toMiniAppRecord(input: {
 }): Promise<MiniAppRecord> {
   const { app, state, enabled } = input
   const blocked = miniAppLoadBlockReason(app)
+  // Outdated: none of its code is imported, here or by the screen (no `ui`), and it is no error.
+  const outdated = isOutdatedMiniApp(app)
   const config = resolveMiniAppConfig(app.manifest?.config, scalarConfig(state?.config))
   const [inspected, ui, record] = await Promise.all([
-    enabled && !blocked && app.backendEntries.length > 0
+    enabled && !blocked && !outdated && app.backendEntries.length > 0
       ? input.inspections.inspect(app, config, input.userId, input.runtimeCwd)
       : Promise.resolve(null),
-    readMiniAppUiDescriptor(app),
+    outdated ? undefined : readMiniAppUiDescriptor(app),
     app.scope === 'global' ? readInstallRecord(app.dir) : null,
   ])
   const error = [blocked, inspected?.error].filter(Boolean).join('; ') || undefined
@@ -99,6 +102,7 @@ export async function toMiniAppRecord(input: {
       ? { installedFrom: { marketplace: record.marketplace, publisher: record.publisher } }
       : {}),
     ...(app.revoked ? { revoked: app.revoked } : {}),
+    ...(outdated ? { outdated: true } : {}),
     hasBackend: app.backendEntries.length > 0,
     tools: inspected?.tools ?? [],
     backendSubsystems: inspected?.backendSubsystems ?? [],

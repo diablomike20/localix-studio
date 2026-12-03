@@ -167,6 +167,20 @@ describe('a failed first UI load is not a settle', () => {
     expect([...miniAppUiPending().loading]).toEqual(['again'])
   })
 
+  // An enabled app built for an older mini app API has no UI until its marketplace's update lands
+  // (the API leaves it out of what runs). Its restored tabs wait for that update rather than read
+  // as gone and close; it is not a first load the page is still attempting.
+  test('an enabled outdated app keeps its tabs waiting, without holding back the first loads', () => {
+    claimMiniAppUiLoads([{ name: 'kanban', enabled: true, outdated: true } as MiniAppRecord])
+    expect([...miniAppUiPending().failed]).toEqual(['kanban'])
+    expect(miniAppUiPending().loading.size).toBe(0)
+  })
+
+  test('a switched-off outdated app is not waited for', () => {
+    claimMiniAppUiLoads([{ name: 'kanban', enabled: false, outdated: true } as MiniAppRecord])
+    expect(miniAppUiPending().failed.size).toBe(0)
+  })
+
   test('a newer publish disowns the older pass: its settles and its retry timer', async () => {
     const clock = manualClock()
     let settle!: MiniAppUiSettled

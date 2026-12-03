@@ -8,6 +8,7 @@ import { ConflictError, UnprocessableError } from '../../lib/domain-errors'
 import { installLocalPackage } from './local-install'
 import { INSTALL_RECORD_FILE, installedBy } from './store-install'
 import { MINI_APP_MANIFEST_FILE } from '@localixai/mini-app-sdk/app-manifest'
+import { MINI_APP_API_VERSION } from './contracts-base'
 
 const tempDir = tempDirPerTest('mini-app-local-install-')
 
@@ -15,7 +16,7 @@ const MANIFEST = {
   name: 'tally',
   version: '0.1.0',
   description: 'Counts things.',
-  apiVersion: 1,
+  apiVersion: MINI_APP_API_VERSION,
   backend: './dist/backend/index-abc.mjs',
 }
 

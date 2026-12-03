@@ -101,7 +101,11 @@ export function hostedMiniAppMarketplace(
   async function built(app: MarketplaceEntry, files: Map<string, Uint8Array>) {
     const version = app.version ?? '1.0.0'
     const archive = await pack({
-      [MINI_APP_MANIFEST_FILE]: JSON.stringify({ name: app.name, version }),
+      [MINI_APP_MANIFEST_FILE]: JSON.stringify({
+        name: app.name,
+        version,
+        ...(app.apiVersion ? { apiVersion: app.apiVersion } : {}),
+      }),
       'guide.md': `# ${app.name} ${version}`,
       ...app.files,
     })

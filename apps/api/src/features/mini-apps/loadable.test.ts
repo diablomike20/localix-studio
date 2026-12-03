@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { miniAppLoadBlockReason } from './loadable'
+import { isOutdatedMiniApp, miniAppLoadBlockReason } from './loadable'
 import { MINI_APP_API_VERSION } from './contracts-base'
 import type { DiscoveredMiniApp } from './folder'
 
@@ -32,10 +32,28 @@ describe('miniAppLoadBlockReason', () => {
     expect(reason).toContain(`this host implements v${MINI_APP_API_VERSION}`)
   })
 
-  test('allows the host version and anything older', () => {
+  test('allows the host version', () => {
     expect(miniAppLoadBlockReason(app({ apiVersion: MINI_APP_API_VERSION }))).toBeNull()
-    if (MINI_APP_API_VERSION > 1)
-      expect(miniAppLoadBlockReason(app({ apiVersion: MINI_APP_API_VERSION - 1 }))).toBeNull()
+  })
+
+  // API v3 took away the chat-scoped modules v1 and v2 apps import (`ui/work-item-session`,
+  // `ui/message-binding-drag`): loaded, such an app failed in its own code ("se.has"). It is not
+  // loaded, and it is no error either: its marketplace's update replaces it on its own.
+  test('an app built for an API this host no longer runs is outdated, not an error', () => {
+    for (const old of [1, 2]) {
+      expect(isOutdatedMiniApp(app({ apiVersion: old }))).toBe(true)
+      expect(miniAppLoadBlockReason(app({ apiVersion: old }))).toBeNull()
+    }
+  })
+
+  test('an app built for this API, a newer one or none named is not outdated', () => {
+    for (const apiVersion of [MINI_APP_API_VERSION, MINI_APP_API_VERSION + 1, undefined])
+      expect(isOutdatedMiniApp(app({ apiVersion }))).toBe(false)
+  })
+
+  test('a broken or taken-back app is its error, never outdated', () => {
+    expect(isOutdatedMiniApp(app({ apiVersion: 1, error: 'broken' }))).toBe(false)
+    expect(isOutdatedMiniApp(app({ apiVersion: 1, revoked: 'gone' }))).toBe(false)
   })
 
   test('allows a manifest with no apiVersion at all', () => {

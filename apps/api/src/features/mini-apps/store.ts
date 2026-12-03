@@ -6,7 +6,7 @@ import { MINI_APPS_SUBDIR } from './paths'
 import {
   ACTIVE_PHASES,
   holdsOffer,
-  isIncompatible as incompatible,
+  incompatibility,
   isUpdatable,
   type MiniAppInstallOutcome,
 } from './store-activity'
@@ -187,8 +187,8 @@ export function createMiniAppStore(deps: {
 
     /**
      * Queue an install; it runs after the ones before it and resolves once queued. Refused at
-     * once — before anything is downloaded — for an app no marketplace offers, one built for a
-     * newer Localix, a name another app already holds here (unless `replace`), a marketplace whose
+     * once — before anything is downloaded — for an app no marketplace offers, one built for an
+     * API this Localix does not run, a name another app already holds here (unless `replace`), a marketplace whose
      * signature changed, an archive Localix blocks, or an unverified publisher the person has not
      * said yes to.
      */
@@ -208,10 +208,13 @@ export function createMiniAppStore(deps: {
       const offer = await offerFor(ref)
       const { name } = offer
       if (busy(name)) return
-      if (incompatible(offer))
+      const unrunnable = incompatibility(offer)
+      if (unrunnable)
         throw new ConflictError(
           'mini_app_incompatible',
-          `"${name}" needs a newer Localix (mini app API ${offer.apiVersion}); update Localix first`,
+          unrunnable === 'newer'
+            ? `"${name}" needs a newer Localix (mini app API ${offer.apiVersion}); update Localix first`
+            : `"${name}" is built for mini app API ${offer.apiVersion}, which this Localix no longer runs; its marketplace publishes the build for this Localix`,
         )
       const conflict = await nameConflict(offer, installRoot)
       if (conflict && !(opts.replace && (await replacement(offer, installRoot))))

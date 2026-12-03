@@ -252,6 +252,20 @@ describe('the mini apps in the Store', () => {
     expect(atlas!.configurable).toBeUndefined()
   })
 
+  // For minutes after this Localix is out its marketplace may still offer only the build for the
+  // API before: that build does not run here, and it is not this Localix that is behind.
+  test('a build for an API this Localix no longer runs is stopped without blaming Localix', async () => {
+    const { offer, provider } = setup()
+    offer('atlas', { apiVersion: 2 })
+    offer('globe', { apiVersion: 99 })
+    const { listings } = await provider.listings(actor)
+    const stopped = (name: string) =>
+      listings.find((listing) => listing.name === name)?.incompatible
+    expect(stopped('globe')).toMatch(/newer Localix/)
+    expect(stopped('atlas')).toBeDefined()
+    expect(stopped('atlas')).not.toMatch(/newer Localix|outdated/i)
+  })
+
   test('an install that declares settings is configurable; they come typed, secrets only as set', async () => {
     const { offer, store, provider, enabled, configs } = setup()
     offer('atlas')

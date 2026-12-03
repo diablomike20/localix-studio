@@ -238,18 +238,23 @@ block an archive by its sha256 (`blockedArchives`). A revoked installed copy doe
 4. **Update.** A minute after start and every six hours the marketplaces are re-read, and a newer
    version with a compatible `apiVersion` is installed for every app a signed marketplace put there,
    unless the person switched its auto-update off (`auto-update.ts`, a `mini-app.updates` notice);
-   an incompatible one says Localix needs updating. An app from an unsigned marketplace is offered
-   its update and takes it on the person's Update. A failed download or archive leaves the previous
-   build. An update never touches the app's data folder. A marketplace is **signed** when one
-   signature in `mini-app-marketplace.json.sig` holds for a key Localix keeps for it
-   (`packages/mini-app-sdk/src/marketplace/signature.ts`, judged by `marketplace-trust.ts`): pinned
-   in code for the Localix marketplace and Localix Community (`signingKeys` in `LOCALIX_MARKETPLACE`
-   and `LOCALIX_COMMUNITY`), kept from the first signed read for one the person added. Kept keys
-   live in `mini_app_marketplace_trust`, added marketplaces in `mini_app_marketplaces`. A signed
-   release names the keys of the next one (`signingKeys`) and a release older than one already read
-   is refused (`published`). A marketplace signed with another key, or no longer signed, is a
-   **mismatch**: nothing installs or updates from it, and the Store says why. A revocation
-   (`revocations.ts`, `revocation-file.ts`) stops an installed copy.
+   an incompatible one says Localix needs updating. An installed app built for an API this Localix
+   no longer runs (`OLDEST_RUNNABLE_API` in `loadable.ts`) is **outdated**: none of its code loads,
+   its screen is not mounted and it raises no error; at start `outdated.ts` installs its
+   marketplace's build for this Localix at once, and tries again until that build is published. A
+   build for such an older API is never installed or taken as an update, and the apps installed by
+   default wait for the builds for this Localix (`recommended.ts`). An app from an unsigned
+   marketplace is offered its update and takes it on the person's Update. A failed download or
+   archive leaves the previous build. An update never touches the app's data folder. A marketplace
+   is **signed** when one signature in `mini-app-marketplace.json.sig` holds for a key Localix keeps
+   for it (`packages/mini-app-sdk/src/marketplace/signature.ts`, judged by `marketplace-trust.ts`):
+   pinned in code for the Localix marketplace and Localix Community (`signingKeys` in
+   `LOCALIX_MARKETPLACE` and `LOCALIX_COMMUNITY`), kept from the first signed read for one the
+   person added. Kept keys live in `mini_app_marketplace_trust`, added marketplaces in
+   `mini_app_marketplaces`. A signed release names the keys of the next one (`signingKeys`) and a
+   release older than one already read is refused (`published`). A marketplace signed with another
+   key, or no longer signed, is a **mismatch**: nothing installs or updates from it, and the Store
+   says why. A revocation (`revocations.ts`, `revocation-file.ts`) stops an installed copy.
 5. **Trust.** Installing from the store is the person's yes to run the app. An unverified publisher
    is named in the row, and its install asks again first.
 6. **Create.** The authoring plugin forks its own template into a folder of the person's, builds the

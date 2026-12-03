@@ -18,7 +18,10 @@ import type { MiniAppStore } from './store'
  * - **First start only.** An installation that already has mini apps is not new: the marker is
  *   seeded with what is recommended and nothing is installed over the person's choices.
  * - **Offline is later.** A marketplace that cannot be read, or an install that fails, leaves that app
- *   unmarked and answers `retry`; the caller runs the pass again (`bootstrap/ops-timers.ts`).
+ *   unmarked and answers `retry`; the caller runs the pass again (`bootstrap/background-jobs.ts`).
+ * - **Built for this Localix.** An app whose marketplace still offers only a build for an API this
+ *   Localix no longer runs is left unmarked too, and the pass answers `retry` until the build for
+ *   this one is out.
  * - **Never over the person's own folder**: the store refuses that name, and the app counts as
  *   offered.
  *
@@ -54,7 +57,7 @@ async function writeMarker(path: string, marker: Marker): Promise<void> {
 }
 
 export function createRecommendedInstalls(deps: {
-  store: Pick<MiniAppStore, 'list' | 'install' | 'settled' | 'jobs'>
+  store: Pick<MiniAppStore, 'list' | 'install' | 'refresh' | 'settled' | 'jobs'>
   homeDir: string
   /** Whose yes the install records: the installation's own user. */
   userId: string
@@ -65,16 +68,24 @@ export function createRecommendedInstalls(deps: {
     /** One pass: `done` when nothing is left to offer now, `retry` when something must wait. */
     async run(): Promise<'done' | 'retry'> {
       const marker = await readMarker(markerPath)
+      // Read afresh: a pass that runs again waits for a marketplace to come back or to publish.
+      await deps.store.refresh()
       const { entries, problems } = await deps.store.list()
-      const recommended = entries.filter((entry) => entry.installByDefault && !entry.incompatible)
-      if (recommended.length === 0) return problems.length > 0 ? 'retry' : 'done'
+      const byDefault = entries.filter((entry) => entry.installByDefault)
+      if (byDefault.length === 0) return problems.length > 0 ? 'retry' : 'done'
 
       const offered = new Set(marker?.offered ?? [])
       if (!marker && entries.some((entry) => entry.installed)) {
-        // Not a new installation: what it has is the person's choice.
-        await writeMarker(markerPath, { offered: recommended.map((entry) => entry.id) })
+        // Not a new installation: what it has is the person's choice, whatever API each is for.
+        await writeMarker(markerPath, { offered: byDefault.map((entry) => entry.id) })
         return 'done'
       }
+      // Built for an API this Localix no longer runs: its marketplace publishes the build for this
+      // one (often minutes after a release), so the pass waits for it and leaves it unmarked.
+      const waiting = byDefault.some(
+        (entry) => entry.incompatible === 'older' && !entry.installed && !offered.has(entry.id),
+      )
+      const recommended = byDefault.filter((entry) => !entry.incompatible)
       const queued: { id: string; name: string }[] = []
       for (const entry of recommended) {
         if (offered.has(entry.id)) continue
@@ -102,7 +113,7 @@ export function createRecommendedInstalls(deps: {
         else failed = true
       }
       await writeMarker(markerPath, { offered: [...offered] })
-      return failed ? 'retry' : 'done'
+      return failed || waiting ? 'retry' : 'done'
     },
   }
 }

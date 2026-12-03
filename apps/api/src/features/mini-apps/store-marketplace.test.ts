@@ -115,8 +115,27 @@ describe('the mini app store, from a released marketplace', () => {
     const { store } = setup(
       hostedMarketplace([{ name: 'atlas', version: '1.0.0', apiVersion: 99 }]),
     )
-    expect((await store.list()).entries[0]?.incompatible).toBe(true)
+    expect((await store.list()).entries[0]?.incompatible).toBe('newer')
     await expect(store.install('atlas')).rejects.toThrow(/newer Localix/)
+  })
+
+  // The Localix marketplace may still offer v2 builds for minutes after a Localix that runs only
+  // v3 is out: such a build is neither installed nor taken as an update of the copy here.
+  test('a build for an API this Localix no longer runs is not installed, nor taken as an update', async () => {
+    const author = generateKeyPairSync('ed25519').privateKey
+    const marketplace = hostedMarketplace([{ name: 'atlas', version: '1.0.0' }], author)
+    const { store, appDir } = setup(marketplace, true, { pinned: author })
+    await store.install('atlas')
+    await store.settled()
+    Object.assign(marketplace.app('atlas'), { version: '1.1.0', apiVersion: 2 })
+    await store.refresh()
+    const [entry] = (await store.list()).entries
+    expect(entry?.incompatible).toBe('older')
+    expect(entry?.update).toBe(false)
+    expect(await store.updateInstalled()).toEqual([])
+    await expect(store.install('atlas')).rejects.toThrow(/no longer runs/)
+    const manifest = JSON.parse(await fs.readFile(join(appDir, MINI_APP_MANIFEST_FILE), 'utf8'))
+    expect(manifest.version).toBe('1.0.0')
   })
 
   test('updates are installed for what the marketplace put there, never for a folder of yours', async () => {

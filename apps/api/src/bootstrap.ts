@@ -175,6 +175,7 @@ export async function bootstrap(
       miniApps: {
         updateInstalled: () => miniApps.miniAppService.store.updateInstalled(),
         installRecommended: miniApps.miniAppService.installRecommended,
+        updateOutdated: miniApps.miniAppService.updateOutdated,
       },
       store: store.storeService,
     })

@@ -5,6 +5,7 @@ import { tempDirPerTest, writeTree } from '@localixai/testing'
 
 import { tools } from './kit-tools'
 import { MINI_APP_MANIFEST_FILE } from '@localixai/mini-app-sdk/app-manifest'
+import { MINI_APP_API_VERSION } from './contracts-base'
 
 const tempDir = tempDirPerTest('mini-app-kit-tools-')
 
@@ -12,7 +13,7 @@ const VALID = {
   name: 'gpu-monitor',
   version: '0.1.0',
   description: 'Watch the GPU.',
-  apiVersion: 1,
+  apiVersion: MINI_APP_API_VERSION,
   backend: './backend/index.ts',
 }
 

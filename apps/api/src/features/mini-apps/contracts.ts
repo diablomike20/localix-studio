@@ -90,6 +90,11 @@ export const miniAppRecordSchema = z.object({
     .optional(),
   /** Why its marketplace took it back; set, it does not run (`revocations.ts`). */
   revoked: z.string().optional(),
+  /**
+   * Built for a mini app API this Localix no longer runs: nothing of it loads, and it is no error,
+   * since its marketplace's update replaces it (`isOutdatedMiniApp`).
+   */
+  outdated: z.literal(true).optional(),
   hasBackend: z.boolean(),
   /** What its backend gives the agent, read from the live definitions while it is enabled. */
   tools: z.array(miniAppToolDescriptorSchema),

@@ -12,6 +12,7 @@ import { isPathBelow } from '../../lib/path-containment'
 import type { MiniAppCatalog } from './catalog'
 import type { MiniAppUiDescriptor } from './contracts'
 import type { DiscoveredMiniApp } from './folder'
+import { isOutdatedMiniApp } from './loadable'
 
 /**
  * A mini app's workbench UI, as the API advertises and serves it.
@@ -62,10 +63,13 @@ export async function readMiniAppUiDescriptor(
   }
 }
 
-/** The absolute path of one artifact file, or a 404: served only once the user consented to it. */
+/**
+ * The absolute path of one artifact file, or a 404: served only once the user consented to it, and
+ * never for an outdated app, whose code does not run here (`isOutdatedMiniApp`).
+ */
 export function resolveMiniAppUiFile(catalog: MiniAppCatalog, name: string, file: string): string {
   const entry = catalog.all.find(({ app }) => app.name === name)
-  if (!entry?.enabled) {
+  if (!entry?.enabled || isOutdatedMiniApp(entry.app)) {
     throw new NotFoundError('mini_app_ui_not_found', `Mini app "${name}" ships no UI`)
   }
   const root = artifactDir(entry.app)

@@ -103,7 +103,7 @@ export function miniAppListing(
         ]
       : [],
     ...(entry.job ? { job: { action: entry.installed ? 'update' : 'install', ...entry.job } } : {}),
-    ...(entry.incompatible ? { incompatible: 'Needs a newer Localix' } : {}),
+    ...(entry.incompatible ? { incompatible: INCOMPATIBLE[entry.incompatible] } : {}),
     ...(entry.revoked ? { revoked: entry.revoked } : {}),
     ...(entry.installed && context.configurable ? { configurable: true } : {}),
     ...(entry.signature ? { signature: entry.signature } : {}),
@@ -113,6 +113,12 @@ export function miniAppListing(
       : {}),
   }
 }
+
+/**
+ * Why it does not run here, in a word. A build for an API this Localix no longer runs is the
+ * marketplace's to replace, usually within minutes of a Localix release: it is not called old.
+ */
+const INCOMPATIBLE = { newer: 'Needs a newer Localix', older: 'Update coming' } as const
 
 /** Where a mini app the person made comes from: no marketplace, this computer. */
 export const OWN_SOURCE = { id: 'own', label: 'Made on this computer' }

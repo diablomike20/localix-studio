@@ -139,10 +139,8 @@ export function createMiniAppService(deps: MiniAppServiceDeps) {
     await recordCoreChanges(deps.db, { entity: 'mini-app', op: 'resync' })
   }
 
-  const { marketplaces, store, autoUpdate, installRecommended } = createMiniAppStoreParts(
-    deps,
-    setEnabled,
-  )
+  const { marketplaces, store, autoUpdate, installRecommended, updateOutdated } =
+    createMiniAppStoreParts(deps, setEnabled)
 
   return {
     marketplaces,
@@ -151,6 +149,8 @@ export function createMiniAppService(deps: MiniAppServiceDeps) {
     autoUpdate,
     /** The one-time install of the apps the Localix marketplace installs by default (`recommended.ts`). */
     installRecommended,
+    /** At start: update the apps built for an API this Localix no longer runs (`outdated.ts`). */
+    updateOutdated,
     /** Folders changed under the host (a re-staged bundle, `/mini-app reload`): re-read every one. */
     resync,
     list: async (userId: string, opts?: { projectId?: string | null }) => ({

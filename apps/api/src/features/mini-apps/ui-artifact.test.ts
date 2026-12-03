@@ -88,6 +88,16 @@ describe('serving artifact files', () => {
     expect(() => resolveMiniAppUiFile(catalog, 'missing', 'entry.js')).toThrow('ships no UI')
   })
 
+  // Built for an API this host no longer runs: switched on, but its code is not served until its
+  // update replaces it.
+  test('an outdated mini app is not served, though it is switched on', () => {
+    const stale = installed('stale', { manifest: artifact })
+    const outdated = { ...stale, manifest: { name: 'stale', apiVersion: 2 }, enabled: true }
+    expect(() => resolveMiniAppUiFile(catalogOf(outdated), 'stale', 'entry.js')).toThrow(
+      'ships no UI',
+    )
+  })
+
   test('the route answers a module with a JavaScript type; entry revalidates, chunks are immutable', async () => {
     const service = {
       resolveUiFile: async (_userId: string, input: { app: string; file: string }) =>

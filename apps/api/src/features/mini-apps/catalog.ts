@@ -7,6 +7,7 @@ import type {
 import { miniAppOptions } from './config-vault'
 import { discoverMiniApps } from './discovery'
 import type { DiscoveredMiniApp } from './folder'
+import { isOutdatedMiniApp } from './loadable'
 
 /** One mini app with its stored settings and whether it may run in this scope. */
 export interface MiniAppCatalogEntry {
@@ -19,6 +20,7 @@ export interface MiniAppCatalogEntry {
 
 export interface MiniAppCatalog {
   all: MiniAppCatalogEntry[]
+  /** The entries that run in this scope: switched on, and not outdated (`isOutdatedMiniApp`). */
   enabled: MiniAppCatalogEntry[]
   /** Names of the mini apps waiting on a decision: installed, not refused, not loaded. */
   awaitingConsent: string[]
@@ -60,6 +62,9 @@ export async function buildMiniAppCatalog(opts: {
   })
   return {
     ...inner,
+    // What runs: an outdated app keeps the person's switch, but none of its code runs, its views
+    // and commands are not offered, and no load is reported until its update replaces it.
+    enabled: inner.enabled.filter((entry) => !isOutdatedMiniApp(entry.app)),
     awaitingConsent: inner.all.flatMap((entry) => (entry.awaitingConsent ? [entry.app.name] : [])),
   }
 }

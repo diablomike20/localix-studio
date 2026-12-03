@@ -34,10 +34,11 @@ describe('the database file gives back what was deleted', () => {
 })
 
 describe('the background jobs', () => {
-  const start = (nonessentialTraffic: boolean) => {
+  const start = (nonessentialTraffic: boolean, outdated: ('done' | 'retry')[] = ['done']) => {
     const every: { ms: number; name: string }[] = []
     const idle: string[] = []
     const calls: string[] = []
+    const retries: (() => void)[] = []
     startBackgroundJobs({
       db: createDatabase(),
       logger: quiet,
@@ -53,6 +54,10 @@ describe('the background jobs', () => {
           calls.push('recommended')
           return 'done' as const
         },
+        updateOutdated: async () => {
+          calls.push('outdated')
+          return outdated.shift() ?? 'done'
+        },
       },
       store: {
         refreshSources: async () => {
@@ -64,8 +69,9 @@ describe('the background jobs', () => {
         void run()
       },
       idle: (tasks) => idle.push(...tasks.map((task) => task.name)),
+      retryLater: (fn) => void retries.push(fn),
     })
-    return { every, idle, calls }
+    return { every, idle, calls, retries }
   }
 
   test('keep installed mini apps, the Store and the database current, each on its own clock', () => {
@@ -83,5 +89,20 @@ describe('the background jobs', () => {
     const { every, calls } = start(false)
     expect(every.map((job) => job.name)).toEqual(['mini_app_updates', 'storage_maintenance'])
     expect(calls).not.toContain('store sources')
+  })
+
+  // A Localix that no longer runs the API its installed apps were built for updates them at start,
+  // not six hours later; while their marketplace has not published the new builds yet, it asks
+  // again, so they arrive minutes after they are out.
+  test('update apps built for an API this Localix no longer runs at start, and again until done', async () => {
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const { calls, retries } = start(true, ['retry', 'done'])
+    await turn()
+    expect(calls.filter((call) => call === 'outdated')).toHaveLength(1)
+    expect(retries).toHaveLength(1)
+    retries.shift()!()
+    await turn()
+    expect(calls.filter((call) => call === 'outdated')).toHaveLength(2)
+    expect(retries).toHaveLength(0)
   })
 })

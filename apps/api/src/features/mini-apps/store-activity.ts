@@ -3,6 +3,8 @@ import { MINI_APP_API_VERSION } from '@localixai/mini-app-sdk/manifest-primitive
 
 import { apiVersionTooNew } from '../ext/manifest-validate'
 
+import { isOutdatedApi } from './loadable'
+
 import { installedBy, readInstallRecord } from './store-install'
 import { storeMediaUrl } from './store-media'
 import { readManifest } from './store-offers'
@@ -34,9 +36,17 @@ export const ACTIVE_PHASES: ReadonlySet<MiniAppJob['phase']> = new Set([
   'installing',
 ])
 
-/** Built for a newer mini app contract than this Localix runs. */
-export const isIncompatible = (offer: Offer) =>
-  apiVersionTooNew('Mini app', MINI_APP_API_VERSION, offer.apiVersion) !== null
+/**
+ * Whether this Localix cannot run the offer: built for a `newer` mini app contract (Localix needs
+ * updating), or an `older` one it no longer runs (its marketplace has not published the build for
+ * this Localix yet). Either is never installed, nor taken as an update.
+ */
+export function incompatibility(offer: Offer): 'newer' | 'older' | undefined {
+  if (apiVersionTooNew('Mini app', MINI_APP_API_VERSION, offer.apiVersion) !== null) return 'newer'
+  return isOutdatedApi(offer.apiVersion) ? 'older' : undefined
+}
+
+export const isIncompatible = (offer: Offer) => incompatibility(offer) !== undefined
 
 export const iconOf = (offer: Offer) =>
   offer.store.icon ? storeMediaUrl(offer.id, 'icon', offer.store.icon) : undefined

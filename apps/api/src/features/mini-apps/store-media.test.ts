@@ -7,6 +7,7 @@ import { MINI_APP_MANIFEST_FILE } from '@localixai/mini-app-sdk/app-manifest'
 import { memoryTrust } from '../../testing/mini-app-marketplace'
 import { packMiniAppFiles } from './archive'
 import { createMiniAppStore } from './store'
+import { MINI_APP_API_VERSION } from './contracts-base'
 
 const root = tempDirPerTest('mini-app-store-media-')
 const MARKETPLACE = 'https://marketplace.example.test/apps/mini-app-marketplace.json'
@@ -49,7 +50,7 @@ async function hosted(opts: { badShot?: boolean; featured?: boolean } = {}) {
     description: 'Play atlas',
     category: 'games',
     version: '1.0.0',
-    apiVersion: 1,
+    apiVersion: MINI_APP_API_VERSION,
     icon: pin('atlas-icon.svg', icon, 'image/svg+xml'),
     screenshots: [
       {
@@ -150,7 +151,7 @@ describe('the detail of one app', () => {
     ])
     expect(detail.details).toMatchObject({
       version: '1.0.0',
-      apiVersion: 1,
+      apiVersion: MINI_APP_API_VERSION,
       size: expect.any(Number),
       license: 'MIT',
       author: 'Ada',

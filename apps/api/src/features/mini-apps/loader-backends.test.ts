@@ -11,6 +11,7 @@ import { createSubsystemRegistry } from '../ext/subsystem-contrib'
 import { createWsFrameRegistry, createWsFrameConnection } from '../ext/ws-frame-registry'
 import { createSearchProviderRegistry } from '@localixai/mini-app-sdk/backend'
 import { MINI_APP_MANIFEST_DIR, MINI_APP_MANIFEST_FILE } from '@localixai/mini-app-sdk/app-manifest'
+import { MINI_APP_API_VERSION } from './contracts-base'
 
 declare global {
   // eslint-disable-next-line no-var
@@ -69,7 +70,7 @@ beforeAll(async () => {
     JSON.stringify({
       name: 'test-sub',
       version: '1.0.0',
-      apiVersion: 1,
+      apiVersion: MINI_APP_API_VERSION,
       description: 'fixture backend subsystem',
       backend: './tools/index.mjs',
       config: { GREETING: { type: 'string', title: 'Greeting', default: 'hello' } },

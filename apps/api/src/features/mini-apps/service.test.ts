@@ -163,4 +163,47 @@ describe('the mini app service', () => {
     expect(radio?.revoked).toBe('It phones home.')
     expect(radio?.error).toBe('Its marketplace took it back: It phones home.')
   })
+
+  // Kanban built for API v2, still installed after Localix moved to v3: the screen never imports its
+  // code (no `ui`), it opens no view, and it is no error, so nothing tells the person it broke. Its
+  // marketplace's update replaces it.
+  test('an app built for an API this host no longer runs is outdated: no UI, no views, no error', async () => {
+    const db = createDatabase()
+    await migrateToLatest(db)
+    const dir = join(home, '.localix', 'mini-apps', 'board')
+    await fs.mkdir(join(dir, MINI_APP_MANIFEST_DIR), { recursive: true })
+    await fs.mkdir(join(dir, 'dist', 'ui'), { recursive: true })
+    await fs.mkdir(join(dir, 'views'), { recursive: true })
+    await fs.writeFile(
+      join(dir, MINI_APP_MANIFEST_FILE),
+      JSON.stringify({
+        name: 'board',
+        version: '1.0.0',
+        apiVersion: 2,
+        description: 'Board',
+        views: [{ id: 'main', title: 'Board', file: 'views/main.html' }],
+      }),
+    )
+    await fs.writeFile(join(dir, 'views', 'main.html'), '<p>board</p>')
+    await fs.writeFile(
+      join(dir, 'dist', 'ui', 'manifest.json'),
+      JSON.stringify({ entry: 'entry.js', styles: [], revision: 'r1' }),
+    )
+    const service = createMiniAppService({
+      db,
+      capabilityStores: {
+        sources: createCapabilitySourceRepository,
+        rules: createCapabilityRuleRepository,
+      },
+      homeDir: home,
+    })
+    await service.setEnabled('u1', { name: 'board', enabled: true })
+    const contributions = await service.contributions('u1')
+    const board = contributions.miniApps.find((app) => app.name === 'board')
+    expect(board?.enabled).toBe(true)
+    expect(board?.outdated).toBe(true)
+    expect(board?.ui).toBeUndefined()
+    expect(board?.error).toBeUndefined()
+    expect(contributions.views.filter((view) => view.app === 'board')).toEqual([])
+  })
 })

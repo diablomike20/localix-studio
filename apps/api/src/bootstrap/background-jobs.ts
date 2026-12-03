@@ -3,12 +3,15 @@
  *
  * - updates of the installed mini apps from their marketplaces, every six hours (a failed update
  *   keeps the version before), and the recommended mini apps installed once on a new installation;
+ * - at once, the update of the installed mini apps built for an API this Localix no longer runs:
+ *   they do not load until it lands, so it is tried again until their new builds are out;
  * - the Store's sources fetched again every six hours, unless the person asked for no
  *   nonessential traffic (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`);
  * - the database file kept from growing: once a day, and once when the server is idle after start.
  *
  * The first run of each clocked job is a minute after start, so start-up's requests come first;
- * the once-only jobs wait for the idle scheduler (`lib/idle-tasks.ts`).
+ * the once-only jobs wait for the idle scheduler (`lib/idle-tasks.ts`). The outdated apps' update
+ * starts at once; with nothing outdated installed it reads no marketplace.
  */
 import type { Kysely } from 'kysely'
 
@@ -67,12 +70,16 @@ export interface BackgroundJobsDeps {
   miniApps: {
     updateInstalled(): Promise<readonly unknown[]>
     installRecommended(userId: string): Promise<'done' | 'retry'>
+    /** `retry` while an outdated app that updates on its own still waits for its new build. */
+    updateOutdated(): Promise<'done' | 'retry'>
   }
   store: { refreshSources(): Promise<void> }
   /** Runs `run` a minute after start and then every `ms` until the signal aborts (tests: at once). */
   every?: (name: string, ms: number, run: () => Promise<unknown>) => void
   /** Runs the once-only jobs when the server is idle (tests: records them). */
   idle?: (tasks: readonly IdleTask[]) => void
+  /** Where a job that must run again waits its backoff (tests: keep the step to run it by hand). */
+  retryLater?: (fn: () => void, ms: number) => void
 }
 
 export function startBackgroundJobs(deps: BackgroundJobsDeps): void {
@@ -93,6 +100,15 @@ export function startBackgroundJobs(deps: BackgroundJobsDeps): void {
       }))
   const failed = (event: string) => (error: unknown) =>
     logger.warn({ event, error: errorMessage(error) })
+  const untilDone = (run: () => Promise<'done' | 'retry'>, event: string) =>
+    retryUntilDone({
+      run,
+      onError: failed(event),
+      signal,
+      ...(deps.retryLater ? { schedule: deps.retryLater } : {}),
+    })
+
+  void untilDone(() => deps.miniApps.updateOutdated(), 'mini_apps.outdated_update_failed')()
 
   every('mini_app_updates', 6 * HOUR, () =>
     deps.miniApps
@@ -112,11 +128,10 @@ export function startBackgroundJobs(deps: BackgroundJobsDeps): void {
     // Offline or failed, it tries again: after five minutes, then twice as long each time.
     {
       name: 'recommended_mini_apps',
-      run: retryUntilDone({
-        run: () => deps.miniApps.installRecommended(deps.userId),
-        onError: failed('mini_apps.recommended_failed'),
-        signal,
-      }),
+      run: untilDone(
+        () => deps.miniApps.installRecommended(deps.userId),
+        'mini_apps.recommended_failed',
+      ),
     },
     { name: 'storage_maintenance', run: maintain },
   ])
